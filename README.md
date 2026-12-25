@@ -41,7 +41,8 @@ Cerita disampaikan melalui watak dalam peristiwa sebenar, dengan tarikh dan temp
 - Peraturan untuk kempen akan datang: setiap misi mesti ada sekurang-kurangnya lapan catatan sejarah, satu mod jelajah dan satu halaman fakta.
 
 ### Menghormati mereka yang terkorban
-- Bukit Kepong melibatkan anggota polis dan keluarga sebenar yang terkorban, dan keluarga mereka masih hidup. Watak yang boleh dimainkan dan watak bernama adalah **rekaan** (Konstabel Zainal, Sarjan Harun, Koperal Mazlan, Mak Som). Permainan menyatakan bahawa ia *diilhamkan oleh peristiwa sebenar* dan ditutup dengan dedikasi.
+- Bukit Kepong melibatkan anggota polis dan keluarga sebenar yang terkorban, dan keluarga mereka masih hidup. Atas pilihan pembangun, anggota polis dinamakan dengan **nama sebenar** (contohnya Sarjan Jamil Mohd Shah dan Koperal Mohd Yassin Haji Abdul Wahab). Dialog dan sebahagian aksi direka, dan permainan menyatakannya. Watak pemain ialah seorang konstabel tanpa nama, supaya aksi rekaan tidak diletakkan pada orang sebenar. Isteri yang mengangkat senjata tidak dinamakan kerana sumber tidak menamakan mereka.
+- **Senarai Kehormatan** (`kehormatan` dalam `web/js/sejarah.js`) menyenaraikan 14 anggota polis, 5 polis tambahan, ahli keluarga dan yang terselamat, dengan perbezaan ejaan antara sumber ditanda.
 - Tiada darah atau kecederaan grafik. Musuh rebah dan hilang.
 - Istilah: sumber Malaysia menyebut pejuang Parti Komunis Malaya sebagai *pengganas komunis*; permainan menggunakan istilah ini secara konsisten. Tiada kaum digambarkan sebagai musuh.
 - Kekejaman sejarah (contohnya Batang Kali, Sandakan) hanya akan dipaparkan sebagai sejarah atau peringatan, tidak sebagai permainan.

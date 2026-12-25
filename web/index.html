@@ -200,6 +200,16 @@ body.modSentuh #klikMula{display:none}
 .fakta h3{font-size:24px;color:var(--kertas)}
 .fakta p{margin:0}
 .dedikasi{font-size:18px;font-style:italic;text-align:center;color:var(--kertas);max-width:60ch;margin:0 auto;padding:18px 0;border-top:1px solid var(--garis);border-bottom:1px solid var(--garis)}
+/* senarai kehormatan */
+.kehormatan{max-width:860px;margin:0 auto;display:grid;gap:22px}
+.kehormatan h3{font-size:24px;color:var(--emas);border-bottom:1px solid var(--garis);padding-bottom:6px}
+.kehormatan ol{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(260px,100%),1fr));gap:8px 18px}
+.kehormatan li{display:grid;gap:1px}
+.kehormatan li b{font-size:17px;color:var(--kertas)}
+.kehormatan li span{font-size:13px;color:var(--kertas2)}
+.kehormatan li i{font-size:12px;color:var(--bara2);font-style:normal}
+.kehormatan .pembuka{text-align:center;font-size:18px;color:var(--kertas);max-width:60ch;margin:0 auto}
+.kehormatan .notaSumber{font-size:13px;color:var(--kertas2)}
 /* tetapan */
 .gridTetapan{display:grid;gap:22px;max-width:680px}
 .gridTetapan input[type=range]{width:100%;accent-color:var(--bara);height:44px}
@@ -288,7 +298,8 @@ body.modSentuh #klikMula{display:none}
             <button class="cip" data-sukar="sukar" aria-pressed="false">Sukar</button>
           </div></div>
         <div class="barisBtn"><button class="btn utama" id="btnMulaMisi">Mula misi</button></div>
-        <p style="font-size:14px">Watak dalam misi ini adalah rekaan, diilhamkan oleh peristiwa sebenar.</p>
+        <p style="font-size:14px">Anggota polis dalam misi ini dinamakan dengan nama sebenar. Dialog dan sebahagian aksi direka untuk permainan.</p>
+        <div class="barisBtn"><button class="btn kecil" id="btnKeKehormatan">Senarai Kehormatan: Wira Bukit Kepong</button></div>
       </div>
     </div>
   </div>
@@ -309,6 +320,12 @@ body.modSentuh #klikMula{display:none}
     <div class="kemajuan"><span id="catatanKiraan">0/0 dibuka</span><div class="bar"><i id="catatanBar" style="width:0"></i></div></div>
     <div id="senaraiCatatan"></div>
   </div>
+</section>
+
+<!-- ===== SENARAI KEHORMATAN ===== -->
+<section id="skrinKehormatan" class="skrin panelSkrin" aria-label="Senarai Kehormatan">
+  <div class="kepala"><button class="balik" data-ke="skrinMisi" aria-label="Kembali">&#8592;</button><h2>Wira Bukit Kepong</h2></div>
+  <div class="badan"><div id="senaraiKehormatan"></div></div>
 </section>
 
 <!-- ===== TETAPAN ===== -->
@@ -334,7 +351,7 @@ body.modSentuh #klikMula{display:none}
   <div class="badan"><div class="teksPanjang">
     <p>Perang Sejarah Malaysia ialah permainan pendidikan tentang konflik bersenjata dalam sejarah Malaysia, dari serangan Portugis ke atas Melaka pada 1511 hingga Op Daulat di Lahad Datu pada 2013. Setiap zaman ialah kempen tersendiri.</p>
     <h3>Menghormati sejarah</h3>
-    <p>Misi Bukit Kepong diilhamkan oleh peristiwa sebenar pada 23 Februari 1950. Watak yang boleh dimainkan dan watak bernama adalah rekaan, kerana keluarga mereka yang terkorban masih hidup dan majlis memperingati masih diadakan. Permainan ini tidak memaparkan darah atau kecederaan.</p>
+    <p>Misi Bukit Kepong berdasarkan peristiwa sebenar pada 23 Februari 1950. Anggota polis dinamakan dengan nama sebenar daripada rekod, sebagai penghormatan. Dialog dan sebahagian aksi direka untuk permainan, dan watak pemain ialah seorang konstabel tanpa nama. Permainan ini tidak memaparkan darah atau kecederaan. Senarai Kehormatan menyenaraikan mereka yang terkorban.</p>
     <h3>Sumber</h3>
     <ul>
       <li>Peristiwa Bukit Kepong, Sinar Harian</li>
@@ -361,6 +378,7 @@ body.modSentuh #klikMula{display:none}
     <div class="stat" id="tamatStat"></div>
     <div class="fakta" id="tamatFakta"></div>
     <p class="dedikasi" id="tamatDedikasi"></p>
+    <div id="tamatKehormatan"></div>
     <div class="barisBtn"><button class="btn utama" id="btnTamatCatatan">Baca Catatan Sejarah</button><button class="btn" id="btnTamatUlang">Main semula</button><button class="btn" id="btnTamatMenu">Menu utama</button></div>
   </div>
 </section>

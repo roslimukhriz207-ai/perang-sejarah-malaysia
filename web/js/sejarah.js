@@ -46,8 +46,8 @@ window.SEJARAH = {
     { tarikh: 'Tanah Melayu, 1948', teks: 'Pada Jun 1948, kerajaan mengisytiharkan Darurat. Pengganas komunis menyerang ladang getah, balai polis dan kampung di seluruh negeri.' },
     { tarikh: 'Sungai Muar, Johor', teks: 'Di tebing selatan Sungai Muar berdiri sebuah balai polis kayu yang kecil: Balai Polis Bukit Kepong. Ia dijaga oleh 25 anggota polis, dibantu polis tambahan, bersama isteri dan anak-anak mereka.' },
     { tarikh: 'Dinihari, 23 Februari 1950', teks: 'Kira-kira 180 pengganas komunis mengepung balai dalam gelap. Pertempuran ini akan berlarutan kira-kira lima jam.' },
-    { tarikh: 'Nota', teks: 'Watak dalam permainan ini adalah rekaan. Kisahnya diilhamkan oleh peristiwa sebenar, sebagai penghormatan kepada anggota polis dan keluarga yang terkorban.' },
-    { tarikh: 'Anda ialah', teks: 'Konstabel Zainal, anggota termuda di Balai Polis Bukit Kepong.' }
+    { tarikh: 'Nota', teks: 'Nama anggota polis dalam permainan ini ialah nama sebenar daripada rekod. Dialog dan sebahagian aksi direka untuk permainan, sebagai penghormatan kepada anggota polis dan keluarga yang terkorban.' },
+    { tarikh: 'Anda ialah', teks: 'Seorang konstabel di Balai Polis Bukit Kepong, di bawah pimpinan Sarjan Jamil Mohd Shah, ketua balai.' }
   ],
 
   // Penutup selepas misi tamat.
@@ -57,7 +57,49 @@ window.SEJARAH = {
     { tarikh: 'Diingati', teks: 'Bukit Kepong menjadi lambang keberanian Polis DiRaja Malaysia. Keluarga dan pasukan polis masih mengadakan majlis memperingati mereka hingga hari ini.' }
   ],
 
-  dedikasi: 'Didedikasikan kepada anggota polis, polis tambahan, isteri dan anak-anak mereka yang mempertahankan Balai Polis Bukit Kepong pada 23 Februari 1950.',
+  dedikasi: 'Didedikasikan kepada Sarjan Jamil Mohd Shah dan anggota Balai Polis Bukit Kepong, polis tambahan, isteri dan anak-anak mereka yang terkorban mempertahankan balai pada 23 Februari 1950.',
+
+  // Senarai Kehormatan. Sumber: senarai anggota polis terkorban (Wikipedia, berdasarkan rekod PDRM),
+  // artikel Bukit Kepong incident (Wikipedia), Sinar Harian dan Utusan Malaysia. Ejaan ikut senarai polis.
+  kehormatan: {
+    polis: [
+      ['Sarjan', '3493', 'Jamil bin Mohd Shah', 'Ketua Balai Polis Bukit Kepong, berumur 28 tahun'],
+      ['Koperal', '7068', 'Mohd Yassin bin Haji Abdul Wahab', ''],
+      ['Lans Koperal', '7168', 'Jidin bin Omar', ''],
+      ['Konstabel', '3933', 'Hamzah bin Ahmad', ''],
+      ['Konstabel', '5674', 'Abu bin Mohd Ali', ''],
+      ['Konstabel', '7493', 'Mohamad @ Ahmad bin Jaafar', 'Utusan Malaysia mengeja Ahmad Muhammad Jaafar'],
+      ['Konstabel', '7862', 'Abdul Kadir bin Jusoh', 'satu sumber mengeja Abu Kadir'],
+      ['Konstabel', '8600', 'Jaafar bin Hassan', ''],
+      ['Konstabel', '9136', 'Hassan bin Othman', 'satu sumber mengeja Osman'],
+      ['Konstabel Polis Khas (EPC)', '3475', 'Mohd Tap bin Lazim', ''],
+      ['Konstabel Polis Khas (EPC)', '3795', 'Jaafar bin Arshad', ''],
+      ['Konstabel Polis Marin', '60', 'Ibrahim bin Adam', ''],
+      ['Konstabel Polis Marin', '68', 'Awang bin Ali', ''],
+      ['Konstabel Polis Marin', '181', 'Basiron bin Adam', '']
+    ],
+    tambahan: [
+      ['Polis Tambahan', '1912', 'Mahmood bin Saat', ''],
+      ['Polis Tambahan', '1925', 'Ali Akob bin Othman', 'satu sumber mengeja Akop'],
+      ['Polis Tambahan', '2098', 'Redzuan bin Alias', ''],
+      ['Polis Tambahan', '2127', 'Othman bin Yahya', ''],
+      ['Polis Tambahan', '2130', 'Samad bin Yatim', '']
+    ],
+    keluarga: [
+      ['Fatimah binti Yaaba', 'isteri Konstabel Polis Marin Abu Bakar Daud'],
+      ['Saadiah', 'isteri Konstabel Abu Mohd Ali'],
+      ['Dua orang anak Konstabel Abu Mohd Ali', 'nama mereka tidak ditemui dalam sumber yang dibaca'],
+      ['Embong Lazim dan Koh Ah Cheng', 'disenaraikan dalam satu sumber tanpa pangkat; peranan dan nasib belum disahkan']
+    ],
+    terselamat: [
+      ['Konstabel Polis Marin 37 Abu Bakar bin Daud', 'cedera; satu akhbar menyebutnya terkorban, belum disahkan'],
+      ['Konstabel 7645 Yusoff bin Rono', 'cedera; kemudian bersara sebagai sarjan'],
+      ['Konstabel 10533 Othman bin Yusoff', 'cedera'],
+      ['Konstabel Polis Khas 3472 Ahmad bin Khalid', 'cedera'],
+      ['Jamilah binti Abu Bakar', 'anak berusia enam tahun, terselamat dengan berpura-pura mati']
+    ],
+    nota: 'Sumber tidak sependapat tentang jumlah dan ejaan nama. Senarai ini mengikut senarai anggota polis yang terkorban (Wikipedia, berdasarkan rekod polis), dengan perbezaan ejaan ditanda. Istilah Melayu bagi pangkat EPC (Extra Police Constable) belum disahkan. Sumber: Bukit Kepong incident dan List of Malaysian police officers killed in the line of duty (Wikipedia); Peristiwa Bukit Kepong (Sinar Harian); Anak wira Bukit Kepong cerita kekejaman komunis (Utusan Malaysia).'
+  },
 
   // Catatan Sejarah: dibuka ketika bermain (kutip dokumen, capai peringkat, atau jelajah).
   catatan: [
@@ -74,7 +116,7 @@ window.SEJARAH = {
       id: 'balai', tajuk: 'Balai Polis Bukit Kepong', kategori: 'Tempat',
       teks: [
         'Sebuah balai polis kayu di tebing selatan Sungai Muar, Johor, jauh di pedalaman dan hanya mudah dihubungi melalui sungai.',
-        'Pada malam serangan, balai dijaga oleh 25 anggota polis di bawah seorang sarjan, bersama polis tambahan dan keluarga mereka yang tinggal di berek.',
+        'Pada malam serangan, balai dijaga oleh 25 anggota polis di bawah Sarjan Jamil Mohd Shah, ketua balai berumur 28 tahun, bersama polis tambahan dan keluarga mereka yang tinggal di berek.',
         'Semasa pertempuran, pengganas membakar balai dan berek.'
       ],
       sumber: ['Peristiwa Bukit Kepong, Sinar Harian', 'Bukit Kepong incident, Wikipedia']
@@ -127,15 +169,17 @@ window.SEJARAH = {
       id: 'keluarga', tajuk: 'Keluarga di berek', kategori: 'Manusia',
       teks: [
         'Isteri dan anak-anak anggota polis tinggal di berek bersebelahan balai.',
-        'Semasa pertempuran, dua orang isteri anggota polis mengambil raifel dan turut menembak mempertahankan balai.',
-        'Seorang saksi, Jamilah Abu Bakar, terselamat dengan berpura-pura mati (Sinar Harian).'
+        'Semasa pertempuran, dua orang isteri anggota polis mengambil raifel dan turut menembak mempertahankan balai. Sumber yang dibaca tidak menamakan mereka.',
+        'Fatimah binti Yaaba dan Saadiah, isteri anggota polis, terkorban bersama anak-anak di berek yang dibakar.',
+        'Mariam (Marian) Ibrahim menarik suaminya, Konstabel Mohamad @ Ahmad Jaafar yang cedera, ke tepi sungai. Beliau meninggal dunia dalam bot ke Hospital Muar (Utusan Malaysia).',
+        'Jamilah Abu Bakar, ketika itu berusia enam tahun, terselamat dengan berpura-pura mati (Sinar Harian).'
       ],
-      sumber: ['Peristiwa Bukit Kepong, Sinar Harian', 'Bukit Kepong incident, Wikipedia']
+      sumber: ['Peristiwa Bukit Kepong, Sinar Harian', 'Anak wira Bukit Kepong cerita kekejaman komunis, Utusan Malaysia', 'Bukit Kepong incident, Wikipedia']
     },
     {
       id: 'bantuan', tajuk: 'Bantuan dari kampung', kategori: 'Peristiwa',
       teks: [
-        'Pasukan bantuan dari Kampung Tui diserang hendap dalam perjalanan ke balai.',
+        'Pasukan bantuan dari Kampung Tui, diketuai ketua kampung Ali Mustafa dan dikawal 13 polis tambahan, diserang hendap kira-kira setengah kilometer dari balai. Dua lagi polis tambahan terkorban.',
         'Penduduk Kampung Durian Chondong datang dengan sampan kira-kira jam 10 pagi, selepas pengganas berundur.'
       ],
       sumber: ['Bukit Kepong incident, Wikipedia']

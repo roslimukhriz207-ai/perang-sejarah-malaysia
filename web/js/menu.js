@@ -199,6 +199,22 @@
     ke('skrinUtama');
   }
 
+  // ---------- senarai kehormatan ----------
+  function lukisKehormatan(el) {
+    const K = S.kehormatan;
+    const esc = (t) => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const anggota = (l) => l.map(([pangkat, no, nama, nota]) => '<li><b>' + esc(nama) + '</b><span>' + esc(pangkat) + ' ' + esc(no) + '</span>' + (nota ? '<i>' + esc(nota) + '</i>' : '') + '</li>').join('');
+    const lain = (l) => l.map(([nama, nota]) => '<li><b>' + esc(nama) + '</b>' + (nota ? '<span>' + esc(nota) + '</span>' : '') + '</li>').join('');
+    el.innerHTML = '<div class="kehormatan">' +
+      '<p class="pembuka">Mereka yang terkorban mempertahankan Balai Polis Bukit Kepong, 23 Februari 1950.</p>' +
+      '<section><h3>Anggota polis</h3><ol>' + anggota(K.polis) + '</ol></section>' +
+      '<section><h3>Polis Tambahan</h3><ol>' + anggota(K.tambahan) + '</ol></section>' +
+      '<section><h3>Ahli keluarga dan orang awam</h3><ol>' + lain(K.keluarga) + '</ol></section>' +
+      '<section><h3>Yang terselamat</h3><ol>' + lain(K.terselamat) + '</ol></section>' +
+      '<p class="notaSumber">' + esc(K.nota) + '</p></div>';
+  }
+  $('btnKeKehormatan').addEventListener('click', () => { B.klik('ui'); lukisKehormatan($('senaraiKehormatan')); ke('skrinKehormatan'); });
+
   // ---------- tamat misi ----------
   function tamatMisi(stat) {
     const jelajah = pilihan.mod === 'jelajah';
@@ -222,6 +238,7 @@
           '<p>Dua orang isteri anggota polis turut mengambil raifel. Pasukan bantuan dari Kampung Tui diserang hendap, dan penduduk Kampung Durian Chondong tiba dengan sampan kira-kira jam 10 pagi.</p>' +
           '<p>Sumber tidak sependapat: Sinar Harian menyebut serangan bermula kira-kira 2.30 pagi dan 25 orang terkorban; sumber berbahasa Inggeris menyebut kira-kira 4.15 pagi dan menyenaraikan 14 anggota polis, 5 polis tambahan serta orang awam dan ahli keluarga.</p>';
         $('tamatDedikasi').textContent = S.dedikasi;
+        lukisKehormatan($('tamatKehormatan'));
         ke('skrinTamat');
         B.mulaMuzik('muram');
       };

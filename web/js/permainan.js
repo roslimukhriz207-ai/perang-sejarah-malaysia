@@ -751,7 +751,7 @@ window.Permainan = (function () {
     { // 0: bangun
       mula() {
         setObjektif('Pergi ke kubu pasir di hadapan balai', { sasaran: G.posisi.depan });
-        dialog('Sarjan Harun', 'Zainal! Bangun! Kita diserang! Ke kubu pasir di hadapan balai, cepat!', 5);
+        dialog('Sarjan Jamil', 'Bangun! Kita diserang! Semua ke posisi! Ke kubu pasir di hadapan balai, cepat!', 5);
         G.gelombang = null;
         G.tembakanJauh = 0.5;
       },
@@ -759,7 +759,7 @@ window.Permainan = (function () {
     },
     { // 1: gelombang selatan
       mula() {
-        dialog('Sarjan Harun', 'Mereka datang dari ladang getah! Ambil senapang Sten dalam peti itu!', 5);
+        dialog('Sarjan Jamil', 'Mereka datang dari ladang getah! Ambil senapang Sten dalam peti itu!', 5);
         setObjektif('Ambil senapang Sten dari peti', { sasaran: { x: G.petiSten.position.x, z: G.petiSten.position.z } });
         mulaGelombang({ jumlah: 12, maks: 6, arah: ['selatan'] });
         G.gelombang.ditahan = !G.adaSten;
@@ -770,7 +770,7 @@ window.Permainan = (function () {
         if (G.gelombang.ditahan) {
           G.gelombang.ditahan = false;
           setObjektif('Pertahankan balai dari arah ladang getah', { kira: true });
-          setTimeout(() => G && dialog('Koperal Mazlan', 'Tunduk di belakang karung pasir! Tembak bila mereka muncul!', 4.5), 2500);
+          setTimeout(() => G && dialog('Koperal Mohd Yassin', 'Tunduk di belakang karung pasir! Tembak bila mereka muncul!', 4.5), 2500);
         }
         kemaskiniGelombang(dt);
         if (gelombangSelesai()) seterusnya();
@@ -779,7 +779,7 @@ window.Permainan = (function () {
     { // 2: gelombang timur
       mula() {
         bukaCatatan('serangan');
-        dialog('Sarjan Harun', 'Mereka berkumpul semula di sebelah timur! Zainal, ke kubu pasir timur!', 5);
+        dialog('Sarjan Jamil', 'Mereka berkumpul semula di sebelah timur! Ke kubu pasir timur!', 5);
         setObjektif('Pergi ke kubu pasir timur', { sasaran: G.posisi.timur });
         G.gelombang = null; G.menunggu = true;
         G.tembakanJauh = 0.7;
@@ -790,7 +790,7 @@ window.Permainan = (function () {
             G.menunggu = false; G.tembakanJauh = 0;
             mulaGelombang({ jumlah: 11, maks: 6, arah: ['timur', 'timur', 'selatan'] });
             setObjektif('Pertahankan sebelah timur balai', { kira: true });
-            setTimeout(() => { if (!G) return; dialog('Koperal Mazlan', 'Polis tambahan, jaga sebelah barat! Jangan tinggalkan posisi!', 4.5); bukaCatatan('polis-tambahan'); }, 3000);
+            setTimeout(() => { if (!G) return; dialog('Koperal Mohd Yassin', 'Polis tambahan, jaga sebelah barat! Jangan tinggalkan posisi!', 4.5); bukaCatatan('polis-tambahan'); }, 3000);
           }
           return;
         }
@@ -801,7 +801,7 @@ window.Permainan = (function () {
     { // 3: balai terbakar - selamatkan keluarga
       mula() {
         G.apiBalai = 0.01;
-        dialog('Sarjan Harun', 'Mereka membakar balai! Zainal, bawa keluarga keluar dari berek ke tepi sungai!', 5.5);
+        dialog('Sarjan Jamil', 'Mereka membakar balai! Bawa keluarga keluar dari berek ke tepi sungai!', 5.5);
         setObjektif('Bantu keluarga keluar dari berek', { sasaran: { x: 18.5, z: -21 } });
         G.gelombang = null; G.tembakanJauh = 0.9;
         G.keluargaKeluar = false;
@@ -814,7 +814,7 @@ window.Permainan = (function () {
             G.keluargaKeluar = true; window.Bunyi.klik('ui');
             keluargaLari();
             bukaCatatan('keluarga');
-            dialog('Mak Som', 'Bawa anak-anak ke sampan! Saya boleh menembak. Berikan raifel itu kepada saya!', 5.5);
+            dialog('Isteri anggota polis', 'Bawa anak-anak ke sampan! Saya boleh menembak. Berikan raifel itu kepada saya!', 5.5);
             setTimeout(() => {
               if (!G) return;
               setObjektif('Pergi ke kubu tepi sungai', { sasaran: G.posisi.sungai });
@@ -829,7 +829,7 @@ window.Permainan = (function () {
     { // 4: bertahan hingga subuh
       mula() {
         G.apiBerek = 0.01;
-        dialog('Sarjan Harun', 'Bertahan! Subuh hampir tiba. Jangan biarkan mereka sampai ke sungai!', 5);
+        dialog('Sarjan Jamil', 'Bertahan! Subuh hampir tiba. Jangan biarkan mereka sampai ke sungai!', 5);
         mulaGelombang({ jumlah: 14, maks: 7, arah: ['sungai', 'selatan', 'sungaiBarat', 'timur'] });
         G.masaBertahan = 95; G.tembakanJauh = 0;
         setObjektif('Bertahan di tebing sungai sehingga subuh', { kira: false });
@@ -849,7 +849,7 @@ window.Permainan = (function () {
       mula() {
         G.gelombang = null;
         G.musuh.forEach(m => { if (m.keadaan !== 'mati' && m.keadaan !== 'hilang') { m.keadaan = 'undur'; if (m.sasaran) m.sasaran.diambil = null; } });
-        dialog('Koperal Mazlan', 'Lihat! Sampan di sungai! Orang kampung datang membantu! Mereka berundur!', 6);
+        dialog('Koperal Mohd Yassin', 'Lihat! Sampan di sungai! Orang kampung datang membantu! Mereka berundur!', 6);
         setObjektif('Bantuan tiba dari Kampung Durian Chondong');
         bukaCatatan('bantuan'); bukaCatatan('sungai-muar');
         G.masaAkhir = 9;
@@ -878,8 +878,8 @@ window.Permainan = (function () {
       o.g.position.set(17 + i * 0.6, 0, -21.2); G.scene.add(o.g);
       G.keluarga.push({ o, x: 17 + i * 0.6, z: -21.2, tuju: titik[i], tunduk: 0 });
     });
-    // Mak Som (isteri anggota) mengambil raifel
-    const som = binaRakan('wanita', 19, -21.2, 0, 'Mak Som');
+    // isteri anggota polis mengambil raifel
+    const som = binaRakan('wanita', 19, -21.2, 0, 'Isteri anggota polis');
     som.tuju = { x: 12.6, z: -32.2 };
   }
   function binaSampanBantuan() {
@@ -1349,10 +1349,10 @@ window.Permainan = (function () {
     G.sceneModel.add(G.model.raifel); G.sceneModel.add(G.model.sten); G.model.sten.visible = false;
     if (G.jelajah) { G.sceneModel.visible = false; cm.intensity = 1.4; }
     // rakan
-    binaRakan('polis', -2.6, -9.6, 0, 'Sarjan Harun');
+    binaRakan('polis', -2.6, -9.6, 0, 'Sarjan Jamil');
     binaRakan('polis', -4, -15.2, 1.1, 'Konstabel');
     binaRakan('polis', 4.5, -15.2, 1.1, 'Konstabel');
-    binaRakan('polis', -15.5, -11.2, 0, 'Koperal Mazlan');
+    binaRakan('polis', -15.5, -11.2, 0, 'Koperal Mohd Yassin');
     binaRakan('tambahan', -13.8, -11.8, 0, 'Polis Tambahan');
     binaRakan('tambahan', 16.5, -11.4, 0, 'Polis Tambahan');
     // zon: ambil Sten, peti peluru, catatan
