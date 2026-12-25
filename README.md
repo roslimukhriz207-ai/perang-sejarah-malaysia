@@ -32,6 +32,8 @@ Senjata: raifel Lee-Enfield (bolt-action) dan senapang Sten. Kawalan sentuh untu
 ### Gaya visual
 Rujukan kualiti: penembak tentera sinematik yang realistik (malam, api, kilat muncung, kabus sungai, hutan getah). Semua seni, watak, peta dan jenama dicipta khas di sini; tiada aset, nama atau reka letak yang disalin daripada mana-mana permainan sedia ada. Grafik dijana dengan kod (three.js) supaya permainan kecil dan boleh dimainkan di telefon tanpa internet.
 
+Grafik sinematik (tetapan kualiti Sederhana dan Tinggi): pencahayaan HDR dengan cahaya kembang (bloom), gred warna filem, vignet, bijian filem dan FXAA (fail tambahan rasmi three.js r128 dalam `web/js/tambahan/`, lesen MIT); tekstur PBR dengan peta normal yang dijana dengan kod (papan, zink, atap nipah, laterit, tanah, karung pasir, kulit kayu, kain, kayu senjata); pantulan persekitaran pada logam; daun dan rumput yang bergoyang ditiup angin; awan, cahaya bulan dan kabus rendah. Kualiti Rendah mematikan semua kesan ini supaya telefon lama masih lancar.
+
 ### Cara bercerita dan mengajar sejarah
 Cerita disampaikan melalui watak dalam peristiwa sebenar, dengan tarikh dan tempat yang benar:
 

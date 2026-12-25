@@ -27,6 +27,7 @@ h1,h2,h3{font-family:Stensil,Impact,'Arial Narrow',sans-serif;font-weight:800;li
 @keyframes bijian{0%{transform:translate(0,0)}25%{transform:translate(-3%,2%)}50%{transform:translate(2%,-3%)}75%{transform:translate(-1%,3%)}}
 #vignet{position:fixed;inset:0;pointer-events:none;z-index:39;background:radial-gradient(ellipse at center,rgba(0,0,0,0) 55%,rgba(0,0,0,.55) 100%)}
 body.rendah #bijian{display:none}
+body.pasca #bijian,body.pasca #vignet{display:none}
 /* butang */
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:.5em;min-height:48px;padding:.6em 1.3em;border:1px solid var(--garis);background:rgba(232,220,192,.05);border-radius:3px;font-weight:600;font-size:17px;letter-spacing:.02em;transition:background .15s,border-color .15s,transform .1s}
 .btn:hover,.btn:focus-visible{background:rgba(226,98,43,.18);border-color:var(--bara);outline:none}
@@ -444,6 +445,13 @@ body.modSentuh #klikMula{display:none}
 window.addEventListener('error', function (e) { var r = document.getElementById('ralat'); if (r) { r.style.display = 'block'; r.textContent = 'Ralat: ' + (e.message || e) + (e.lineno ? ' (baris ' + e.lineno + ')' : ''); } });
 </script>
 <script src="js/three.min.js"></script>
+<script src="js/tambahan/CopyShader.js"></script>
+<script src="js/tambahan/LuminosityHighPassShader.js"></script>
+<script src="js/tambahan/FXAAShader.js"></script>
+<script src="js/tambahan/EffectComposer.js"></script>
+<script src="js/tambahan/ShaderPass.js"></script>
+<script src="js/tambahan/UnrealBloomPass.js"></script>
+<script src="js/grafik.js"></script>
 <script src="js/sejarah.js"></script>
 <script src="js/bunyi.js"></script>
 <script src="js/dunia.js"></script>
