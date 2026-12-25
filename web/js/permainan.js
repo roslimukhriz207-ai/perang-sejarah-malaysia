@@ -394,12 +394,7 @@ window.Permainan = (function () {
     const jeti = new T.Mesh(new T.BoxGeometry(2.2, 0.15, 9), mPapan); jeti.position.set(5, -0.2, -40); scene.add(jeti);
     for (let i = 0; i < 4; i++) { const t = new T.Mesh(new T.CylinderGeometry(0.1, 0.1, 2), D.bahan('#2b1e12')); t.position.set(i % 2 ? 6 : 4, -0.9, -36.5 - Math.floor(i / 2) * 7); scene.add(t); }
     G.sampan = [];
-    function binaSampan(x, z, putar) {
-      const s = new T.Group();
-      const badan = new T.Mesh(new T.CylinderGeometry(0.55, 0.3, 5, 8, 1, true, 0, PI), D.bahan('#3a2818'));
-      badan.rotation.set(PI / 2, 0, PI); badan.position.y = 0.3; badan.material.side = T.DoubleSide; s.add(badan);
-      s.position.set(x, -1.0, z); s.rotation.y = putar; scene.add(s); return s;
-    }
+    function binaSampan(x, z, putar) { return D.binaSampan(scene, x, -1.32, z, putar); }
     binaSampan(7.4, -41, 0.05); binaSampan(2.6, -43, -0.08);
 
     // kubu pasir
@@ -986,7 +981,7 @@ window.Permainan = (function () {
     G.bantuan = [];
     for (let i = 0; i < 3; i++) {
       const s = new T.Group();
-      const badan = new T.Mesh(new T.BoxGeometry(5, 0.5, 1.1), D.bahan('#3a2818')); badan.position.y = 0.2; s.add(badan);
+      s.add(D.binaSampan(null, 0, -0.22, 0, PI / 2, 5.5));
       for (let k = 0; k < 2; k++) {
         const o = D.binaOrang('kampung', { pelita: k === 0, bayang: false });
         o.g.position.set(-1 + k * 1.8, 0.2, 0); o.pinggul.position.y = 0.6; s.add(o.g);
