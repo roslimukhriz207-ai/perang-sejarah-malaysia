@@ -1,0 +1,70 @@
+# Perang Sejarah Malaysia
+
+Permainan tembak orang pertama dalam Bahasa Melayu tentang konflik bersenjata dalam sejarah Malaysia, dari serangan Portugis ke atas Melaka (1511) hingga Op Daulat di Lahad Datu (2013). Setiap zaman ialah kempen tersendiri, dan pemain boleh memilih kempen mana yang mahu dimainkan dahulu.
+
+*A first-person history game in Malay about Malaysia's armed conflicts, 1511 to 2013. Each era is its own campaign.*
+
+## Main sekarang
+
+- **Pelayar (telefon atau komputer):** buka pautan GitHub Pages repo ini (lihat bahagian *About* di sebelah kanan halaman repo), atau buka `web/index.html`.
+- **Android:** buka halaman [Releases](../../releases/latest) di telefon, tekan `PerangSejarahMalaysia.apk`, kemudian buka fail itu untuk pasang. APK dibina semula secara automatik setiap kali kod berubah.
+
+## Kandungan versi ini
+
+| Kempen | Zaman | Status |
+|---|---|---|
+| Kejatuhan Melaka | 1511 | Akan datang |
+| Perang Perak | 1875–1876 | Akan datang |
+| Perang Dunia Kedua | 1941–1945 | Akan datang |
+| **Darurat** | 1948–1960 | **Misi 1: Malam di Bukit Kepong** |
+| Konfrontasi | 1963–1966 | Akan datang |
+| Op Daulat | 2013 | Akan datang |
+
+**Malam di Bukit Kepong (23 Februari 1950)** mempunyai dua mod:
+
+1. **Pertempuran:** pembukaan sinematik, enam peringkat (bangun dan ke kubu pasir, pertahanan dari ladang getah, serangan dari timur, balai terbakar dan keluarga diselamatkan, bertahan hingga subuh, bantuan tiba dengan sampan), kemudian penutup dan fakta sejarah.
+2. **Jelajah Sejarah:** tanpa pertempuran, waktu petang sehari sebelumnya. Berjalan ke titik bercahaya untuk membaca 11 catatan sejarah.
+
+Senjata: raifel Lee-Enfield (bolt-action) dan senapang Sten. Kawalan sentuh untuk telefon (kayu bedik di kiri, sapu untuk melihat, butang TEMBAK, BIDIK, ISI, TUKAR, TUNDUK, GUNA) dan papan kekunci/tetikus untuk komputer.
+
+## Nota reka bentuk
+
+### Gaya visual
+Rujukan kualiti: penembak tentera sinematik yang realistik (malam, api, kilat muncung, kabus sungai, hutan getah). Semua seni, watak, peta dan jenama dicipta khas di sini; tiada aset, nama atau reka letak yang disalin daripada mana-mana permainan sedia ada. Grafik dijana dengan kod (three.js) supaya permainan kecil dan boleh dimainkan di telefon tanpa internet.
+
+### Cara bercerita dan mengajar sejarah
+Cerita disampaikan melalui watak dalam peristiwa sebenar, dengan tarikh dan tempat yang benar:
+
+- **Naratif pembukaan dan penutup** dengan tarikh sebenar, dan halaman *Apa yang berlaku sebenarnya* selepas setiap misi.
+- **Catatan Sejarah** (ensiklopedia dalam permainan) dibuka apabila pemain mencapai peringkat tertentu atau mengutip dokumen (papan notis, surat khabar, risalah). Setiap catatan menyebut sumbernya, dan menyatakan apabila sumber Melayu dan Inggeris tidak sependapat.
+- **Mod Jelajah Sejarah** untuk belajar tanpa pertempuran, sesuai untuk murid sekolah.
+- Peraturan untuk kempen akan datang: setiap misi mesti ada sekurang-kurangnya lapan catatan sejarah, satu mod jelajah dan satu halaman fakta.
+
+### Menghormati mereka yang terkorban
+- Bukit Kepong melibatkan anggota polis dan keluarga sebenar yang terkorban, dan keluarga mereka masih hidup. Watak yang boleh dimainkan dan watak bernama adalah **rekaan** (Konstabel Zainal, Sarjan Harun, Koperal Mazlan, Mak Som). Permainan menyatakan bahawa ia *diilhamkan oleh peristiwa sebenar* dan ditutup dengan dedikasi.
+- Tiada darah atau kecederaan grafik. Musuh rebah dan hilang.
+- Istilah: sumber Malaysia menyebut pejuang Parti Komunis Malaya sebagai *pengganas komunis*; permainan menggunakan istilah ini secara konsisten. Tiada kaum digambarkan sebagai musuh.
+- Kekejaman sejarah (contohnya Batang Kali, Sandakan) hanya akan dipaparkan sebagai sejarah atau peringatan, tidak sebagai permainan.
+
+### Kempen akan datang
+- **Ketepatan senjata boleh lebih longgar** untuk zaman sebelum Tanah Melayu/Malaysia (1511–1928). Contohnya, **tentera Melaka juga menggunakan senjata api** (istinggar, lela dan rentaka) dalam kempen Melaka 1511, bukan hanya keris dan lembing.
+- Senarai misi calon daripada dokumen kajian: Melaka 1511 (pendaratan malam dan jambatan sungai), Pasir Salak 1875, kubu Mat Salleh di Tambunan 1900, Pertempuran Pulau Pinang 1914, Kampar dan Slim River 1941–42, Kalabakan 1963, Plaman Mapu 1965, Mogadishu 1993, Lahad Datu 2013.
+- Setiap kempen ditambah sebagai satu entri dalam `web/js/sejarah.js` (`kempen`), dengan `sedia: true` apabila misinya siap.
+
+## Struktur kod
+
+- `web/index.html`: menu, HUD, kawalan sentuh dan gaya.
+- `web/js/sejarah.js`: kempen, naratif dan Catatan Sejarah (semua teks sejarah).
+- `web/js/dunia.js`: pembina dunia (tekstur, bangunan, pokok, langit, sungai, watak).
+- `web/js/permainan.js`: enjin permainan dan misi Bukit Kepong.
+- `web/js/bunyi.js`: bunyi yang disintesis (tembakan, cengkerik, sungai, api, muzik).
+- `web/js/menu.js`: aliran menu, naratif, simpanan kemajuan.
+- `android/`: projek Capacitor untuk APK. `.github/workflows/`: bina APK ke Releases dan terbitkan versi web ke GitHub Pages.
+
+## Sumber sejarah
+
+Peristiwa Bukit Kepong (Sinar Harian); Bab Ketiga: Angkatan Tentera Malaysia; Bukit Kepong incident dan Malayan Emergency (Wikipedia); Malayan Emergency (National Army Museum); Royal Malaysian Police Museum (Wikipedia). Fakta diringkaskan daripada dokumen kajian "Malaysia's armed conflicts 1511–2013".
+
+## Lesen pihak ketiga
+
+three.js r128 (MIT), fon Big Shoulders Stencil dan Barlow (SIL Open Font License 1.1).

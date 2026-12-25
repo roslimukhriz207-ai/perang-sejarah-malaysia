@@ -1,0 +1,78 @@
+name: Build Android app
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['README.md', 'docs/**']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+
+      - name: Install and copy the game into the Android project
+        run: |
+          npm ci
+          npx cap sync android
+
+      - name: Load the signing key (kept in GitHub secrets)
+        env:
+          KS: ${{ secrets.BB_KEYSTORE_BASE64 }}
+          PW: ${{ secrets.BB_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -z "$KS" ]; then echo "No signing key secret found - using the debug key."; exit 0; fi
+          echo "::add-mask::$PW"
+          printf '%s' "$KS" | tr -cd 'A-Za-z0-9+/=' | base64 -d > "$RUNNER_TEMP/bb.keystore"
+          if keytool -list -keystore "$RUNNER_TEMP/bb.keystore" -storepass "$PW" -alias perangsejarah > /dev/null 2>&1; then
+            echo "Signing key loaded."
+            echo "BB_KEYSTORE_FILE=$RUNNER_TEMP/bb.keystore" >> "$GITHUB_ENV"
+            echo "BB_KEYSTORE_PASSWORD=$PW" >> "$GITHUB_ENV"
+          else
+            echo "::error::The signing key secrets don't match. Check BB_KEYSTORE_BASE64 and BB_KEYSTORE_PASSWORD."
+            exit 1
+          fi
+
+      - name: Build the APK
+        working-directory: android
+        env:
+          BB_KEY_ALIAS: perangsejarah
+          BB_VERSION_CODE: ${{ github.run_number }}
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleRelease --no-daemon --stacktrace
+
+      - name: Put the APK on the Releases page
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NOTES: |
+            Buka halaman ini di telefon Android, tekan PerangSejarahMalaysia.apk untuk muat turun, kemudian buka fail itu untuk pasang.
+
+            Open this page on the Android phone, tap PerangSejarahMalaysia.apk to download, then open it to install.
+
+            Kempen pertama: Darurat, misi "Malam di Bukit Kepong" (23 Februari 1950), dengan mod Pertempuran dan mod Jelajah Sejarah.
+        run: |
+          cp android/app/build/outputs/apk/release/app-release.apk PerangSejarahMalaysia.apk
+          TAG="v1.0.${{ github.run_number }}"
+          gh release create "$TAG" PerangSejarahMalaysia.apk \
+            --title "Perang Sejarah Malaysia $TAG" \
+            --notes "$NOTES" \
+            --latest

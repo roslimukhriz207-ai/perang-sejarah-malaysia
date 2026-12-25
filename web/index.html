@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Perang Sejarah Malaysia</title>
+<meta name="claude:search" content="Permainan tembak orang pertama dalam bahasa Melayu tentang sejarah Malaysia, disusun sebagai kempen mengikut zaman. Misi pertama ialah pertahanan malam di sebuah balai polis kayu di tepi sungai pada tahun 1950, dengan catatan sejarah yang dibuka semasa bermain dan mod jelajah tanpa pertempuran. Rupa sinematik waktu malam: api, kilat tembakan, hutan getah dan sungai. Genre: permainan perang sejarah, first-person shooter pendidikan.">
+<meta name="theme-color" content="#0b0f0c">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<style>
+@font-face{font-family:Stensil;src:url(fonts/stencil-800.woff2) format('woff2');font-weight:800;font-display:swap}
+@font-face{font-family:Barlow;src:url(fonts/barlow-400.woff2) format('woff2');font-weight:400;font-display:swap}
+@font-face{font-family:Barlow;src:url(fonts/barlow-600.woff2) format('woff2');font-weight:600;font-display:swap}
+:root{--hitam:#0b0f0c;--hutan:#16211a;--panel:rgba(14,20,16,.86);--garis:rgba(232,220,192,.16);--kertas:#e8dcc0;--kertas2:#b9ad92;--bara:#e2622b;--bara2:#ff9a4a;--darah:#a33a22;--emas:#d8b36a;color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--hitam);color:var(--kertas);font:16px/1.5 Barlow,'Segoe UI',system-ui,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:none}
+button{font:inherit;color:inherit;cursor:pointer}
+h1,h2,h3{font-family:Stensil,Impact,'Arial Narrow',sans-serif;font-weight:800;line-height:1.05;margin:0;letter-spacing:.01em}
+#pentas{position:fixed;inset:0}
+#pentas canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.skrin{position:fixed;inset:0;display:none;z-index:10}
+.skrin.aktif{display:flex}
+.pusat{align-items:center;justify-content:center}
+/* bijian & vignet sinematik */
+#bijian{position:fixed;inset:-50%;width:200%;height:200%;pointer-events:none;z-index:40;opacity:.07;mix-blend-mode:overlay;animation:bijian .6s steps(4) infinite}
+@keyframes bijian{0%{transform:translate(0,0)}25%{transform:translate(-3%,2%)}50%{transform:translate(2%,-3%)}75%{transform:translate(-1%,3%)}}
+#vignet{position:fixed;inset:0;pointer-events:none;z-index:39;background:radial-gradient(ellipse at center,rgba(0,0,0,0) 55%,rgba(0,0,0,.55) 100%)}
+body.rendah #bijian{display:none}
+/* butang */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:.5em;min-height:48px;padding:.6em 1.3em;border:1px solid var(--garis);background:rgba(232,220,192,.05);border-radius:3px;font-weight:600;font-size:17px;letter-spacing:.02em;transition:background .15s,border-color .15s,transform .1s}
+.btn:hover,.btn:focus-visible{background:rgba(226,98,43,.18);border-color:var(--bara);outline:none}
+.btn:active{transform:scale(.98)}
+.btn.utama{background:var(--bara);border-color:var(--bara);color:#140a04}
+.btn.utama:hover{background:var(--bara2)}
+.btn.kecil{min-height:40px;padding:.4em .9em;font-size:15px}
+.cip{min-height:44px;padding:.4em 1em;border:1px solid var(--garis);background:transparent;border-radius:999px;font-weight:600}
+.cip[aria-pressed=true]{background:var(--kertas);color:var(--hitam);border-color:var(--kertas)}
+/* skrin utama */
+#skrinUtama{flex-direction:column;justify-content:flex-end;overflow:hidden;background:#05080d}
+#poster{position:absolute;inset:0;width:100%;height:100%}
+#skrinUtama .isi{position:relative;padding:clamp(16px,4vw,48px);padding-bottom:max(24px,env(safe-area-inset-bottom));padding-left:max(clamp(16px,4vw,48px),env(safe-area-inset-left));display:grid;gap:18px;max-width:1240px;width:100%;background:linear-gradient(0deg,rgba(5,8,13,.95) 20%,rgba(5,8,13,0))}
+#skrinUtama h1{font-size:clamp(40px,8vw,88px);color:var(--kertas);text-shadow:0 2px 30px rgba(226,98,43,.35)}
+#skrinUtama h1 span{display:block;color:var(--bara2);font-size:.42em;letter-spacing:.06em;margin-top:.15em}
+#skrinUtama .tagline{max-width:52ch;color:var(--kertas2);margin:0}
+.barisBtn{display:flex;flex-wrap:wrap;gap:10px}
+/* panel generik */
+.panelSkrin{flex-direction:column;background:radial-gradient(ellipse at 70% 0%,#1d2a20 0%,var(--hitam) 65%);overflow:hidden}
+.kepala{display:flex;align-items:center;gap:12px;padding:14px clamp(16px,4vw,40px);padding-top:max(14px,env(safe-area-inset-top));padding-left:max(clamp(16px,4vw,40px),env(safe-area-inset-left));border-bottom:1px solid var(--garis)}
+.kepala h2{font-size:clamp(26px,4vw,40px);flex:1}
+.badan{flex:1;overflow-y:auto;padding:20px clamp(16px,4vw,40px);padding-left:max(clamp(16px,4vw,40px),env(safe-area-inset-left));padding-right:max(clamp(16px,4vw,40px),env(safe-area-inset-right));touch-action:pan-y;-webkit-overflow-scrolling:touch}
+.balik{min-width:48px;min-height:48px;border:1px solid var(--garis);background:transparent;border-radius:3px;font-size:22px}
+/* garis masa kempen */
+#garisMasa{display:flex;gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;padding:8px 2px 18px;touch-action:pan-x}
+.kadKempen{flex:0 0 min(300px,78vw);scroll-snap-align:start;position:relative;border:1px solid var(--garis);border-radius:4px;overflow:hidden;background:#111712;display:flex;flex-direction:column;min-height:330px;text-align:left;padding:0}
+.kadKempen .seni{height:150px;position:relative;overflow:hidden}
+.kadKempen .seni svg{position:absolute;inset:0;width:100%;height:100%}
+.kadKempen .zaman{position:absolute;left:14px;bottom:10px;font-family:Stensil,Impact,sans-serif;font-size:34px;color:var(--kertas);text-shadow:0 2px 12px #000}
+.kadKempen .teks{padding:14px;display:grid;gap:6px;flex:1;align-content:start}
+.kadKempen h3{font-size:26px}
+.kadKempen p{margin:0;color:var(--kertas2);font-size:15px}
+.kadKempen .lencana{justify-self:start;font-size:13px;font-weight:600;padding:2px 10px;border-radius:999px;border:1px solid var(--garis);color:var(--kertas2)}
+.kadKempen.sedia{border-color:rgba(226,98,43,.6);box-shadow:0 0 0 1px rgba(226,98,43,.25),0 10px 40px rgba(226,98,43,.12)}
+.kadKempen.sedia .lencana{background:var(--bara);border-color:var(--bara);color:#140a04}
+.kadKempen:not(.sedia){opacity:.72}
+.kadKempen:focus-visible{outline:2px solid var(--bara2)}
+.paksi{height:2px;background:linear-gradient(90deg,transparent,var(--garis) 8%,var(--garis) 92%,transparent);margin:8px 0 18px}
+.navGaris{display:flex;gap:8px;justify-content:flex-end}
+/* misi */
+.gridMisi{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(16px,3vw,32px);max-width:1240px}
+@media(max-width:760px){.gridMisi{grid-template-columns:minmax(0,1fr)}}
+.seniMisi{border:1px solid var(--garis);border-radius:4px;overflow:hidden;aspect-ratio:16/9;background:#05080d}
+.seniMisi svg{width:100%;height:100%;display:block}
+.infoMisi{display:grid;gap:14px;align-content:start}
+.infoMisi h3{font-size:clamp(30px,4vw,44px)}
+.infoMisi .meta{color:var(--bara2);font-weight:600}
+.infoMisi p{margin:0;color:var(--kertas2);max-width:62ch}
+.pilihan{display:grid;gap:8px}
+.pilihan .label{font-size:14px;color:var(--kertas2);font-weight:600}
+.pilihan .baris{display:flex;flex-wrap:wrap;gap:8px}
+.modKad{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.modKad button{text-align:left;padding:12px;border:1px solid var(--garis);background:transparent;border-radius:4px;display:grid;gap:2px;min-height:76px}
+.modKad button b{font-size:17px}
+.modKad button span{font-size:14px;color:var(--kertas2)}
+.modKad button[aria-pressed=true]{border-color:var(--bara);background:rgba(226,98,43,.12)}
+/* naratif sinematik */
+#skrinNaratif{background:#000;flex-direction:column;align-items:center;justify-content:center;cursor:pointer}
+#skrinNaratif::before,#skrinNaratif::after{content:'';position:absolute;left:0;right:0;height:11vh;background:#000;z-index:2}
+#skrinNaratif::before{top:0}#skrinNaratif::after{bottom:0}
+#naratifLatar{position:absolute;inset:0;opacity:.35}
+#naratifLatar svg{width:100%;height:100%}
+.halNaratif{position:relative;z-index:3;max-width:min(760px,88vw);text-align:center;display:grid;gap:14px;opacity:0;transform:translateY(8px);transition:opacity 1.1s,transform 1.1s}
+.halNaratif.nampak{opacity:1;transform:none}
+.halNaratif .tarikh{font-family:Stensil,Impact,sans-serif;font-size:clamp(22px,3.6vw,34px);color:var(--bara2);letter-spacing:.04em}
+.halNaratif .teks{font-size:clamp(18px,2.4vw,24px);line-height:1.55;color:var(--kertas)}
+#naratifLangkau{position:absolute;right:max(16px,env(safe-area-inset-right));bottom:calc(11vh + 12px);z-index:4}
+#naratifPetunjuk{position:absolute;bottom:calc(11vh + 22px);left:0;right:0;text-align:center;z-index:3;color:var(--kertas2);font-size:14px;opacity:.7}
+/* HUD */
+#hud{position:fixed;inset:0;pointer-events:none;z-index:20;display:none}
+body.bermain #hud{display:block}
+#objektif{position:absolute;top:max(14px,env(safe-area-inset-top));left:max(16px,env(safe-area-inset-left));max-width:min(440px,60vw);padding:8px 12px 8px 14px;background:linear-gradient(90deg,rgba(8,12,10,.75),rgba(8,12,10,0));border-left:3px solid var(--bara)}
+#objektif small{display:block;font-size:12px;letter-spacing:.06em;color:var(--bara2);font-weight:600}
+#objektifTeks{font-weight:600;font-size:16px;text-shadow:0 1px 4px #000}
+#objektif.baru{animation:objBaru 1.6s}
+@keyframes objBaru{0%{background:rgba(226,98,43,.45)}100%{background:linear-gradient(90deg,rgba(8,12,10,.75),rgba(8,12,10,0))}}
+#dialog{position:absolute;left:50%;bottom:max(18%,120px);transform:translateX(-50%);max-width:min(720px,86vw);text-align:center;font-size:clamp(16px,2vw,20px);padding:8px 16px;background:rgba(0,0,0,.55);border-radius:3px;opacity:0;transition:opacity .35s;text-shadow:0 1px 3px #000}
+#dialog b{color:var(--emas)}
+#dialog.nampak{opacity:1}
+#panelPeluru{position:absolute;right:max(18px,env(safe-area-inset-right));bottom:max(18px,env(safe-area-inset-bottom));text-align:right;text-shadow:0 1px 4px #000}
+#senjataNama{font-family:Stensil,Impact,sans-serif;font-size:20px;color:var(--kertas2)}
+#peluruKelopak{font-family:Stensil,Impact,sans-serif;font-size:44px;line-height:1}
+#peluruSimpanan{font-size:18px;color:var(--kertas2);margin-left:6px}
+#isiPetunjuk{font-size:14px;color:var(--bara2);min-height:20px}
+#nyawa{position:absolute;left:max(18px,env(safe-area-inset-left));bottom:max(22px,env(safe-area-inset-bottom));width:min(220px,30vw);height:6px;background:rgba(0,0,0,.5);border:1px solid var(--garis)}
+#nyawaIsi{height:100%;width:100%;background:linear-gradient(90deg,#b9ad92,#e8dcc0);transition:width .2s}
+#pusat{position:absolute;left:50%;top:50%;width:22px;height:22px;transform:translate(-50%,-50%);opacity:.85}
+#pusat::before,#pusat::after{content:'';position:absolute;background:rgba(232,220,192,.9);box-shadow:0 0 2px #000}
+#pusat::before{left:50%;top:0;bottom:0;width:2px;margin-left:-1px;clip-path:polygon(0 0,100% 0,100% 30%,0 30%,0 70%,100% 70%,100% 100%,0 100%)}
+#pusat::after{top:50%;left:0;right:0;height:2px;margin-top:-1px;clip-path:polygon(0 0,30% 0,30% 100%,0 100%,0 0,70% 0,100% 0,100% 100%,70% 100%,70% 0)}
+#penanda{position:absolute;left:50%;top:50%;width:26px;height:26px;transform:translate(-50%,-50%) rotate(45deg);opacity:0}
+#penanda::before,#penanda::after{content:'';position:absolute;background:#fff}
+#penanda::before{left:50%;top:0;bottom:0;width:2px;margin-left:-1px;clip-path:polygon(0 0,100% 0,100% 35%,0 35%,0 65%,100% 65%,100% 100%,0 100%)}
+#penanda::after{top:50%;left:0;right:0;height:2px;margin-top:-1px;clip-path:polygon(0 0,35% 0,35% 100%,0 100%,0 0,65% 0,100% 0,100% 100%,65% 100%,65% 0)}
+#penanda.nampak{animation:penanda .25s}
+@keyframes penanda{0%{opacity:1}100%{opacity:0}}
+#cedera{position:absolute;inset:0;opacity:0;background:radial-gradient(ellipse at center,rgba(120,10,0,0) 45%,rgba(120,10,0,.65) 100%)}
+#arahCedera{position:absolute;left:50%;top:50%;width:min(46vh,320px);height:min(46vh,320px);opacity:0;border-radius:50%;border-top:6px solid rgba(220,40,20,.85);filter:blur(1px)}
+#arahCedera.nampak{animation:penanda 1s}
+#penandaObjektif{position:absolute;transform:translate(-50%,-50%);text-align:center;font-size:13px;font-weight:600;color:var(--emas);text-shadow:0 1px 3px #000}
+#penandaObjektif::before{content:'';display:block;width:12px;height:12px;margin:0 auto 2px;border:2px solid var(--emas);transform:rotate(45deg)}
+#petunjuk{position:absolute;left:50%;top:60%;transform:translateX(-50%);padding:6px 14px;background:rgba(0,0,0,.6);border:1px solid var(--emas);border-radius:3px;font-weight:600}
+#klikMula{position:absolute;left:50%;top:50%;transform:translate(-50%,40px);padding:6px 14px;background:rgba(0,0,0,.6);border-radius:3px;font-size:15px}
+#notis{position:absolute;right:max(16px,env(safe-area-inset-right));top:max(14px,env(safe-area-inset-top));display:grid;gap:8px;justify-items:end}
+.notis{padding:8px 12px;background:rgba(14,20,16,.9);border:1px solid var(--emas);border-radius:3px;max-width:min(320px,50vw);animation:notis 5s forwards}
+.notis small{display:block;color:var(--emas);font-size:12px;font-weight:600}
+@keyframes notis{0%{opacity:0;transform:translateX(20px)}8%{opacity:1;transform:none}85%{opacity:1}100%{opacity:0}}
+/* sentuhan */
+#sentuh{position:fixed;inset:0;z-index:15;display:none;pointer-events:none}
+body.modSentuh #sentuh{pointer-events:auto}
+body.jelajah #panelPeluru,body.jelajah #pusat,body.jelajah #btnTembak,body.jelajah #btnBidik,body.jelajah #btnIsi,body.jelajah #btnTukar{display:none!important}
+body.bermain #sentuh{display:block}
+#joyAsas{position:absolute;width:120px;height:120px;margin:-60px 0 0 -60px;border-radius:50%;border:2px solid rgba(232,220,192,.25);background:rgba(0,0,0,.15);opacity:0;pointer-events:none}
+#joyAsas.aktif{opacity:1}
+#joyTombol{position:absolute;left:50%;top:50%;width:52px;height:52px;border-radius:50%;background:rgba(232,220,192,.35);transform:translate(-50%,-50%)}
+#joyPetunjuk{position:absolute;left:max(24px,env(safe-area-inset-left));bottom:max(70px,env(safe-area-inset-bottom));font-size:13px;color:rgba(232,220,192,.45);display:none}
+.btn-sentuh{position:absolute;border-radius:50%;border:2px solid rgba(232,220,192,.35);background:rgba(10,14,12,.4);color:var(--kertas);font-weight:600;font-size:12px;display:none;align-items:center;justify-content:center;text-align:center;line-height:1.1;touch-action:none}
+body.modSentuh .btn-sentuh{display:flex}
+body.modSentuh #joyPetunjuk{display:block}
+.btn-sentuh.tekan,.btn-sentuh.hidup{background:rgba(226,98,43,.45);border-color:var(--bara2)}
+#btnTembak{width:86px;height:86px;right:max(28px,env(safe-area-inset-right));bottom:max(110px,calc(env(safe-area-inset-bottom) + 96px));font-size:14px}
+#btnBidik{width:62px;height:62px;right:max(126px,calc(env(safe-area-inset-right) + 100px));bottom:max(150px,calc(env(safe-area-inset-bottom) + 136px))}
+#btnIsi{width:54px;height:54px;right:max(136px,calc(env(safe-area-inset-right) + 110px));bottom:max(76px,calc(env(safe-area-inset-bottom) + 62px))}
+#btnTukar{width:54px;height:54px;right:max(30px,env(safe-area-inset-right));bottom:max(214px,calc(env(safe-area-inset-bottom) + 200px))}
+#btnTunduk{width:54px;height:54px;right:max(200px,calc(env(safe-area-inset-right) + 174px));bottom:max(110px,calc(env(safe-area-inset-bottom) + 96px))}
+#btnGuna{width:66px;height:66px;left:50%;margin-left:-33px;bottom:max(24%,140px);border-color:var(--emas);background:rgba(216,179,106,.25)}
+#btnGuna[hidden]{display:none!important}
+#btnJeda{width:44px;height:44px;left:50%;margin-left:-22px;top:max(10px,env(safe-area-inset-top));border-radius:4px;font-size:16px}
+body.modSentuh #panelPeluru{bottom:max(14px,env(safe-area-inset-bottom));right:auto;left:max(240px,calc(env(safe-area-inset-left) + 230px));text-align:left}
+body.modSentuh #peluruKelopak{font-size:30px}
+body.modSentuh #klikMula{display:none}
+/* lapisan atas permainan (jeda, kalah, kad) */
+.lapisan{position:fixed;inset:0;z-index:30;display:none;align-items:center;justify-content:center;background:rgba(5,8,6,.78);padding:16px}
+.lapisan.aktif{display:flex}
+.kotakLapisan{width:min(560px,100%);max-height:100%;overflow-y:auto;background:var(--panel);border:1px solid var(--garis);border-radius:4px;padding:clamp(18px,3vw,28px);display:grid;gap:14px;touch-action:pan-y}
+.kotakLapisan h2{font-size:clamp(28px,4vw,38px)}
+.kotakLapisan .barisBtn .btn{flex:1 1 180px}
+/* catatan sejarah */
+#senaraiCatatan{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(260px,100%),1fr));gap:12px;max-width:1240px}
+.itemCatatan{text-align:left;border:1px solid var(--garis);background:rgba(232,220,192,.03);border-radius:4px;padding:14px;display:grid;gap:4px;min-height:96px}
+.itemCatatan small{color:var(--bara2);font-weight:600;font-size:13px}
+.itemCatatan b{font-size:18px}
+.itemCatatan.terkunci{opacity:.45}
+.itemCatatan.terkunci b{color:var(--kertas2)}
+.kemajuan{display:flex;align-items:center;gap:12px;margin-bottom:16px;color:var(--kertas2)}
+.kemajuan .bar{flex:1;max-width:320px;height:6px;background:rgba(232,220,192,.12)}
+.kemajuan .bar i{display:block;height:100%;background:var(--emas)}
+.kertasCatatan{background:#e9dfc6;color:#231c12;border-radius:2px;padding:clamp(18px,3vw,30px);box-shadow:0 18px 60px rgba(0,0,0,.5);display:grid;gap:12px;width:min(640px,100%);max-height:100%;overflow-y:auto;font-size:17px;touch-action:pan-y;background-image:radial-gradient(rgba(120,90,40,.08) 1px,transparent 1px);background-size:6px 6px}
+.kertasCatatan small{color:#8a3a1c;font-weight:600;font-size:13px}
+.kertasCatatan h3{font-size:clamp(28px,4vw,38px);color:#1a140c}
+.kertasCatatan p{margin:0}
+.kertasCatatan .sumber{font-size:14px;color:#5a4a32;border-top:1px solid rgba(35,28,18,.2);padding-top:10px}
+.kertasCatatan .btn{color:#1a140c;border-color:rgba(35,28,18,.35);justify-self:start}
+/* tamat */
+#skrinTamat .badan{display:grid;gap:22px;align-content:start;max-width:980px;margin:0 auto;width:100%}
+.stat{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(140px,100%),1fr));gap:10px}
+.stat div{border:1px solid var(--garis);border-radius:4px;padding:12px}
+.stat b{display:block;font-family:Stensil,Impact,sans-serif;font-size:36px;line-height:1.1}
+.stat span{color:var(--kertas2);font-size:14px}
+.fakta{border-left:3px solid var(--emas);padding:4px 0 4px 16px;display:grid;gap:8px;color:var(--kertas2)}
+.fakta h3{font-size:24px;color:var(--kertas)}
+.fakta p{margin:0}
+.dedikasi{font-size:18px;font-style:italic;text-align:center;color:var(--kertas);max-width:60ch;margin:0 auto;padding:18px 0;border-top:1px solid var(--garis);border-bottom:1px solid var(--garis)}
+/* tetapan */
+.gridTetapan{display:grid;gap:22px;max-width:680px}
+.gridTetapan input[type=range]{width:100%;accent-color:var(--bara);height:44px}
+.teksPanjang{max-width:70ch;display:grid;gap:14px;color:var(--kertas2)}
+.teksPanjang h3{font-size:26px;color:var(--kertas);margin-top:8px}
+.teksPanjang p{margin:0}
+.teksPanjang ul{margin:0;padding-left:1.2em}
+/* pusing telefon */
+#pusing{position:fixed;inset:0;z-index:60;display:none;align-items:center;justify-content:center;flex-direction:column;gap:14px;background:var(--hitam);text-align:center;padding:24px}
+#pusing svg{width:72px;height:72px;animation:pusing 2s ease-in-out infinite}
+@keyframes pusing{0%,30%{transform:rotate(0)}60%,100%{transform:rotate(-90deg)}}
+@media (orientation:portrait) and (max-width:820px){body.bermain #pusing,body.naratif #pusing{display:flex}}
+@media (prefers-reduced-motion:reduce){#bijian{animation:none}.halNaratif{transition:none}}
+#ralat{position:fixed;left:12px;bottom:12px;z-index:70;max-width:80vw;background:#3a1208;color:#ffd;padding:8px 12px;border-radius:3px;font-size:13px;display:none}
+</style>
+</head>
+<body>
+<div id="pentas"></div>
+
+<!-- ===== SKRIN UTAMA ===== -->
+<section id="skrinUtama" class="skrin aktif" aria-label="Menu utama">
+  <svg id="poster" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <defs>
+      <linearGradient id="gLangit" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#03060d"/><stop offset=".62" stop-color="#0e1a2c"/><stop offset=".75" stop-color="#3a2014"/></linearGradient>
+      <radialGradient id="gBulan" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#eef2ff"/><stop offset=".25" stop-color="#cdd8f5" stop-opacity=".9"/><stop offset="1" stop-color="#9fb2e0" stop-opacity="0"/></radialGradient>
+      <radialGradient id="gApi" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffb05a" stop-opacity=".95"/><stop offset=".4" stop-color="#e2622b" stop-opacity=".55"/><stop offset="1" stop-color="#e2622b" stop-opacity="0"/></radialGradient>
+      <linearGradient id="gAir" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1a1410"/><stop offset="1" stop-color="#05070a"/></linearGradient>
+    </defs>
+    <rect width="1600" height="900" fill="url(#gLangit)"/>
+    <g fill="#dfe6ff" opacity=".7"><circle cx="210" cy="90" r="1.3"/><circle cx="420" cy="160" r="1"/><circle cx="640" cy="60" r="1.4"/><circle cx="900" cy="120" r="1"/><circle cx="1120" cy="70" r="1.2"/><circle cx="1380" cy="140" r="1"/><circle cx="1500" cy="50" r="1.3"/><circle cx="760" cy="210" r="1"/><circle cx="300" cy="260" r="1"/><circle cx="1250" cy="230" r="1.1"/></g>
+    <circle cx="1220" cy="190" r="150" fill="url(#gBulan)"/><circle cx="1220" cy="190" r="34" fill="#f1f4ff"/>
+    <circle cx="640" cy="520" r="420" fill="url(#gApi)"/>
+    <path d="M0 560 Q60 470 120 540 Q170 440 240 520 Q300 420 360 515 Q420 450 470 525 L470 640 L0 640Z" fill="#070b08"/>
+    <path d="M1000 540 Q1060 450 1120 525 Q1190 400 1260 510 Q1330 430 1390 515 Q1460 420 1520 505 Q1570 460 1600 500 L1600 640 L1000 640Z" fill="#070b08"/>
+    <g fill="#0a0e0a"><rect x="430" y="455" width="420" height="16"/><rect x="450" y="471" width="10" height="70"/><rect x="560" y="471" width="10" height="70"/><rect x="700" y="471" width="10" height="70"/><rect x="820" y="471" width="10" height="70"/><rect x="440" y="365" width="400" height="92"/><polygon points="410,370 640,290 870,370"/><rect x="430" y="450" width="420" height="8"/></g>
+    <g fill="#ffb867"><rect x="480" y="392" width="38" height="34"/><rect x="560" y="392" width="38" height="34" opacity=".85"/><rect x="680" y="392" width="38" height="34" opacity=".9"/><rect x="760" y="392" width="38" height="34"/></g>
+    <g fill="#ff8a3a" opacity=".85"><path d="M560 300 q15 -50 30 -10 q10 -40 25 -5 q12 -55 30 -8 q15 -30 22 10 Z"/><path d="M700 320 q12 -40 24 -6 q10 -30 22 4 Z"/></g>
+    <rect x="0" y="600" width="1600" height="300" fill="url(#gAir)"/>
+    <g opacity=".5"><rect x="470" y="620" width="380" height="5" fill="#ff9a4a"/><rect x="500" y="640" width="300" height="4" fill="#ff9a4a" opacity=".7"/><rect x="540" y="664" width="220" height="3" fill="#ff9a4a" opacity=".5"/><rect x="1150" y="630" width="140" height="3" fill="#cdd8f5"/><rect x="1180" y="652" width="90" height="2" fill="#cdd8f5"/></g>
+    <path d="M0 598 L1600 598 L1600 606 L0 606Z" fill="#050806"/>
+    <path d="M900 600 q60 -12 120 0 l-10 8 h-100z" fill="#050806"/>
+  </svg>
+  <div class="isi">
+    <h1>Perang Sejarah<br>Malaysia<span>Kempen mengikut zaman, 1511 hingga 2013</span></h1>
+    <p class="tagline">Hidupkan semula peristiwa sebenar dalam sejarah tanah air. Setiap kempen membuka catatan sejarah yang boleh anda baca dan ulang kaji.</p>
+    <div class="barisBtn">
+      <button class="btn utama" id="btnKeKempen">Pilih kempen</button>
+      <button class="btn" id="btnKeCatatan">Catatan Sejarah</button>
+      <button class="btn" id="btnKeTetapan">Tetapan</button>
+      <button class="btn" id="btnKeTentang">Tentang</button>
+    </div>
+  </div>
+</section>
+
+<!-- ===== KEMPEN ===== -->
+<section id="skrinKempen" class="skrin panelSkrin" aria-label="Pilih kempen">
+  <div class="kepala"><button class="balik" data-ke="skrinUtama" aria-label="Kembali">&#8592;</button><h2>Pilih kempen</h2>
+    <div class="navGaris"><button class="btn kecil" id="garisKiri" aria-label="Zaman sebelumnya">&#8592;</button><button class="btn kecil" id="garisKanan" aria-label="Zaman seterusnya">&#8594;</button></div></div>
+  <div class="badan">
+    <p style="margin:0 0 6px;color:var(--kertas2)">Setiap zaman ialah kempen tersendiri. Mainkan mana-mana yang sudah dibuka, mengikut susunan yang anda suka.</p>
+    <div class="paksi"></div>
+    <div id="garisMasa"></div>
+  </div>
+</section>
+
+<!-- ===== MISI ===== -->
+<section id="skrinMisi" class="skrin panelSkrin" aria-label="Misi">
+  <div class="kepala"><button class="balik" data-ke="skrinKempen" aria-label="Kembali">&#8592;</button><h2 id="misiKempen">Darurat 1948–1960</h2></div>
+  <div class="badan">
+    <div class="gridMisi">
+      <div class="seniMisi" id="seniMisi"></div>
+      <div class="infoMisi">
+        <div class="meta" id="misiMeta">23 Februari 1950 · Sungai Muar, Johor</div>
+        <h3 id="misiTajuk">Malam di Bukit Kepong</h3>
+        <p>Sebuah balai polis kayu di tebing Sungai Muar dikepung dalam gelap. Pertahankan balai bersama rakan anggota polis, selamatkan keluarga di berek dan bertahan sehingga subuh.</p>
+        <div class="pilihan"><span class="label">Mod</span>
+          <div class="modKad" id="pilihMod">
+            <button data-mod="tempur" aria-pressed="true"><b>Pertempuran</b><span>Misi penuh dengan cerita dan pertempuran.</span></button>
+            <button data-mod="jelajah" aria-pressed="false"><b>Jelajah Sejarah</b><span>Tanpa pertempuran. Teroka kawasan dan baca catatan.</span></button>
+          </div></div>
+        <div class="pilihan" id="pilihanSukar"><span class="label">Tahap kesukaran</span>
+          <div class="baris" id="pilihSukar">
+            <button class="cip" data-sukar="mudah" aria-pressed="false">Mudah</button>
+            <button class="cip" data-sukar="biasa" aria-pressed="true">Biasa</button>
+            <button class="cip" data-sukar="sukar" aria-pressed="false">Sukar</button>
+          </div></div>
+        <div class="barisBtn"><button class="btn utama" id="btnMulaMisi">Mula misi</button></div>
+        <p style="font-size:14px">Watak dalam misi ini adalah rekaan, diilhamkan oleh peristiwa sebenar.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== NARATIF ===== -->
+<section id="skrinNaratif" class="skrin" aria-label="Cerita">
+  <div id="naratifLatar"></div>
+  <div class="halNaratif" id="halNaratif"><div class="tarikh"></div><div class="teks"></div></div>
+  <div id="naratifPetunjuk">Ketik atau klik untuk teruskan</div>
+  <button class="btn kecil" id="naratifLangkau">Langkau</button>
+</section>
+
+<!-- ===== CATATAN SEJARAH ===== -->
+<section id="skrinCatatan" class="skrin panelSkrin" aria-label="Catatan Sejarah">
+  <div class="kepala"><button class="balik" id="catatanBalik" aria-label="Kembali">&#8592;</button><h2>Catatan Sejarah</h2></div>
+  <div class="badan">
+    <div class="kemajuan"><span id="catatanKiraan">0/0 dibuka</span><div class="bar"><i id="catatanBar" style="width:0"></i></div></div>
+    <div id="senaraiCatatan"></div>
+  </div>
+</section>
+
+<!-- ===== TETAPAN ===== -->
+<section id="skrinTetapan" class="skrin panelSkrin" aria-label="Tetapan">
+  <div class="kepala"><button class="balik" data-ke="skrinUtama" aria-label="Kembali">&#8592;</button><h2>Tetapan</h2></div>
+  <div class="badan"><div class="gridTetapan">
+    <div class="pilihan"><span class="label">Kualiti grafik</span>
+      <div class="baris" id="pilihKualiti">
+        <button class="cip" data-k="rendah">Rendah</button><button class="cip" data-k="sederhana">Sederhana</button><button class="cip" data-k="tinggi">Tinggi</button>
+      </div>
+      <span style="font-size:14px;color:var(--kertas2)">Pilih Rendah jika permainan tersekat-sekat di telefon.</span></div>
+    <label class="pilihan"><span class="label">Kepekaan pandangan: <output id="kepekaanNilai">1.0</output></span><input type="range" id="kepekaan" min="0.4" max="2.2" step="0.1" value="1"></label>
+    <label class="pilihan"><span class="label">Kelantangan: <output id="bunyiNilai">80</output></span><input type="range" id="kelantangan" min="0" max="1" step="0.05" value="0.8"></label>
+    <div class="pilihan"><span class="label">Kemajuan</span><div class="baris"><button class="btn kecil" id="btnPadamKemajuan">Padam kemajuan dan catatan</button></div></div>
+  </div></div>
+</section>
+
+<!-- ===== TENTANG ===== -->
+<section id="skrinTentang" class="skrin panelSkrin" aria-label="Tentang">
+  <div class="kepala"><button class="balik" data-ke="skrinUtama" aria-label="Kembali">&#8592;</button><h2>Tentang permainan</h2></div>
+  <div class="badan"><div class="teksPanjang">
+    <p>Perang Sejarah Malaysia ialah permainan pendidikan tentang konflik bersenjata dalam sejarah Malaysia, dari serangan Portugis ke atas Melaka pada 1511 hingga Op Daulat di Lahad Datu pada 2013. Setiap zaman ialah kempen tersendiri.</p>
+    <h3>Menghormati sejarah</h3>
+    <p>Misi Bukit Kepong diilhamkan oleh peristiwa sebenar pada 23 Februari 1950. Watak yang boleh dimainkan dan watak bernama adalah rekaan, kerana keluarga mereka yang terkorban masih hidup dan majlis memperingati masih diadakan. Permainan ini tidak memaparkan darah atau kecederaan.</p>
+    <h3>Sumber</h3>
+    <ul>
+      <li>Peristiwa Bukit Kepong, Sinar Harian</li>
+      <li>Bab Ketiga: Angkatan Tentera Malaysia</li>
+      <li>Bukit Kepong incident dan Malayan Emergency, Wikipedia</li>
+      <li>Malayan Emergency, National Army Museum</li>
+      <li>Royal Malaysian Police Museum, Wikipedia</li>
+    </ul>
+    <p>Sumber tidak selalu sependapat. Contohnya, Sinar Harian menyebut serangan bermula kira-kira 2.30 pagi, manakala sumber berbahasa Inggeris menyebut kira-kira 4.15 pagi. Catatan Sejarah dalam permainan menyatakan perbezaan seperti ini.</p>
+    <h3>Kawalan</h3>
+    <ul>
+      <li>Papan kekunci: W A S D bergerak, tetikus melihat, klik kiri menembak, klik kanan membidik, R isi peluru, Q tukar senjata, C tunduk, Shift berlari, E guna, Esc jeda.</li>
+      <li>Telefon: ibu jari kiri untuk bergerak, sapu di sebelah kanan untuk melihat, dan butang di skrin untuk menembak, membidik, isi peluru, tukar senjata dan tunduk.</li>
+    </ul>
+    <h3>Kredit</h3>
+    <p>Grafik dibina dengan three.js (lesen MIT). Fon Big Shoulders Stencil dan Barlow (lesen SIL Open Font). Semua seni, watak dan bunyi dalam permainan ini dicipta khas.</p>
+  </div></div>
+</section>
+
+<!-- ===== TAMAT ===== -->
+<section id="skrinTamat" class="skrin panelSkrin" aria-label="Misi selesai">
+  <div class="kepala"><h2 id="tamatTajuk">Misi selesai</h2></div>
+  <div class="badan">
+    <div class="stat" id="tamatStat"></div>
+    <div class="fakta" id="tamatFakta"></div>
+    <p class="dedikasi" id="tamatDedikasi"></p>
+    <div class="barisBtn"><button class="btn utama" id="btnTamatCatatan">Baca Catatan Sejarah</button><button class="btn" id="btnTamatUlang">Main semula</button><button class="btn" id="btnTamatMenu">Menu utama</button></div>
+  </div>
+</section>
+
+<!-- ===== HUD ===== -->
+<div id="hud">
+  <div id="cedera"></div>
+  <div id="arahCedera"></div>
+  <div id="objektif"><small>OBJEKTIF</small><span id="objektifTeks"></span></div>
+  <div id="notis"></div>
+  <div id="pusat"></div>
+  <div id="penanda"></div>
+  <div id="penandaObjektif" hidden><span id="penandaJarak"></span></div>
+  <div id="petunjuk" hidden></div>
+  <div id="klikMula" hidden>Klik untuk mengawal pandangan</div>
+  <div id="dialog"></div>
+  <div id="nyawa"><div id="nyawaIsi"></div></div>
+  <div id="panelPeluru"><div id="senjataNama"></div><div><span id="peluruKelopak"></span><span id="peluruSimpanan"></span></div><div id="isiPetunjuk"></div></div>
+</div>
+<div id="sentuh">
+  <div id="joyAsas"><div id="joyTombol"></div></div>
+  <div id="joyPetunjuk">Sentuh di sini untuk bergerak</div>
+  <button class="btn-sentuh" id="btnTembak">TEMBAK</button>
+  <button class="btn-sentuh" id="btnBidik">BIDIK</button>
+  <button class="btn-sentuh" id="btnIsi">ISI</button>
+  <button class="btn-sentuh" id="btnTukar">TUKAR</button>
+  <button class="btn-sentuh" id="btnTunduk">TUNDUK</button>
+  <button class="btn-sentuh" id="btnGuna" hidden>GUNA</button>
+  <button class="btn-sentuh" id="btnJeda" aria-label="Jeda">II</button>
+</div>
+
+<!-- ===== LAPISAN ===== -->
+<div class="lapisan" id="lapisJeda"><div class="kotakLapisan">
+  <h2>Jeda</h2>
+  <div class="barisBtn" style="flex-direction:column">
+    <button class="btn utama" id="btnSambung">Sambung</button>
+    <button class="btn" id="btnJedaCatatan">Catatan Sejarah</button>
+    <button class="btn" id="btnJedaUlang">Mula semula peringkat ini</button>
+    <button class="btn" id="btnJedaKeluar">Keluar ke menu</button>
+  </div></div></div>
+<div class="lapisan" id="lapisKalah"><div class="kotakLapisan">
+  <h2>Anda tumpas</h2>
+  <p style="margin:0;color:var(--kertas2)">Tunduk di belakang karung pasir untuk berlindung, dan tembak apabila musuh muncul.</p>
+  <div class="barisBtn"><button class="btn utama" id="btnKalahUlang">Cuba lagi</button><button class="btn" id="btnKalahKeluar">Keluar ke menu</button></div>
+</div></div>
+<div class="lapisan" id="lapisCatatan"><div class="kertasCatatan" id="kertasCatatan"></div></div>
+
+<div id="pusing"><svg viewBox="0 0 24 24" fill="none" stroke="#e8dcc0" stroke-width="1.5"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></svg><b>Pusingkan telefon ke mod melintang</b><span style="color:var(--kertas2)">Permainan ini dimainkan dalam mod melintang.</span></div>
+<div id="vignet"></div>
+<div id="bijian"></div>
+<div id="ralat"></div>
+
+<script>
+// tunjuk ralat skrip di skrin (membantu semasa menguji di telefon)
+window.addEventListener('error', function (e) { var r = document.getElementById('ralat'); if (r) { r.style.display = 'block'; r.textContent = 'Ralat: ' + (e.message || e) + (e.lineno ? ' (baris ' + e.lineno + ')' : ''); } });
+</script>
+<script src="js/three.min.js"></script>
+<script src="js/sejarah.js"></script>
+<script src="js/bunyi.js"></script>
+<script src="js/dunia.js"></script>
+<script src="js/permainan.js"></script>
+<script src="js/menu.js"></script>
+</body>
+</html>

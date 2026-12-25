@@ -1,0 +1,19 @@
+{
+  "name": "perang-sejarah-malaysia",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Perang Sejarah Malaysia - permainan perang berasaskan sejarah Malaysia (kempen pertama: Bukit Kepong 1950)",
+  "scripts": {
+    "sync": "cap sync android",
+    "icons": "capacitor-assets generate --android --iconBackgroundColor '#0f1a14' --splashBackgroundColor '#0b0f0c'"
+  },
+  "dependencies": {
+    "@capacitor/android": "9.2.0",
+    "@capacitor/app": "9.0.2",
+    "@capacitor/core": "9.2.0"
+  },
+  "devDependencies": {
+    "@capacitor/assets": "4.0.0",
+    "@capacitor/cli": "9.2.0"
+  }
+}

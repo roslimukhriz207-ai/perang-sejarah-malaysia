@@ -1,0 +1,8 @@
+{
+  "appId": "io.github.roslimukhriz207ai.perangsejarah",
+  "appName": "Perang Sejarah Malaysia",
+  "webDir": "web",
+  "android": {
+    "backgroundColor": "#0b0f0c"
+  }
+}
