@@ -3,13 +3,17 @@
 {
   const S = window.SEJARAH, P = window.Permainan, B = window.Bunyi;
   const $ = (id) => document.getElementById(id);
-  const sentuhan = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
+  // telefon/tablet = penunjuk utama kasar dan tiada tetikus. Komputer riba berskrin sentuh dikira komputer.
+  const sentuhan = window.matchMedia
+    ? (window.matchMedia('(pointer: coarse)').matches && !window.matchMedia('(any-pointer: fine)').matches)
+    : (('ontouchstart' in window) || navigator.maxTouchPoints > 0);
+  document.body.classList.toggle('komputer', !sentuhan);
 
   // ---------- simpanan (localStorage boleh tiada) ----------
   const KUNCI = 'perangSejarah.v1';
   function baca() { try { return JSON.parse(localStorage.getItem(KUNCI)) || {}; } catch (e) { return {}; } }
   function simpan() { try { localStorage.setItem(KUNCI, JSON.stringify(data)); } catch (e) {} }
-  const data = Object.assign({ catatan: [], selesai: [], kualiti: sentuhan ? 'sederhana' : 'tinggi', kepekaan: 1, kelantangan: 0.8 }, baca());
+  const data = Object.assign({ catatan: [], selesai: [], kualiti: sentuhan ? 'sederhana' : 'tinggi', kepekaan: 1, kelantangan: 0.8, terbalikY: false }, baca());
 
   // ---------- bijian filem ----------
   {
@@ -158,7 +162,7 @@
     document.body.classList.toggle('jelajah', pilihan.mod === 'jelajah');
     $('notis').innerHTML = '';
     B.setVolume(data.kelantangan);
-    const ok = P.mula({ mod: pilihan.mod, kesukaran: pilihan.kesukaran, kualiti: data.kualiti, kepekaan: data.kepekaan, sentuhan }, {
+    const ok = P.mula({ mod: pilihan.mod, kesukaran: pilihan.kesukaran, kualiti: data.kualiti, kepekaan: data.kepekaan, terbalikY: data.terbalikY, sentuhan }, {
       jeda: () => bukaJeda(),
       kalah: () => { document.querySelectorAll('.lapisan').forEach(l => l.classList.remove('aktif')); $('lapisKalah').classList.add('aktif'); try { document.exitPointerLock(); } catch (e) {} },
       tamat: (stat) => tamatMisi(stat),
@@ -167,11 +171,16 @@
       getar: (ms) => { try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) {} },
       ralat: (msg) => { keluarKeMenu(); notisMenu(msg); }
     });
-    if (ok && !sentuhan) { $('klikMula').hidden = false; P.kunciTetikus(); }
+    if (ok && !sentuhan) {
+      $('klikMula').hidden = false; P.kunciTetikus();
+      const pk = $('panduanKekunci'); pk.classList.add('nampak');
+      clearTimeout(pk._t); pk._t = setTimeout(() => pk.classList.remove('nampak'), 15000);
+    }
   }
   function bukaJeda() {
     if (!P.aktif()) return;
     P.jeda(true);
+    lukisTetapan();
     $('lapisJeda').classList.add('aktif');
   }
   function sambung() {
@@ -279,12 +288,28 @@
   // ---------- tetapan ----------
   function lukisTetapan() {
     $('pilihKualiti').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.k === data.kualiti));
-    $('kepekaan').value = data.kepekaan; $('kepekaanNilai').textContent = Number(data.kepekaan).toFixed(1);
-    $('kelantangan').value = data.kelantangan; $('bunyiNilai').textContent = Math.round(data.kelantangan * 100);
+    ['', 'J'].forEach(sfx => {
+      $('kepekaan' + sfx).value = data.kepekaan; $('kepekaanNilai' + sfx).textContent = Number(data.kepekaan).toFixed(1);
+      $('kelantangan' + sfx).value = data.kelantangan; $('bunyiNilai' + sfx).textContent = Math.round(data.kelantangan * 100);
+      $('terbalikY' + sfx).setAttribute('aria-pressed', !!data.terbalikY);
+    });
+    const penuh = !!(document.fullscreenElement || document.webkitFullscreenElement);
+    document.querySelectorAll('.btnSkrinPenuh').forEach(b => b.textContent = penuh ? 'Keluar skrin penuh' : 'Skrin penuh');
   }
+  function togolSkrinPenuh() {
+    try {
+      if (document.fullscreenElement || document.webkitFullscreenElement) { (document.exitFullscreen || document.webkitExitFullscreen).call(document); }
+      else { const d = document.documentElement; const p = (d.requestFullscreen || d.webkitRequestFullscreen).call(d); if (p && p.catch) p.catch(() => notisMenu('Pelayar ini tidak membenarkan skrin penuh di sini. Cuba tekan F11.')); }
+    } catch (e) { notisMenu('Pelayar ini tidak membenarkan skrin penuh di sini. Cuba tekan F11.'); }
+  }
+  document.addEventListener('fullscreenchange', lukisTetapan);
+  document.querySelectorAll('.btnSkrinPenuh').forEach(b => b.addEventListener('click', () => { B.klik('ui'); togolSkrinPenuh(); }));
+  ['', 'J'].forEach(sfx => {
+    $('kepekaan' + sfx).addEventListener('input', (e) => { data.kepekaan = Number(e.target.value); simpan(); P.setTetapan({ kepekaan: data.kepekaan }); lukisTetapan(); });
+    $('kelantangan' + sfx).addEventListener('input', (e) => { data.kelantangan = Number(e.target.value); B.init(); B.setVolume(data.kelantangan); simpan(); lukisTetapan(); });
+    $('terbalikY' + sfx).addEventListener('click', () => { data.terbalikY = !data.terbalikY; simpan(); P.setTetapan({ terbalikY: data.terbalikY }); lukisTetapan(); B.klik('ui'); });
+  });
   $('pilihKualiti').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; data.kualiti = b.dataset.k; simpan(); setKualitiBadan(); lukisTetapan(); B.klik('ui'); });
-  $('kepekaan').addEventListener('input', (e) => { data.kepekaan = Number(e.target.value); simpan(); lukisTetapan(); });
-  $('kelantangan').addEventListener('input', (e) => { data.kelantangan = Number(e.target.value); B.init(); B.setVolume(data.kelantangan); simpan(); lukisTetapan(); });
   $('btnPadamKemajuan').addEventListener('click', () => {
     const b = $('btnPadamKemajuan');
     if (!b.dataset.sah) { b.dataset.sah = '1'; b.textContent = 'Tekan sekali lagi untuk sahkan'; setTimeout(() => { b.dataset.sah = ''; b.textContent = 'Padam kemajuan dan catatan'; }, 3000); return; }

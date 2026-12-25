@@ -32,20 +32,30 @@ window.Permainan = (function () {
   function buangDengar() { pengendali.forEach(([s, j, f, o]) => s.removeEventListener(j, f, o)); pengendali = []; }
 
   function pasangInput() {
+    const kekunciPermainan = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyR', 'KeyQ', 'KeyE', 'KeyC', 'KeyH', 'Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Digit1', 'Digit2', 'Tab'];
     dengar(window, 'keydown', (e) => {
-      if (!G) return;
+      if (!G || G.jeda || G.kad) return;
+      if (kekunciPermainan.includes(e.code)) e.preventDefault();
+      if (e.repeat && e.code !== 'KeyW' && e.code !== 'KeyA' && e.code !== 'KeyS' && e.code !== 'KeyD') return;
       kekunci[e.code] = true;
       if (e.code === 'KeyR') isiSemula();
       if (e.code === 'KeyQ' || e.code === 'Digit1' || e.code === 'Digit2') tukarSenjata(e.code === 'Digit1' ? 'raifel' : e.code === 'Digit2' ? 'sten' : null);
-      if (e.code === 'KeyE' || e.code === 'KeyF') guna();
-      if (e.code === 'KeyC' || e.code === 'ControlLeft') input.tunduk = !input.tunduk;
-      if (e.code === 'Escape' || e.code === 'KeyP') { if (!G.jeda) G.cb.jeda(); }
+      if (e.code === 'KeyE') guna();
+      if (e.code === 'KeyC') { input.tunduk = !input.tunduk; }
+      if (e.code === 'KeyH') { const p = $('panduanKekunci'); if (p) p.classList.toggle('nampak'); }
+      if (e.code === 'Escape' || e.code === 'KeyP') { G.cb.jeda(); }
     });
+    // tetikus sebenar (bukan sentuhan) menukar ke mod komputer
+    dengar(window, 'pointerdown', (e) => {
+      if (!G) return;
+      if (e.pointerType === 'mouse' && G.sentuhan) { G.sentuhan = false; document.body.classList.remove('modSentuh'); kemaskiniKlikMula(); }
+      else if (e.pointerType === 'touch' && !G.sentuhan) { G.sentuhan = true; document.body.classList.add('modSentuh'); }
+    }, true);
     dengar(window, 'keyup', (e) => { kekunci[e.code] = false; });
     const kan = G.renderer.domElement;
     dengar(kan, 'mousedown', (e) => {
       if (G.sentuhan) return;
-      if (document.pointerLockElement !== kan) { try { const p = kan.requestPointerLock(); if (p && p.catch) p.catch(() => {}); } catch (err) {} return; }
+      if (document.pointerLockElement !== kan) { kunciTetikus(); return; }
       if (e.button === 0) input.tembak = true;
       if (e.button === 2) input.bidik = true;
     });
@@ -55,11 +65,13 @@ window.Permainan = (function () {
       if (!G || G.sentuhan) return;
       if (document.pointerLockElement === kan) { input.lihatX += e.movementX; input.lihatY += e.movementY; }
     });
-    dengar(window, 'wheel', () => { if (G && !G.jeda) tukarSenjata(null); }, { passive: true });
+    let masaRoda = 0;
+    dengar(window, 'wheel', () => { if (!G || G.jeda || performance.now() - masaRoda < 350) return; masaRoda = performance.now(); tukarSenjata(null); }, { passive: true });
     dengar(document, 'pointerlockchange', () => {
       if (!G || G.sentuhan) return;
-      if (document.pointerLockElement !== kan && !G.jeda && !G.tamat && G.mula && !G.kad) G.cb.jeda();
-      const t = $('klikMula'); if (t) t.hidden = document.pointerLockElement === kan || G.jeda || G.tamat || !!G.kad;
+      if (document.pointerLockElement !== kan && !G.jeda && !G.tamat && G.mula && !G.kad && !G.kalah) G.cb.jeda();
+      if (document.pointerLockElement !== kan) { input.tembak = false; input.bidik = false; }
+      kemaskiniKlikMula();
     });
 
     // ---- kawalan sentuh ----
@@ -236,10 +248,11 @@ window.Permainan = (function () {
       tambah(new T.CylinderGeometry(0.008, 0.008, 0.07, 6), besi, 0.04, 0.03, 0.04, 0, 0, PI / 2); // pemegang bolt
       tambah(new T.SphereGeometry(0.014, 8, 6), besi, 0.075, 0.03, 0.04);
       tambah(new T.BoxGeometry(0.012, 0.022, 0.01), besi, 0, 0.055, -0.74); // pejera depan
-      tambah(new T.BoxGeometry(0.03, 0.018, 0.012), besi, 0, 0.052, 0.05); // pejera belakang
+      tambah(new T.BoxGeometry(0.008, 0.02, 0.01), besi, -0.011, 0.052, 0.05); // pejera belakang (takuk)
+      tambah(new T.BoxGeometry(0.008, 0.02, 0.01), besi, 0.011, 0.052, 0.05);
       hujung = new T.Object3D(); hujung.position.set(0, 0.012, -0.8); g.add(hujung);
       g.userData.posPinggul = new T.Vector3(0.15, -0.16, -0.34);
-      g.userData.posBidik = new T.Vector3(0, -0.0415, -0.22);
+      g.userData.posBidik = new T.Vector3(0, -0.0495, -0.25);
     } else {
       tambah(new T.CylinderGeometry(0.026, 0.026, 0.34, 12), besi, 0, 0, -0.12, PI / 2, 0, 0); // badan
       tambah(new T.CylinderGeometry(0.02, 0.02, 0.2, 10), besi, 0, 0, -0.38, PI / 2, 0, 0); // selubung laras
@@ -253,7 +266,7 @@ window.Permainan = (function () {
       tambah(new T.BoxGeometry(0.02, 0.016, 0.01), besi, 0, 0.034, 0.0);
       hujung = new T.Object3D(); hujung.position.set(0, 0, -0.5); g.add(hujung);
       g.userData.posPinggul = new T.Vector3(0.14, -0.15, -0.3);
-      g.userData.posBidik = new T.Vector3(0, -0.0255, -0.2);
+      g.userData.posBidik = new T.Vector3(0, -0.033, -0.22);
     }
     // tangan
     const tanganKanan = new T.Group(); g.add(tanganKanan);
@@ -981,7 +994,7 @@ window.Permainan = (function () {
     const p = G.pemain;
     // pandangan
     const kepekaan = 0.0022 * (G.opsyen.kepekaan || 1) * lerp(1, 0.55, G.bidik);
-    G.yaw -= input.lihatX * kepekaan; G.pitch -= input.lihatY * kepekaan;
+    G.yaw -= input.lihatX * kepekaan; G.pitch -= input.lihatY * kepekaan * (G.opsyen.terbalikY ? -1 : 1);
     input.lihatX = 0; input.lihatY = 0;
     G.pitch = hadkan(G.pitch, -1.35, 1.35);
     // gerakan
@@ -1410,15 +1423,26 @@ window.Permainan = (function () {
     G.jeda = ya; input.tembak = false;
     if (ya) { try { if (document.pointerLockElement) document.exitPointerLock(); } catch (e) {} }
     else { G.jam.getDelta(); }
-    const t = $('klikMula'); if (t) t.hidden = ya || G.sentuhan;
+    kemaskiniKlikMula();
+  }
+  function kemaskiniKlikMula() {
+    const t = $('klikMula'); if (!t || !G) return;
+    t.hidden = G.sentuhan || G.jeda || G.tamat || !!G.kad || G.kalah || document.pointerLockElement === G.renderer.domElement;
   }
   function kunciTetikus() {
     if (!G || G.sentuhan) return;
-    try { const p = G.renderer.domElement.requestPointerLock(); if (p && p.catch) p.catch(() => {}); } catch (e) {}
+    const kan = G.renderer.domElement;
+    const biasa = () => { try { const p = kan.requestPointerLock(); if (p && p.catch) p.catch(() => {}); } catch (e) {} };
+    // pergerakan tetikus mentah (tanpa pecutan sistem) jika pelayar menyokong
+    try {
+      const p = kan.requestPointerLock({ unadjustedMovement: true });
+      if (p && p.catch) p.catch(biasa);
+    } catch (e) { biasa(); }
   }
+  function setTetapan(t) { if (G) Object.assign(G.opsyen, t); }
 
   return {
-    mula, henti, jeda, kunciTetikus,
+    mula, henti, jeda, kunciTetikus, setTetapan,
     ulang: () => { if (G) ulangTitikSemak(); },
     aktif: () => !!G,
     sedangJeda: () => !!(G && G.jeda),

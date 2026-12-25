@@ -129,6 +129,16 @@ body.bermain #hud{display:block}
 #penandaObjektif{position:absolute;transform:translate(-50%,-50%);text-align:center;font-size:13px;font-weight:600;color:var(--emas);text-shadow:0 1px 3px #000}
 #penandaObjektif::before{content:'';display:block;width:12px;height:12px;margin:0 auto 2px;border:2px solid var(--emas);transform:rotate(45deg)}
 #petunjuk{position:absolute;left:50%;top:60%;transform:translateX(-50%);padding:6px 14px;background:rgba(0,0,0,.6);border:1px solid var(--emas);border-radius:3px;font-weight:600}
+#panduanKekunci{position:absolute;left:max(16px,env(safe-area-inset-left));top:96px;padding:10px 14px;background:rgba(8,12,10,.72);border:1px solid var(--garis);border-radius:3px;font-size:14px;opacity:0;transition:opacity .5s;max-width:300px}
+#panduanKekunci.nampak{opacity:1}
+#panduanKekunci b{display:block;color:var(--emas);font-size:13px;margin-bottom:6px}
+#panduanKekunci dl{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;margin:0}
+#panduanKekunci dt{font-weight:600;color:var(--kertas)}#panduanKekunci dd{margin:0;color:var(--kertas2)}
+body.modSentuh #panduanKekunci{display:none}
+.hanyaKomputer{display:none}body.komputer .hanyaKomputer{display:revert}
+.togol{min-height:44px;padding:.4em 1em;border:1px solid var(--garis);background:transparent;border-radius:999px;font-weight:600}
+.togol[aria-pressed=true]{background:var(--kertas);color:var(--hitam)}
+.togol[aria-pressed=true]::after{content:' : hidup'}.togol[aria-pressed=false]::after{content:' : mati'}
 #klikMula{position:absolute;left:50%;top:50%;transform:translate(-50%,40px);padding:6px 14px;background:rgba(0,0,0,.6);border-radius:3px;font-size:15px}
 #notis{position:absolute;right:max(16px,env(safe-area-inset-right));top:max(14px,env(safe-area-inset-top));display:grid;gap:8px;justify-items:end}
 .notis{padding:8px 12px;background:rgba(14,20,16,.9);border:1px solid var(--emas);border-radius:3px;max-width:min(320px,50vw);animation:notis 5s forwards}
@@ -240,6 +250,7 @@ body.modSentuh #klikMula{display:none}
       <button class="btn" id="btnKeCatatan">Catatan Sejarah</button>
       <button class="btn" id="btnKeTetapan">Tetapan</button>
       <button class="btn" id="btnKeTentang">Tentang</button>
+      <button class="btn hanyaKomputer btnSkrinPenuh">Skrin penuh</button>
     </div>
   </div>
 </section>
@@ -309,8 +320,10 @@ body.modSentuh #klikMula{display:none}
         <button class="cip" data-k="rendah">Rendah</button><button class="cip" data-k="sederhana">Sederhana</button><button class="cip" data-k="tinggi">Tinggi</button>
       </div>
       <span style="font-size:14px;color:var(--kertas2)">Pilih Rendah jika permainan tersekat-sekat di telefon.</span></div>
-    <label class="pilihan"><span class="label">Kepekaan pandangan: <output id="kepekaanNilai">1.0</output></span><input type="range" id="kepekaan" min="0.4" max="2.2" step="0.1" value="1"></label>
+    <label class="pilihan"><span class="label">Kepekaan pandangan (tetikus dan sentuhan): <output id="kepekaanNilai">1.0</output></span><input type="range" id="kepekaan" min="0.2" max="3" step="0.1" value="1"></label>
+    <div class="pilihan"><span class="label">Paksi atas-bawah</span><div class="baris"><button class="togol" id="terbalikY" aria-pressed="false">Terbalikkan</button></div></div>
     <label class="pilihan"><span class="label">Kelantangan: <output id="bunyiNilai">80</output></span><input type="range" id="kelantangan" min="0" max="1" step="0.05" value="0.8"></label>
+    <div class="pilihan hanyaKomputer"><span class="label">Paparan</span><div class="baris"><button class="btn kecil btnSkrinPenuh">Skrin penuh</button></div></div>
     <div class="pilihan"><span class="label">Kemajuan</span><div class="baris"><button class="btn kecil" id="btnPadamKemajuan">Padam kemajuan dan catatan</button></div></div>
   </div></div>
 </section>
@@ -333,7 +346,7 @@ body.modSentuh #klikMula{display:none}
     <p>Sumber tidak selalu sependapat. Contohnya, Sinar Harian menyebut serangan bermula kira-kira 2.30 pagi, manakala sumber berbahasa Inggeris menyebut kira-kira 4.15 pagi. Catatan Sejarah dalam permainan menyatakan perbezaan seperti ini.</p>
     <h3>Kawalan</h3>
     <ul>
-      <li>Papan kekunci: W A S D bergerak, tetikus melihat, klik kiri menembak, klik kanan membidik, R isi peluru, Q tukar senjata, C tunduk, Shift berlari, E guna, Esc jeda.</li>
+      <li>Komputer: W A S D bergerak, tetikus melihat, klik kiri menembak, tahan klik kanan untuk membidik, R isi peluru, Q, 1, 2 atau roda tetikus tukar senjata, C tunduk, Shift berlari, E guna, Esc jeda dan tetapan, H sorok atau tunjuk panduan kawalan. Kepekaan tetikus dan paksi atas-bawah boleh diubah di Tetapan.</li>
       <li>Telefon: ibu jari kiri untuk bergerak, sapu di sebelah kanan untuk melihat, dan butang di skrin untuk menembak, membidik, isi peluru, tukar senjata dan tunduk.</li>
     </ul>
     <h3>Kredit</h3>
@@ -362,7 +375,9 @@ body.modSentuh #klikMula{display:none}
   <div id="penanda"></div>
   <div id="penandaObjektif" hidden><span id="penandaJarak"></span></div>
   <div id="petunjuk" hidden></div>
-  <div id="klikMula" hidden>Klik untuk mengawal pandangan</div>
+  <div id="klikMula" hidden>Klik pada skrin untuk mengawal pandangan dengan tetikus</div>
+  <div id="panduanKekunci"><b>Kawalan papan kekunci dan tetikus</b>
+    <dl><dt>W A S D</dt><dd>Bergerak</dd><dt>Tetikus</dt><dd>Melihat</dd><dt>Klik kiri</dt><dd>Tembak</dd><dt>Klik kanan</dt><dd>Bidik (tahan)</dd><dt>R</dt><dd>Isi peluru</dd><dt>Q, 1, 2, roda</dt><dd>Tukar senjata</dd><dt>C</dt><dd>Tunduk</dd><dt>Shift</dt><dd>Berlari</dd><dt>E</dt><dd>Guna / ambil</dd><dt>Esc</dt><dd>Jeda dan tetapan</dd><dt>H</dt><dd>Sorok panduan ini</dd></dl></div>
   <div id="dialog"></div>
   <div id="nyawa"><div id="nyawaIsi"></div></div>
   <div id="panelPeluru"><div id="senjataNama"></div><div><span id="peluruKelopak"></span><span id="peluruSimpanan"></span></div><div id="isiPetunjuk"></div></div>
@@ -387,7 +402,13 @@ body.modSentuh #klikMula{display:none}
     <button class="btn" id="btnJedaCatatan">Catatan Sejarah</button>
     <button class="btn" id="btnJedaUlang">Mula semula peringkat ini</button>
     <button class="btn" id="btnJedaKeluar">Keluar ke menu</button>
-  </div></div></div>
+  </div>
+  <label class="pilihan"><span class="label">Kepekaan pandangan: <output id="kepekaanNilaiJ">1.0</output></span><input type="range" id="kepekaanJ" min="0.2" max="3" step="0.1" value="1"></label>
+  <label class="pilihan"><span class="label">Kelantangan: <output id="bunyiNilaiJ">80</output></span><input type="range" id="kelantanganJ" min="0" max="1" step="0.05" value="0.8"></label>
+  <div class="barisBtn"><button class="togol" id="terbalikYJ" aria-pressed="false">Terbalikkan paksi atas-bawah</button><button class="btn kecil btnSkrinPenuh hanyaKomputer">Skrin penuh</button></div>
+  <div class="hanyaKomputer" style="font-size:14px;color:var(--kertas2)">W A S D bergerak · tetikus melihat · klik kiri tembak · klik kanan bidik · R isi peluru · Q, 1, 2 atau roda tukar senjata · C tunduk · Shift berlari · E guna · H panduan kawalan</div>
+  <p style="margin:0;font-size:13px;color:var(--kertas2)">Kualiti grafik boleh ditukar di Tetapan dalam menu utama.</p>
+</div></div>
 <div class="lapisan" id="lapisKalah"><div class="kotakLapisan">
   <h2>Anda tumpas</h2>
   <p style="margin:0;color:var(--kertas2)">Tunduk di belakang karung pasir untuk berlindung, dan tembak apabila musuh muncul.</p>
