@@ -1,0 +1,249 @@
+{
+  "nota": "Muat turun yang dipin untuk alat/model/ambil.py. Setiap fail diperiksa dengan SHA-256.",
+  "git": [
+    {
+      "ke": "mpfb2",
+      "url": "https://github.com/makehumancommunity/mpfb2",
+      "komit": "30c159e4632ce72a6c0c6ec9650987cf432608cc",
+      "sumber": "https://github.com/makehumancommunity/mpfb2",
+      "pencipta": "MakeHuman Team",
+      "lesen": "Data CC0; kod GPLv3 (alat sahaja, tidak diedarkan)"
+    }
+  ],
+  "zip": [
+    {
+      "ke": "makehuman",
+      "url": "https://files1.makehumancommunity.org/asset_packs/makehuman_system_assets/makehuman_system_assets_cc0.zip",
+      "saiz": 280737770,
+      "sumber": "https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html",
+      "pencipta": "MakeHuman Team",
+      "lesen": "CC0",
+      "isi": [
+        {
+          "laluan": "skins/young_asian_male/young_lightskinned_male_diffuse3.png",
+          "sha256": "f50016a5507fc687dc8df06599c8ea48de950cd185de33a71cafc1319ddab4d5"
+        },
+        {
+          "laluan": "eyes/high-poly/high-poly.mhclo",
+          "sha256": "b183cfe37120ab726f9b3f2ea6cd3a64c44ce7b4bd91a77c841cf70c04f83a0d"
+        },
+        {
+          "laluan": "eyes/high-poly/high-poly.obj",
+          "sha256": "da2493215b708a344c33dc72f2a9a5b8fa985dcc5a70ad3b208995cf871da8e1"
+        },
+        {
+          "laluan": "eyes/materials/brown_eye.png",
+          "sha256": "4659691c7295ad6206c78b003e5fd0e5f91dcd53032fa914a229bb48cabe424b"
+        },
+        {
+          "laluan": "eyebrows/eyebrow006/eyebrow006.mhclo",
+          "sha256": "3f14073a558605d78deb25b195c6db8c4ef1310ec5f3f230094b01f8cabd01ad"
+        },
+        {
+          "laluan": "eyebrows/eyebrow006/eyebrow006.obj",
+          "sha256": "7e3963bde6bc23a629eb78a9f83d050e247a5b1d370885afa0a92dede192cdb1"
+        },
+        {
+          "laluan": "eyebrows/eyebrow006/eyebrow006.png",
+          "sha256": "1f6d34d722ef18e73494e62f2c7f1a933ff58ce75d01fd34de21d178d5afe4d8"
+        },
+        {
+          "laluan": "eyelashes/eyelashes01/eyelashes01.mhclo",
+          "sha256": "5a86b29c15649273d723084954b7fa7bf199112571d4f58539b46734d397ee6b"
+        },
+        {
+          "laluan": "eyelashes/eyelashes01/eyelashes01.obj",
+          "sha256": "f78f5b93fea1946fcae103d32c4f082dd9612a1ec2e7e2f90b03ebe59b0baf20"
+        },
+        {
+          "laluan": "eyelashes/eyelashes01/eyelashes01.png",
+          "sha256": "4b69c0fff2648874460e9caf80c31413c444218a5c50afebc425aeaa65484a35"
+        },
+        {
+          "laluan": "hair/short04/short04.mhclo",
+          "sha256": "d60640aa4c4ffce1aa269647ba436b6ee0bb21bb948f927b84e27a48d2107157"
+        },
+        {
+          "laluan": "hair/short04/short04.obj",
+          "sha256": "676964a133ee35ffcea1195382bf75542da7a298931e4001bc7b0d7b707225de"
+        },
+        {
+          "laluan": "hair/short04/short04_diffuse.png",
+          "sha256": "0bef7fc0e403db5a40fabb2111ebfa6f7e8158e204c6e56b8da98e9ef527846e"
+        }
+      ]
+    }
+  ],
+  "deb": [
+    {
+      "ke": "ktx",
+      "url": "https://github.com/KhronosGroup/KTX-Software/releases/download/v4.4.2/KTX-Software-4.4.2-Linux-x86_64.deb",
+      "sha256": "ca635ed489d8bf54fac8d7687056c651193de0740830a7738cc034adc63e3027",
+      "sumber": "https://github.com/KhronosGroup/KTX-Software",
+      "pencipta": "Khronos Group",
+      "lesen": "Apache-2.0 (alat sahaja, tidak diedarkan)"
+    }
+  ],
+  "fail": [
+    {
+      "ke": "polyhaven/hessian_230_diff.jpg",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/hessian_230/hessian_230_diff_2k.jpg",
+      "sha256": "1c1d66e3764dded1cfafa5147ea56a28ef7648e3c5cae6892b8dada92d408685",
+      "sumber": "https://polyhaven.com/a/hessian_230",
+      "pencipta": "colormass, Rico Cilliers",
+      "lesen": "CC0"
+    },
+    {
+      "ke": "polyhaven/hessian_230_nor_gl.jpg",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/hessian_230/hessian_230_nor_gl_2k.jpg",
+      "sha256": "a285b3716eed4e7c8eddbe9412d35049c2e05e85d9dc78d6052ab74db5041204",
+      "sumber": "https://polyhaven.com/a/hessian_230",
+      "pencipta": "colormass, Rico Cilliers",
+      "lesen": "CC0"
+    },
+    {
+      "ke": "polyhaven/hessian_230_arm.jpg",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/hessian_230/hessian_230_arm_2k.jpg",
+      "sha256": "cbebf37ba0422bbf9df10f2fe69134e06afa4458d17a9066c772991ade0056d3",
+      "sumber": "https://polyhaven.com/a/hessian_230",
+      "pencipta": "colormass, Rico Cilliers",
+      "lesen": "CC0"
+    },
+    {
+      "ke": "polyhaven/red_laterite_soil_stones_diff.jpg",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/red_laterite_soil_stones/red_laterite_soil_stones_diff_2k.jpg",
+      "sha256": "db3568338ecdf4467ca74f88178a60ebdb5a98f9b644db73b411913e7044fef6",
+      "sumber": "https://polyhaven.com/a/red_laterite_soil_stones",
+      "pencipta": "Amal Kumar",
+      "lesen": "CC0"
+    },
+    {
+      "ke": "polyhaven/red_laterite_soil_stones_nor_gl.jpg",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/red_laterite_soil_stones/red_laterite_soil_stones_nor_gl_2k.jpg",
+      "sha256": "1b2e238e375c31719169428b318916a8c9ba72b5202d2f36eac46b3d861319b6",
+      "sumber": "https://polyhaven.com/a/red_laterite_soil_stones",
+      "pencipta": "Amal Kumar",
+      "lesen": "CC0"
+    },
+    {
+      "ke": "polyhaven/red_laterite_soil_stones_arm.jpg",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/red_laterite_soil_stones/red_laterite_soil_stones_arm_2k.jpg",
+      "sha256": "4c5ca7ad2c363a4793b72000939a3c8035d4fcb4b75d2fa7c02ad092be512edb",
+      "sumber": "https://polyhaven.com/a/red_laterite_soil_stones",
+      "pencipta": "Amal Kumar",
+      "lesen": "CC0"
+    },
+    {
+      "ke": "polyhaven/sparse_grass_diff.jpg",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/sparse_grass/sparse_grass_diff_2k.jpg",
+      "sha256": "3b655de96161164bf2324e136b3409ad8417c9f94750bc008e9c93ee507c2fac",
+      "sumber": "https://polyhaven.com/a/sparse_grass",
+      "pencipta": "Amal Kumar",
+      "lesen": "CC0"
+    },
+    {
+      "ke": "polyhaven/sparse_grass_nor_gl.jpg",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/sparse_grass/sparse_grass_nor_gl_2k.jpg",
+      "sha256": "5539a5913653a106a4e8a699a1d288f0b41907775b5fb36156ef5be2e937718b",
+      "sumber": "https://polyhaven.com/a/sparse_grass",
+      "pencipta": "Amal Kumar",
+      "lesen": "CC0"
+    },
+    {
+      "ke": "polyhaven/sparse_grass_arm.jpg",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/sparse_grass/sparse_grass_arm_2k.jpg",
+      "sha256": "f498dcdbfd1c29b6c36232fc56e69d467be7d6d1d180d2a294138d9c725d6b66",
+      "sumber": "https://polyhaven.com/a/sparse_grass",
+      "pencipta": "Amal Kumar",
+      "lesen": "CC0"
+    },
+    {
+      "ke": "polyhaven/brown_mud_leaves_01_diff.jpg",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/brown_mud_leaves_01/brown_mud_leaves_01_diff_2k.jpg",
+      "sha256": "29c997d77f56e4ea16d3e998a306be0c17fddb28ab4822657c7cd8249040ffda",
+      "sumber": "https://polyhaven.com/a/brown_mud_leaves_01",
+      "pencipta": "Rob Tuytel",
+      "lesen": "CC0"
+    },
+    {
+      "ke": "polyhaven/brown_mud_leaves_01_nor_gl.jpg",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/brown_mud_leaves_01/brown_mud_leaves_01_nor_gl_2k.jpg",
+      "sha256": "b6ec386e00d9d2a1c3a1da6a98a67066b0dfaa88ddb779341df29700cf081bdf",
+      "sumber": "https://polyhaven.com/a/brown_mud_leaves_01",
+      "pencipta": "Rob Tuytel",
+      "lesen": "CC0"
+    },
+    {
+      "ke": "polyhaven/brown_mud_leaves_01_arm.jpg",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/brown_mud_leaves_01/brown_mud_leaves_01_arm_2k.jpg",
+      "sha256": "a80135a30b7ea0f29f093269acae10f83d327dcc0a20bc10083da59843988c15",
+      "sumber": "https://polyhaven.com/a/brown_mud_leaves_01",
+      "pencipta": "Rob Tuytel",
+      "lesen": "CC0"
+    },
+    {
+      "ke": "polyhaven/denim_fabric_03_nor_gl.jpg",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/denim_fabric_03/denim_fabric_03_nor_gl_2k.jpg",
+      "sha256": "7776b94f745e38b4d9c030f2d166b1f6bc6bc475a95bba1396c7b46f425e8278",
+      "sumber": "https://polyhaven.com/a/denim_fabric_03",
+      "pencipta": "colormass, Rico Cilliers",
+      "lesen": "CC0"
+    },
+    {
+      "ke": "polyhaven/denim_fabric_03_arm.jpg",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/denim_fabric_03/denim_fabric_03_arm_2k.jpg",
+      "sha256": "67ea635af1b58185d418480d06f9e5cd2b73b11efeba2f6eb90287ec2d0bedbb",
+      "sumber": "https://polyhaven.com/a/denim_fabric_03",
+      "pencipta": "colormass, Rico Cilliers",
+      "lesen": "CC0"
+    },
+    {
+      "ke": "polyhaven/brown_leather_diff.jpg",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/brown_leather/brown_leather_albedo_2k.jpg",
+      "sha256": "b0de2403a31efa31e501b0028c0bd8e504d5bd6318f4a5ce90c550c3067f96d8",
+      "sumber": "https://polyhaven.com/a/brown_leather",
+      "pencipta": "Rob Tuytel",
+      "lesen": "CC0"
+    },
+    {
+      "ke": "polyhaven/brown_leather_nor_gl.jpg",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/brown_leather/brown_leather_nor_gl_2k.jpg",
+      "sha256": "3386277290af50b4d464dc9a9f195bbf8dd6f137b9ae0274552397d2f0135c98",
+      "sumber": "https://polyhaven.com/a/brown_leather",
+      "pencipta": "Rob Tuytel",
+      "lesen": "CC0"
+    },
+    {
+      "ke": "polyhaven/brown_leather_arm.jpg",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/brown_leather/brown_leather_arm_2k.jpg",
+      "sha256": "3c043ed2e4595e735c1cd013dacbcdfbaf8b2e5975b868d1dc188ecfe463f66d",
+      "sumber": "https://polyhaven.com/a/brown_leather",
+      "pencipta": "Rob Tuytel",
+      "lesen": "CC0"
+    },
+    {
+      "ke": "polyhaven/natural_walnut_veneer_diff.jpg",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/natural_walnut_veneer/natural_walnut_veneer_diff_2k.jpg",
+      "sha256": "4a1a84e9537b291ac0cce1e2b8908fb9b5d1057a246ee0b3c25345565ac9686d",
+      "sumber": "https://polyhaven.com/a/natural_walnut_veneer",
+      "pencipta": "Jenelle van Heerden",
+      "lesen": "CC0"
+    },
+    {
+      "ke": "polyhaven/natural_walnut_veneer_nor_gl.jpg",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/natural_walnut_veneer/natural_walnut_veneer_nor_gl_2k.jpg",
+      "sha256": "9b1e316d019b2ae07f5327e2a8203ef34d7c8b86dbf2579273d3b5cf8e5fd441",
+      "sumber": "https://polyhaven.com/a/natural_walnut_veneer",
+      "pencipta": "Jenelle van Heerden",
+      "lesen": "CC0"
+    },
+    {
+      "ke": "polyhaven/natural_walnut_veneer_arm.jpg",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/natural_walnut_veneer/natural_walnut_veneer_arm_2k.jpg",
+      "sha256": "553e22497246f7f2362c7481cc422b21ad2cc5d9ae457cecfcc69e0648dcec8b",
+      "sumber": "https://polyhaven.com/a/natural_walnut_veneer",
+      "pencipta": "Jenelle van Heerden",
+      "lesen": "CC0"
+    }
+  ]
+}

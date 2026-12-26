@@ -16,6 +16,7 @@ async function halaman() {
   if (html.includes('src="js/')) throw new Error('bina.mjs: masih ada <script src="js/..."> dalam index.html');
   const ganti = (a, b) => { if (html.split(a).length !== 2) throw new Error('bina.mjs: jangka tepat satu ' + a); html = html.replace(a, b); };
   ganti('</title>', ' (percubaan)</title>\n<meta name="robots" content="noindex">');
+  ganti('</head>', '<link rel="stylesheet" href="css/percubaan.css">\n</head>');
   ganti('</body>', '<script src="permainan.js"></script>\n</body>');
   return html;
 }
@@ -24,6 +25,7 @@ await rm(KELUAR, { recursive: true, force: true });
 await mkdir(KELUAR, { recursive: true });
 await build({
   entryPoints: [dari('percubaan/js/masuk.js')], outfile: ke('permainan.js'),
+  define: { 'import.meta.url': 'document.baseURI' }, // KTX2Loader memerlukan alamat; laluan sebenar ditetapkan dalam aset.js
   bundle: true, minify: true, format: 'iife', target: 'es2020', legalComments: 'eof', logLevel: 'warning', logOverride: { 'large-output': 'silent' }
 });
 await writeFile(ke('index.html'), await halaman());

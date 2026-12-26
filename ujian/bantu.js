@@ -80,7 +80,12 @@ class Permainan {
   async mula(kempen, mod = 'tempur', { lukis = false } = {}) {
     await this.bukaMisi(kempen, mod);
     if (mod === 'tempur') await this.tekan('#naratifLangkau');
+    await this.tungguMula();
     if (!lukis) await this.hentiLukis();
+  }
+  // Salinan percubaan memuatkan fail dahulu. Tunggu dari Node, kerana pemasa pelayar mungkin palsu.
+  tungguMula() {
+    return base.expect.poll(() => this.page.evaluate(() => !!(window.__uji && window.__uji.G())), { timeout: 60000, message: 'permainan bermula' }).toBe(true);
   }
   kePeringkat(n) {
     return this.page.evaluate((i) => {

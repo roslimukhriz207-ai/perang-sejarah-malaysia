@@ -18,5 +18,5 @@ import '../../web/js/misi/perak.js';
 import '../../web/js/misi/pd2.js';
 import '../../web/js/misi/kalabakan.js';
 import '../../web/js/misi/daulat.js';
-import './sambung.js';
+import './sambung.js'; // selepas dunia.js dan permainan.js, sebelum menu.js
 import '../../web/js/menu.js';

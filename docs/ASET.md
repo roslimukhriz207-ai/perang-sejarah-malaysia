@@ -1,0 +1,28 @@
+# Aset grafik dan lesennya
+
+Senarai ini merekod setiap fail grafik yang dimuat turun oleh pemain salinan percubaan, bersama sumber, pencipta dan lesennya. `ujian/aset.spec.js` gagal jika ada fail yang tidak disenaraikan di sini.
+
+Muat turun asal dipin dalam `alat/model/sumber.json` (alamat dan SHA-256). `alat/model/ambil.py` memuat turunnya dan `alat/model/mampat.mjs` memampatkannya.
+
+## Tekstur
+
+| Fail | Kegunaan | Sumber | Pencipta | Lesen |
+|---|---|---|---|---|
+| `laterit-warna.ktx2` | Tanah halaman, warna | https://polyhaven.com/a/red_laterite_soil_stones | Amal Kumar | CC0 |
+| `laterit-normal.ktx2` | Tanah halaman, bentuk permukaan | https://polyhaven.com/a/red_laterite_soil_stones | Amal Kumar | CC0 |
+| `laterit-arm.ktx2` | Tanah halaman, bayang, kekasaran, logam | https://polyhaven.com/a/red_laterite_soil_stones | Amal Kumar | CC0 |
+
+## Kod pihak ketiga dalam permainan
+
+| Fail | Kegunaan | Sumber | Pencipta | Lesen |
+|---|---|---|---|---|
+| `three` | Enjin 3D 0.188.0 | https://github.com/mrdoob/three.js | three.js authors | MIT |
+| `n8ao` | Bayang sentuhan 2.1.2 | https://github.com/N8python/n8ao | N8python | CC0-1.0 |
+| `postprocessing` | Diperlukan oleh n8ao 6.39.6 | https://github.com/pmndrs/postprocessing | Raoul van Rüschen | Zlib |
+| `meshoptimizer` | Membuka model yang dimampatkan (melalui three.js) | https://github.com/zeux/meshoptimizer | Arseny Kapoulkine | MIT |
+| `basis_transcoder.js` | Membuka tekstur yang dimampatkan (melalui three.js) | https://github.com/BinomialLLC/basis_universal | Binomial LLC | Apache-2.0 |
+| `basis_transcoder.wasm` | Membuka tekstur yang dimampatkan (melalui three.js) | https://github.com/BinomialLLC/basis_universal | Binomial LLC | Apache-2.0 |
+
+## Alat yang tidak diedarkan
+
+Blender (`bpy`) dan MPFB2 (GPLv3) digunakan untuk membina model, dan KTX-Software (Apache-2.0) untuk memampatkan tekstur. Alat ini tidak dimuat turun oleh pemain. Data badan MakeHuman dan MPFB2 ialah CC0.

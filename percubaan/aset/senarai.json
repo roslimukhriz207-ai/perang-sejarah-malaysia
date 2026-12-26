@@ -1,0 +1,20 @@
+{
+ "laterit-arm": {
+  "fail": "laterit-arm.ktx2",
+  "bait": 1172472,
+  "sha": "4a63a4c6255edf5743406731fa3b1ab7d792df981a42bddd4d2dd723e5cca954",
+  "jenis": "ktx2"
+ },
+ "laterit-normal": {
+  "fail": "laterit-normal.ktx2",
+  "bait": 1277558,
+  "sha": "1a86a221284f358541472fcb14333995dfc6f604d80969433471f4f624b03c80",
+  "jenis": "ktx2"
+ },
+ "laterit-warna": {
+  "fail": "laterit-warna.ktx2",
+  "bait": 754726,
+  "sha": "118b1a198a0fe2dd30da062700d6e9736fc2f5312e4d198f79d15e554dc405c6",
+  "jenis": "ktx2"
+ }
+}
