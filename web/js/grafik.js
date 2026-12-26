@@ -67,11 +67,12 @@ window.Grafik = (function () {
 
   function binaPasca(renderer, scene, camera, sceneModel, kameraModel, kualiti) {
     if (!T.EffectComposer || !T.UnrealBloomPass) return null;
-    const hdr = sokongHalfFloat(renderer);
+    const paksa = !!window.__paksaHDR; // ujian sahaja: paksa laluan HDR pada pelayar tanpa half-float
+    const hdr = paksa || sokongHalfFloat(renderer);
     const w = window.innerWidth, h = window.innerHeight, pr = renderer.getPixelRatio();
     const rt = new T.WebGLRenderTarget(w * pr, h * pr, {
       minFilter: T.LinearFilter, magFilter: T.LinearFilter, format: T.RGBAFormat,
-      type: hdr ? T.HalfFloatType : T.UnsignedByteType, stencilBuffer: false
+      type: hdr ? (paksa ? T.FloatType : T.HalfFloatType) : T.UnsignedByteType, stencilBuffer: false
     });
     const comp = new T.EffectComposer(renderer, rt);
     const lukis = binaLukisPass(scene, camera, sceneModel, kameraModel);
@@ -97,21 +98,38 @@ window.Grafik = (function () {
     return P;
   }
 
-  // Peta persekitaran ringkas (langit malam + cahaya hangat) untuk pantulan pada logam dan kayu bersalut.
-  function binaPersekitaran(renderer) {
-    if (!T.PMREMGenerator) return null;
-    const s = new T.Scene();
-    const geo = new T.SphereGeometry(10, 32, 16);
-    const mat = new T.ShaderMaterial({
-      side: T.BackSide,
-      vertexShader: 'varying vec3 vD; void main(){ vD = normalize(position); gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.0); }',
-      fragmentShader: 'varying vec3 vD; void main(){ float y = vD.y; vec3 atas = vec3(0.10,0.14,0.24); vec3 ufuk = vec3(0.30,0.26,0.24); vec3 bawah = vec3(0.04,0.04,0.03); vec3 c = y>0.0 ? mix(ufuk, atas, pow(y,0.6)) : mix(ufuk, bawah, pow(-y,0.4)); float panas = pow(max(dot(vD, normalize(vec3(0.3,0.15,0.9))),0.0), 18.0); c += vec3(2.2,1.1,0.4)*panas; float bulan = pow(max(dot(vD, normalize(vec3(-0.4,0.6,-0.7))),0.0), 300.0); c += vec3(3.0)*bulan; gl_FragColor = vec4(c,1.0); }'
-    });
-    s.add(new T.Mesh(geo, mat));
-    const pm = new T.PMREMGenerator(renderer);
-    const rt = pm.fromScene(s, 0.02);
-    pm.dispose(); geo.dispose(); mat.dispose();
-    return rt.texture;
+  // Peta persekitaran ringkas (langit + cahaya hangat) untuk pantulan pada logam dan kayu bersalut.
+  // Dibina sebagai CubeTexture biasa daripada kanvas (LDR, sRGB). Sebelum ini PMREMGenerator digunakan,
+  // tetapi keluarannya berformat RGBE dan pada sesetengah kad grafik PC ia dinyahkod menjadi nilai yang
+  // sangat besar, lalu semua bahan PBR (tanah, rumah, pokok) menjadi putih terang.
+  function binaPersekitaran() {
+    const N = 64, muka = [];
+    const arah = [
+      (u, v) => [1, -v, -u], (u, v) => [-1, -v, u], (u, v) => [u, 1, v],
+      (u, v) => [u, -1, -v], (u, v) => [u, -v, 1], (u, v) => [-u, -v, -1]
+    ];
+    const panasD = norm([0.3, 0.15, 0.9]), bulanD = norm([-0.4, 0.6, -0.7]);
+    function norm(a) { const l = Math.hypot(a[0], a[1], a[2]); return [a[0] / l, a[1] / l, a[2] / l]; }
+    function campur(a, b, t) { return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]; }
+    const keSRGB = (x) => { x = Math.min(1, Math.max(0, x)); return Math.round(255 * (x <= 0.0031308 ? x * 12.92 : 1.055 * Math.pow(x, 1 / 2.4) - 0.055)); };
+    for (let f = 0; f < 6; f++) {
+      const c = document.createElement('canvas'); c.width = c.height = N;
+      const g = c.getContext('2d'), img = g.createImageData(N, N), d = img.data;
+      for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+        const D = norm(arah[f]((x + 0.5) / N * 2 - 1, (y + 0.5) / N * 2 - 1));
+        const yy = D[1];
+        let col = yy > 0 ? campur([0.30, 0.26, 0.24], [0.10, 0.14, 0.24], Math.pow(yy, 0.6)) : campur([0.30, 0.26, 0.24], [0.04, 0.04, 0.03], Math.pow(-yy, 0.4));
+        const panas = Math.pow(Math.max(D[0] * panasD[0] + D[1] * panasD[1] + D[2] * panasD[2], 0), 18);
+        const bulan = Math.pow(Math.max(D[0] * bulanD[0] + D[1] * bulanD[1] + D[2] * bulanD[2], 0), 300);
+        col = [col[0] + 2.2 * panas + 3 * bulan, col[1] + 1.1 * panas + 3 * bulan, col[2] + 0.4 * panas + 3 * bulan];
+        const i = (y * N + x) * 4;
+        d[i] = keSRGB(col[0]); d[i + 1] = keSRGB(col[1]); d[i + 2] = keSRGB(col[2]); d[i + 3] = 255;
+      }
+      g.putImageData(img, 0, 0); muka.push(c);
+    }
+    const t = new T.CubeTexture(muka);
+    t.encoding = T.sRGBEncoding; t.needsUpdate = true;
+    return t;
   }
 
   return { binaPasca, binaPersekitaran, GredShader };
