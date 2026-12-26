@@ -15,7 +15,7 @@ Permainan tembak orang pertama dalam Bahasa Melayu tentang konflik bersenjata da
 |---|---|---|
 | **Kejatuhan Melaka** | 1511 | **Misi 1: Pertahanan Jambatan Melaka** |
 | **Perang Perak** | 1875–1876 | **Misi 1: Benteng Pasir Salak** |
-| Perang Dunia Kedua | 1941–1945 | Akan datang |
+| **Perang Dunia Kedua** | 1941–1945 | **Misi 1: Pertahanan Bukit Chandu** |
 | **Darurat** | 1948–1960 | **Misi 1: Malam di Bukit Kepong** |
 | Konfrontasi | 1963–1966 | Akan datang |
 | Op Daulat | 2013 | Akan datang |
@@ -28,6 +28,8 @@ Permainan tembak orang pertama dalam Bahasa Melayu tentang konflik bersenjata da
 **Pertahanan Jambatan Melaka (25 Julai 1511)**: enam peringkat (ke kubu kayu di pantai Upeh, tembak lela ke arah perahu Portugis, pertahankan pantai, pertahankan jambatan Sungai Melaka, serbuan gajah perang dan istana terbakar, Portugis berundur ke kapal), 13 catatan sejarah dan mod jelajah petang sebelum serangan. Senjata: istinggar (senapang sumbu) dan pemuras. Askar Portugis bersenjata arkebus dan tombak panjang; pahlawan Melaka, pemanah dan penembak Gujerat berjuang di sisi pemain.
 
 **Benteng Pasir Salak (November 1875)**: enam peringkat di kubu Dato' Maharaja Lela (tembak lantaka ke arah perahu British di Sungai Perak, pertahankan benteng barat, ambil senapang Snider rampasan di bawah tembakan meriam dan roket, pertahankan benteng timur dari arah sawah, bertahan dalam hujan monsun hingga serangan pertama berundur), 11 catatan sejarah dan mod jelajah. Senjata: senapang lantak (batu api) dan Snider-Enfield. Pembunuhan Birch hanya diceritakan.
+
+**Pertahanan Bukit Chandu (14 Februari 1942)**: enam peringkat bersama Kompeni C, Rejimen Askar Melayu di Pasir Panjang, Singapura (ke parit hadapan, kesan barisan askar musuh yang menyamar kerana berkawad barisan empat, serangan utama dari cerun selatan dengan mesingan Bren, terusan minyak terbakar dan tembakan mortar, pertahanan terakhir, penamat), 12 catatan sejarah dan mod jelajah. Leftenan Adnan Saidi dinamakan dengan nama sebenar; kematiannya tidak dimainkan. Senjata: raifel Lee-Enfield dan Bren.
 
 Senjata Bukit Kepong: raifel Lee-Enfield (bolt-action) dan senapang Sten. Kawalan sentuh untuk telefon (kayu bedik di kiri, sapu untuk melihat, butang TEMBAK, BIDIK, ISI, TUKAR, TUNDUK, GUNA) dan papan kekunci/tetikus untuk komputer.
 
@@ -66,8 +68,8 @@ Cerita disampaikan melalui watak dalam peristiwa sebenar, dengan tarikh dan temp
 - `web/js/sejarah.js`: kempen, naratif dan Catatan Sejarah (semua teks sejarah).
 - `web/js/dunia.js`: pembina dunia (tekstur, bangunan, pokok, langit, sungai, watak).
 - `web/js/permainan.js`: enjin permainan (input, senjata, musuh, rakan, HUD, gelung). Tiada kandungan misi di sini.
-- `web/js/misi/`: satu fail bagi setiap misi (`bukit-kepong.js`, `melaka.js`, `perak.js`).
-- `web/js/sejarah/`: teks sejarah kempen selain Darurat (`melaka.js`, `perak.js`).
+- `web/js/misi/`: satu fail bagi setiap misi (`bukit-kepong.js`, `melaka.js`, `perak.js`, `pd2.js`).
+- `web/js/sejarah/`: teks sejarah kempen selain Darurat (`melaka.js`, `perak.js`, `pd2.js`).
 - `web/js/dunia-lama.js`: model zaman awal (kapal layar, gajah perang, masjid beratap tumpang, pagar kayu, jambatan, lela, gerai).
 - `web/js/bunyi.js`: bunyi yang disintesis (tembakan, cengkerik, sungai, api, muzik).
 - `web/js/menu.js`: aliran menu, naratif, simpanan kemajuan.
@@ -75,7 +77,7 @@ Cerita disampaikan melalui watak dalam peristiwa sebenar, dengan tarikh dan temp
 
 ## Sumber sejarah
 
-Capture of Malacca (1511) dan Perak War (Wikipedia); Peristiwa Bukit Kepong (Sinar Harian); Bab Ketiga: Angkatan Tentera Malaysia; Bukit Kepong incident dan Malayan Emergency (Wikipedia); Malayan Emergency (National Army Museum); Royal Malaysian Police Museum (Wikipedia). Fakta diringkaskan daripada dokumen kajian "Malaysia's armed conflicts 1511–2013".
+Capture of Malacca (1511), Perak War, Battle of Pasir Panjang, Battle of Kampar dan Battle of Slim River (Wikipedia); Peristiwa Bukit Kepong (Sinar Harian); Bab Ketiga: Angkatan Tentera Malaysia; Bukit Kepong incident dan Malayan Emergency (Wikipedia); Malayan Emergency (National Army Museum); Royal Malaysian Police Museum (Wikipedia). Fakta diringkaskan daripada dokumen kajian "Malaysia's armed conflicts 1511–2013".
 
 ## Lesen pihak ketiga
 

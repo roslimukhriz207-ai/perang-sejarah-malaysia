@@ -306,7 +306,7 @@ window.Permainan = (function () {
         tambah(profil([[0.4, -0.11], [0.4, -0.02], [0.18, 0.0], [0.16, -0.035], [0.3, -0.07], [0.4, -0.11]], 0.045, 0.005), kayu, 0, 0.0, 0); // popor
         tambah(new T.BoxGeometry(0.02, 0.05, 0.25), besi, 0, -0.02, 0.15);
         tambah(new T.BoxGeometry(0.03, 0.09, 0.04), kayu, 0, -0.075, 0.09, -0.25, 0, 0); // genggaman
-        const kel = tambah(new T.BoxGeometry(0.024, 0.16, 0.08), besi, 0, 0.1, -0.04, -0.3, 0, 0); // kelopak lengkung di atas
+        const kel = tambah(new T.BoxGeometry(0.018, 0.11, 0.065), besiHaus, 0, 0.085, -0.05, -0.32, 0, 0); // kelopak lengkung di atas
         tambah(silinder(0.022, 0.022, 0.18, 14), besi, 0, 0.005, -0.27, PI / 2, 0, 0); // laras bersirip
         for (let i = 0; i < 6; i++) tambah(silinder(0.027, 0.027, 0.008, 14), besiHaus, 0, 0.005, -0.21 - i * 0.022, PI / 2, 0, 0);
         tambah(silinder(0.012, 0.012, 0.28, 10), besi, 0, 0.005, -0.5, PI / 2, 0, 0);
@@ -317,8 +317,8 @@ window.Permainan = (function () {
         tambah(new T.BoxGeometry(0.006, 0.02, 0.01), besi, -0.045, 0.06, -0.6); tambah(new T.BoxGeometry(0.02, 0.006, 0.01), besi, -0.045, 0.048, -0.6);
         tambah(new T.BoxGeometry(0.014, 0.022, 0.012), besi, -0.045, 0.056, 0.08);
         hujung = new T.Object3D(); hujung.position.set(0, 0.005, -0.7); g.add(hujung);
-        g.userData.posPinggul = new T.Vector3(0.15, -0.15, -0.34);
-        g.userData.posBidik = new T.Vector3(0.034, -0.052, -0.22);
+        g.userData.posPinggul = new T.Vector3(0.17, -0.2, -0.38);
+        g.userData.posBidik = new T.Vector3(0.045, -0.052, -0.24);
         g.userData.tanganZ = [0.1, -0.24];
       } else if (jenis === 'slr') {
         tambah(new T.BoxGeometry(0.046, 0.07, 0.3), besi, 0, 0.0, -0.04);
@@ -608,8 +608,8 @@ window.Permainan = (function () {
     air.uKilauX.value = (mod === 'petang' || siang || t > 0.5) ? 40 : -60;
     }
     const malam = (mod === 'petang' || siang) ? 0 : 1 - t;
-    G.lampu.forEach(l => l.intensity = 2.2 * malam);
-    G.pelita.forEach(p => { p.sprite.material.opacity = (G.pasca ? 0.28 : 0.7) * malam; });
+    G.lampu.forEach((l, i) => l.intensity = (G.pelita[i] && G.pelita[i].padam) ? 0 : 2.2 * malam);
+    G.pelita.forEach(p => { p.sprite.material.opacity = p.padam ? 0 : (G.pasca ? 0.28 : 0.7) * malam; });
     G.dedahan = mod === 'petang' ? 1.05 : (siang ? lerp(1.1, 1.2, t) : lerp(1.5, 1.1, t));
     G.rimAsas = mod === 'petang' ? [0.85, 0.7, 0.5] : (siang ? [0.6, 0.62, 0.66] : [lerp(0.3, 0.8, t), lerp(0.38, 0.6, t), lerp(0.62, 0.5, t)]);
     if (D.setRim) D.setRim(G.rimAsas[0], G.rimAsas[1], G.rimAsas[2]);
@@ -769,6 +769,7 @@ window.Permainan = (function () {
       let peluang = 0.16 * K.tepat * hadkan(1.25 - dPemain / 60, 0.25, 1.1);
       if (G.laju > 0.6) peluang *= 0.6;
       if (input.tunduk) peluang *= 0.55;
+      if (G.misi.pengubahTepat) peluang *= G.misi.pengubahTepat();
       if (G.pemain.kebal > 0) peluang = 0;
       if (Math.random() < peluang) {
         const rosak = (10 + Math.random() * 9) * K.rosak;
