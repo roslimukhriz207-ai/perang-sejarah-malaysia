@@ -3,11 +3,15 @@
 import { execFile } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync } from 'node:fs';
-import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
+import { NodeIO } from '@gltf-transform/core';
+import { ALL_EXTENSIONS, EXTMeshoptCompression, KHRTextureBasisu } from '@gltf-transform/extensions';
+import { listTextureSlots, quantize, reorder } from '@gltf-transform/functions';
+import { MeshoptDecoder, MeshoptEncoder } from 'meshoptimizer';
 
 const jalan = promisify(execFile);
 const AKAR = path.join(path.dirname(fileURLToPath(import.meta.url)), '../..');
@@ -24,20 +28,42 @@ const TEKSTUR = {
   'laterit-arm': ['red_laterite_soil_stones_arm', 'data', 1024]
 };
 
-async function tekstur(nama) {
-  const [sumber, jenis, lebar] = TEKSTUR[nama];
-  const warna = jenis === 'warna';
-  await jalan('ktx', ['create', '--format', warna ? 'R8G8B8_SRGB' : 'R8G8B8_UNORM', '--assign-tf', warna ? 'srgb' : 'linear',
-    '--width', String(lebar), '--height', String(lebar), '--generate-mipmap',
+async function ktx(masuk, keluar, jenis, lebar, alfa = false) {
+  const warna = jenis === 'warna', saluran = alfa ? 'R8G8B8A8' : 'R8G8B8';
+  await jalan('ktx', ['create', '--format', saluran + (warna ? '_SRGB' : '_UNORM'), '--assign-tf', warna ? 'srgb' : 'linear',
+    ...(lebar ? ['--width', String(lebar), '--height', String(lebar)] : []), '--generate-mipmap',
     ...(warna ? ['--encode', 'basis-lz', '--clevel', '2', '--qlevel', '160'] : ['--encode', 'uastc', '--uastc-quality', '2', '--uastc-rdo', '--uastc-rdo-l', '1', '--zstd', '18']),
     ...(jenis === 'normal' ? ['--normalize'] : []),
-    path.join(SUMBER, 'polyhaven', sumber + '.jpg'), path.join(KELUAR, nama + '.ktx2')], { env });
+    masuk, keluar], { env });
 }
 
+const tekstur = (nama) => ktx(path.join(SUMBER, 'polyhaven', TEKSTUR[nama][0] + '.jpg'), path.join(KELUAR, nama + '.ktx2'), TEKSTUR[nama][1], TEKSTUR[nama][2]);
+
+// Jala dan animasi dimampatkan dengan meshopt. Tekstur dimampatkan mengikut kegunaannya, sama seperti tekstur tanah.
 async function model(nama) {
-  await jalan(path.join(AKAR, 'node_modules/.bin/gltf-transform'), ['optimize', path.join(MODEL, nama + '.glb'), path.join(KELUAR, nama + '.glb'),
-    '--compress', 'meshopt', '--texture-compress', 'ktx2', '--texture-size', '2048',
-    ...['flatten', 'join', 'instance', 'palette', 'simplify'].flatMap((x) => ['--' + x, 'false'])], { env });
+  const tmp = await mkdtemp(path.join(os.tmpdir(), 'mampat-')), keluar = path.join(KELUAR, nama + '.glb');
+  try {
+    await jalan(path.join(AKAR, 'node_modules/.bin/gltf-transform'), ['optimize', path.join(MODEL, nama + '.glb'), path.join(tmp, 'a.glb'),
+      '--compress', 'false', '--texture-compress', 'false', ...['flatten', 'join', 'instance', 'palette', 'simplify', 'prune'].flatMap((x) => ['--' + x, 'false'])], { env });
+    await MeshoptDecoder.ready; await MeshoptEncoder.ready;
+    const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.decoder': MeshoptDecoder, 'meshopt.encoder': MeshoptEncoder });
+    const akar = await io.read(path.join(tmp, 'a.glb'));
+    akar.createExtension(KHRTextureBasisu).setRequired(true);
+    const gambar = [...akar.getRoot().listTextures().entries()];
+    const satu = async ([i, t]) => {
+      const slot = listTextureSlots(t), jenis = slot.includes('normalTexture') ? 'normal' : slot.includes('baseColorTexture') ? 'warna' : 'data';
+      const alfa = jenis === 'warna' && akar.getRoot().listMaterials().some((m) => m.getBaseColorTexture() === t && m.getAlphaMode() !== 'OPAQUE');
+      const png = path.join(tmp, i + (t.getMimeType() === 'image/jpeg' ? '.jpg' : '.png')), k = path.join(tmp, i + '.ktx2');
+      await writeFile(png, t.getImage());
+      await ktx(png, k, jenis, 0, alfa);
+      t.setImage(new Uint8Array(await readFile(k))).setMimeType('image/ktx2').setURI('');
+    };
+    await Promise.all([0, 1].map(async () => { while (gambar.length) await satu(gambar.shift()); }));
+    // POSITION tidak dikuantumkan: jika ya, setiap jala mendapat salinan rangka sendiri dan permainan mengira tulang berkali-kali
+    await akar.transform(reorder({ encoder: MeshoptEncoder, target: 'size' }), quantize({ pattern: /^(NORMAL|TANGENT|TEXCOORD|JOINTS|WEIGHTS)(_\d+)?$/, quantizeNormal: 10, quantizeTexcoord: 14 }));
+    akar.createExtension(EXTMeshoptCompression).setRequired(true).setEncoderOptions({ method: EXTMeshoptCompression.EncoderMethod.QUANTIZE });
+    await io.write(keluar, akar);
+  } finally { await rm(tmp, { recursive: true, force: true }); }
 }
 
 await mkdir(KELUAR, { recursive: true });

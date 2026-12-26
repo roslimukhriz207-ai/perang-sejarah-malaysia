@@ -1,4 +1,10 @@
 {
+ "konstabel": {
+  "fail": "konstabel.glb",
+  "bait": 7441564,
+  "sha": "e8ceac86c46e02ad325019c6437a62ff5718c1d00c8bdb266c0bf24b14697967",
+  "jenis": "glb"
+ },
  "laterit-arm": {
   "fail": "laterit-arm.ktx2",
   "bait": 1172472,

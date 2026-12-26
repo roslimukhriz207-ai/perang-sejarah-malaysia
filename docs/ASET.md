@@ -12,6 +12,17 @@ Muat turun asal dipin dalam `alat/model/sumber.json` (alamat dan SHA-256). `alat
 | `laterit-normal.ktx2` | Tanah halaman, bentuk permukaan | https://polyhaven.com/a/red_laterite_soil_stones | Amal Kumar | CC0 |
 | `laterit-arm.ktx2` | Tanah halaman, bayang, kekasaran, logam | https://polyhaven.com/a/red_laterite_soil_stones | Amal Kumar | CC0 |
 
+## Model
+
+Seragam, but, songkok, tali pinggang, kantung, lencana dan semua animasi dibuat sendiri dalam `alat/model/konstabel.py`. Wajah konstabel ialah rekaan dan tidak meniru sesiapa. Fail itu tidak mengandungi permukaan atau gambar badan di bawah pakaian.
+
+| Fail | Kegunaan | Sumber | Pencipta | Lesen |
+|---|---|---|---|---|
+| `konstabel.glb` | Konstabel polis 1950: bentuk badan dan rangka | https://github.com/makehumancommunity/mpfb2 | MakeHuman Team | CC0 |
+| `konstabel.glb` | Kulit, mata, kening, bulu mata dan rambut | https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html | Data Collection AB, Joel Palmius, Jonas Hauquier (MakeHuman Team) | CC0 |
+| `konstabel.glb` | Tenunan baju, seluar dan pembalut kaki | https://polyhaven.com/a/denim_fabric_03 | colormass, Rico Cilliers | CC0 |
+| `konstabel.glb` | Kulit but, tali pinggang dan kantung | https://polyhaven.com/a/brown_leather | Rob Tuytel | CC0 |
+
 ## Kod pihak ketiga dalam permainan
 
 | Fail | Kegunaan | Sumber | Pencipta | Lesen |

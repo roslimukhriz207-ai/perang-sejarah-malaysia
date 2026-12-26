@@ -243,6 +243,11 @@ def potong_kulit(badan, pakaian, songkok):
     for p in jala.pulau(b, uv):
         c = np.array([v.co for f in p for v in f.verts])
         dalam_mulut = len(p) < 600 and abs(c[:, 0]).max() < 0.05 and c[:, 2].min() > 1.40 and c[:, 2].max() < 1.53 and c[:, 1].max() < -0.02
+        # kantung di belakang bola mata juga tidak kelihatan; tinggalkan jalur 4 mm di tepi kelopak
+        kantung_mata = len(p) < 400 and c[:, 2].min() > 1.50 and c[:, 2].max() < 1.60 and abs(c[:, 0]).max() < 0.06
+        if kantung_mata:
+            depan = c[:, 1].min()
+            bmesh.ops.delete(b, geom=[f for f in p if f.calc_center_median().y > depan + 0.012], context='FACES')
         if dalam_mulut or len(p) < 12:
             bmesh.ops.delete(b, geom=p, context='FACES')
     o = jala.objek('kulit', b)
@@ -321,7 +326,8 @@ def tekstur_kulit(kulit, kening, bulu_mata, rambut, n=2048):
         t = titik_kad(o, baca_gambar(fail[nama], 'RGBA')[..., 3], had)
         d = np.full((n, n), 9.0, np.float32)
         d[kepala] = cKDTree(t).query(pos[kepala], distance_upper_bound=0.02)[0]
-        k = np.exp(-(np.minimum(d, 0.05) / jejari) ** 2) * kuat
+        r = np.where((y > 0.0) & (z < 1.56), jejari * 1.9, jejari) if nama == 'rambut' else jejari     # tengkuk yang dicukur nipis
+        k = np.exp(-(np.minimum(d, 0.05) / r) ** 2) * kuat
         w = w * (1 - k[..., None]) + np.array([0.012, 0.009, 0.008]) * k[..., None]
     # kening penuh: lengkung mengikut kad, tebal di pangkal dan menirus ke hujung, dilukis helai demi helai
     t = titik_kad(kening, baca_gambar(fail['kening'], 'RGBA')[..., 3], 0.3)
@@ -338,6 +344,13 @@ def tekstur_kulit(kulit, kening, bulu_mata, rambut, n=2048):
     k = np.clip(k * 1.1, 0, 0.92)
     w = w * (1 - k[..., None]) + np.array([0.016, 0.012, 0.010]) * k[..., None]
     rata = np.median(w[isi], 0)
+    lutut = isi & (z < 0.70)            # lutut: kurangkan merah daripada gambar asal
+    w[lutut] = w[lutut] * 0.35 + (rata * (w[lutut] @ LUM / (rata @ LUM))[:, None]) * 0.65
+    dalam = ndimage.label(isi)[0]       # tisu di belakang kelopak mata: satu warna gelap rata
+    for i in range(1, dalam.max() + 1):
+        m = dalam == i
+        if pos[m][:, 2].min() > 1.50 and pos[m][:, 2].max() < 1.60 and np.abs(pos[m][:, 0]).max() < 0.06:
+            w[m] = np.array([0.10, 0.045, 0.035])
     warna = sebar(w, isi, 10, rata)
     tulis('kulit-warna', srgb(warna))
     # normal: liang dan garis halus daripada gambar kulit
@@ -444,6 +457,17 @@ def kain(p, skala_px, bakar_n, benih):
     n = p['isi'].shape[0]
     mm = _mm(p, skala_px)
     pos = p['kedudukan']
+    # jahitan pada kain utama diukur pada badan, bukan pada tepi UV, supaya garisnya lurus: lubang lengan, kelim lengan dan kelim seluar
+    utama = p['panel'] == B.KAIN
+    ax, az = np.abs(pos[..., 0]), pos[..., 2]
+    baju_ = az > 1.03
+    garis = np.where(baju_, np.abs(ax - 0.186) * 1000, 1e3)
+    hujung = ((ax - 0.334) * 0.6615 - (az - 1.134) * 0.75 + 0.071) * 1000        # 2 cm dari hujung lengan
+    garis = np.minimum(garis, np.where(baju_, np.abs(hujung) + JAHIT[B.KAIN], 1e3))
+    if (utama & ~baju_).any():
+        kaki = float(np.percentile(az[utama & ~baju_], 0.2)) + 0.026
+        garis = np.minimum(garis, np.where(baju_, 1e3, np.abs(az - kaki) * 1000 + JAHIT[B.KAIN]))
+    mm = np.where(utama, garis, mm)
     b1, b2 = bising(n, 0.16, benih)(pos), bising(n, 0.012, benih + 1, 3)(pos)
     jahit, tepi = np.zeros((n, n), np.float32), np.zeros((n, n), np.float32)
     for panel, jarak in JAHIT.items():
@@ -544,14 +568,14 @@ def tekstur_lain(objek_, berat, skala, n=2048):
     isi(s, w * (1 + satu(jahit) * 0.7), r, 0.8 * jahit + 0.25 * b2, 0.6, tambah=_tile('brown_leather', p, 0.33, 'nor_gl') * 0.9)
     isi(p['panel'] == B.TALI_BUT, heks('#1d1613'), 0.85, 0.5 * b3, 0.6)
     s = p['panel'] == B.TAPAK_BUT
-    isi(s, heks('#2b211b') * satu(1 + 0.2 * b1 + 0.1 * b3) + heks('#7a4a2c') * satu(np.clip(0.3 + 0.4 * b2, 0, 0.6)), 0.92, 0.4 * b2 + 0.4 * b3, 0.6)
+    isi(s, heks('#2b211b') * satu(1 + 0.15 * b1 + 0.08 * b3) + heks('#7a4a2c') * satu(np.clip(0.28 + 0.10 * b2 + 0.10 * b1, 0, 0.5)), 0.92, 0.4 * b2 + 0.4 * b3, 0.6)
     # songkok baldu
     s = p['panel'] == B.BALDU
     isi(s, heks('#17171b') * satu(1.0 + 0.18 * b1 + 0.16 * b3), 0.93, 0.35 * b3, 0.35)
     # logam: kepala tali pinggang dan punat loyang kusam; lencana pucat yang polos
     s = p['panel'] == B.LOGAM
     lencana = ialah('lencana')
-    isi(s, np.where(satu(lencana), heks('#c9c6bd'), heks('#8d7644')) * satu(1 + 0.05 * b2 + 0.03 * b3), np.where(lencana, 0.38, 0.45) + 0.06 * b2, 0.15 * b3, 0.3, met=0.85)
+    isi(s, np.where(satu(lencana), heks('#c9c6bd'), heks('#8d7644')) * satu(1 + 0.05 * b2 + 0.03 * b3), np.where(lencana, 0.46, 0.45) + 0.06 * b2, 0.15 * b3, 0.3, met=0.85)
     ao = np.load(KERJA / 'lain-ao.npy')
     ao[ialah('lencana')[::2, ::2]] = 1
     siap('lain', p, warna, xy, kasar, logam, ao, heks('#3a352c'))

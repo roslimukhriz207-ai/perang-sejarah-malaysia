@@ -553,7 +553,7 @@ class Songkok:
         """a: 0 = depan. r: pecahan jejari. h: 0 di tepi bawah, 1 di atas."""
         cx, cy = math.sin(a), -math.cos(a)
         k = (abs(cx) ** 2.3 + abs(cy) ** 2.3) ** (-1 / 2.3)
-        x = cx * k * self.ax * r * (1 - 0.075 * max(h, 0))      # sisi menirus ke atas
+        x = cx * k * self.ax * r * (1 - 0.050 * max(h, 0))      # sisi menirus ke atas
         y = self.cy + cy * k * self.ay * r
         return Vector((x, y, self.bawah(self.cy + cy * k * self.ay) + self.tinggi * h))
 
@@ -582,12 +582,13 @@ class Songkok:
         return jala.grid_objek('lencana', f, 24, 5, 0.09, 0.02, True, LOGAM)
 
 
-def pangkas_rambut(o, songkok):
-    """Rambut pendek: buang yang berada di dalam songkok, di tengkuk dan di bawah pelipis."""
+def pangkas_rambut(o, songkok, kepala):
+    """Rambut pendek: garis lurus di tengkuk dan pelipis; yang berada di dalam songkok dibuang."""
     b = jala.baca(o)
-    def buang(c):
-        atas = songkok.bawah(c.y) + 0.016
-        return c.z > atas or (c.y > 0.0 and c.z < 1.512) or (c.y <= 0.0 and c.z < 1.548)
-    bmesh.ops.delete(b, geom=[f for f in b.faces if all(buang(v.co) for v in f.verts)], context='FACES')
+    jala.potong(b, (0, 0, 1.522), (0, 0, -1), lambda f: f.calc_center_median().y > 0.0)
+    jala.potong(b, (0, 0, 1.548), (0, 0, -1), lambda f: f.calc_center_median().y <= 0.0)
+    dalam = lambda c: c.z > songkok.bawah(c.y) + 0.016
+    terjulur = lambda c: c.z < 1.575 and kepala.find_nearest(c)[3] > 0.018
+    bmesh.ops.delete(b, geom=[f for f in b.faces if all(dalam(v.co) for v in f.verts) or any(terjulur(v.co) for v in f.verts)], context='FACES')
     b.to_mesh(o.data)
     b.free()

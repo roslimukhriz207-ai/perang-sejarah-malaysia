@@ -15,6 +15,7 @@ from mathutils import Vector
 
 import badan
 import butiran
+import gerak
 import jala
 import pakaian
 import tekstur
@@ -62,7 +63,6 @@ def peringkat_seragam():
     badan_licin = jala.bvh(ketat)
     # baju dan seluar: jala rendah untuk permainan, jala tinggi untuk lipatan
     bah_baju = butiran.baju(o['baju'], o['baju_tinggi'], o['seluar'], kulit)
-    bpy.data.objects.remove(kulit)
     bah_seluar = butiran.seluar(o['seluar'], o['seluar_tinggi'])
     for rendah, bah in ((o['baju'], bah_baju), (o['seluar'], bah_seluar)):
         jala.pindah_berat(ketat, rendah, licin=10)
@@ -83,8 +83,10 @@ def peringkat_seragam():
             jala.hadap_luar(x, badan_licin)
         x = jala.gabung(nama, bah)
         jala.pindah_berat(ketat, x, licin=2)
+    badan_licin_kepala = jala.bvh(o['kulit_penuh'])
     songkok = butiran.Songkok([o['rambut']])
-    butiran.pangkas_rambut(o['rambut'], songkok)
+    butiran.pangkas_rambut(o['rambut'], songkok, badan_licin_kepala)
+    bpy.data.objects.remove(o['kulit_penuh'])
     for x in (songkok.jala(), songkok.lencana()):
         jala.tetap_berat(x, [{'head': 1.0}] * len(x.data.vertices))
     for x in o:
@@ -94,7 +96,7 @@ def peringkat_seragam():
     for nama in ('but', 'tali_pinggang', 'kantung_peluru', 'songkok'):
         o[nama].data.set_sharp_from_angle(angle=0.95)
     kulit = tekstur.potong_kulit(o['badan'], [o[n] for n in PAKAIAN if n not in ('songkok', 'lencana')], songkok)
-    tekstur.ringkas(kulit, 0.60, lambda c: abs(c.x) > 0.40)
+    tekstur.ringkas(kulit, 0.68, lambda c: abs(c.x) > 0.40)
     # mata: buang separuh belakang dan lapisan kornea lut sinar, supaya bahannya boleh legap
     b = jala.baca(o['mata'])
     depan, uv = min(v.co.y for v in b.verts), b.loops.layers.uv.active
@@ -168,15 +170,15 @@ def peringkat_cat():
         k = a[..., :3].max(-1) - a[..., :3].min(-1)
         iris = tekstur.np.clip((k - 0.10) / 0.12, 0, 1)[..., None]
         kelabu = a[..., :3].mean(-1, keepdims=True)
-        a[..., :3] = a[..., :3] * 0.84 * (1 - iris) + kelabu * tekstur.np.array([0.95, 0.62, 0.42]) * iris
+        a[..., :3] = a[..., :3] * 0.84 * (1 - iris) + kelabu * tekstur.np.array([1.55, 0.92, 0.55]) * iris
         return a
     bahan = {
         'kulit': b('kulit', G / 'kulit-warna.png', None, G / 'kulit-orm.png', G / 'kulit-normal.png'),
         'baju': b('baju', G / 'baju-warna.png', WARNA_KHAKI, G / 'baju-orm.png', G / 'baju-normal.png'),
         'seluar': b('seluar', G / 'lain-warna.png', WARNA_KHAKI, G / 'lain-orm.png', G / 'lain-normal.png'),
         'mata': b('mata', tekstur.gambar_kecil(MH / 'eyes/materials/brown_eye.png', 'mata', 512, mata), kasar=0.10),
-        'kening': b('kening', tekstur.gambar_kecil(MH / 'eyebrows/eyebrow006/eyebrow006.png', 'kening', 512, hitam), kasar=0.8, alfa='BLEND'),
-        'bulu_mata': b('bulu_mata', tekstur.gambar_kecil(MH / 'eyelashes/eyelashes01/eyelashes01.png', 'bulu_mata', 256, hitam), kasar=0.8, alfa='BLEND'),
+        'kening': b('kening', tekstur.gambar_kecil(MH / 'eyebrows/eyebrow006/eyebrow006.png', 'kening', 512, hitam), kasar=1.0, alfa='BLEND'),
+        'bulu_mata': b('bulu_mata', tekstur.gambar_kecil(MH / 'eyelashes/eyelashes01/eyelashes01.png', 'bulu_mata', 256, hitam), kasar=1.0, alfa='BLEND'),
         'rambut': b('rambut', tekstur.gambar_kecil(MH / 'hair/short04/short04_diffuse.png', 'rambut', 1024, rambut), kasar=0.62, alfa='MASK'),
     }
     for x in LAIN:
@@ -196,14 +198,14 @@ def peringkat_cat():
 def eksport(fail, animasi):
     for x in bpy.data.objects:
         x.hide_set(False)
-        x.select_set(x.name in BAHAGIAN or x.name == 'rangka')
+        x.select_set(x.name in BAHAGIAN or x.name in ('rangka', 'soket_raifel'))
     for n in BAHAGIAN:
         x = bpy.data.objects[n]
         x.parent = bpy.data.objects['rangka']
         if not x.modifiers:
             x.modifiers.new('rangka', 'ARMATURE').object = bpy.data.objects['rangka']
     bpy.ops.export_scene.gltf(filepath=str(fail), export_format='GLB', use_selection=True, export_skins=True, export_animations=animasi, export_tangents=False,
-                              export_animation_mode='ACTIONS', export_force_sampling=True, export_frame_step=2, export_optimize_animation_size=True, export_def_bones=False)
+                              export_animation_mode='ACTIONS', export_force_sampling=True, export_frame_step=1, export_optimize_animation_size=True, export_def_bones=False)
 
 
 def peringkat_diam():
@@ -212,7 +214,14 @@ def peringkat_diam():
     eksport(KERJA / 'diam.glb', False)
 
 
-PERINGKAT = {'badan': peringkat_badan, 'kain': peringkat_kain, 'seragam': peringkat_seragam, 'bakar': peringkat_bakar, 'cat': peringkat_cat, 'diam': peringkat_diam}
+def peringkat_gerak():
+    o = buka('cat')
+    gerak.bina(o['rangka'])
+    simpan('gerak')
+    eksport(KERJA.parent / 'konstabel.glb', True)
+
+
+PERINGKAT = {'badan': peringkat_badan, 'kain': peringkat_kain, 'seragam': peringkat_seragam, 'bakar': peringkat_bakar, 'cat': peringkat_cat, 'gerak': peringkat_gerak, 'diam': peringkat_diam}
 
 if __name__ == '__main__':
     for nama in sys.argv[1:] or [n for n in PERINGKAT if n != 'diam']:
