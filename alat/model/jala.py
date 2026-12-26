@@ -1,8 +1,8 @@
 """Alat kecil untuk jala: potong kawasan, subbahagi, lembutkan, tampal, simulasi kain, pindah berat tulang."""
 import math
 
-import bmesh
 import bpy
+import bmesh  # selepas bpy
 import numpy as np
 from mathutils import Matrix, Vector
 from mathutils.bvhtree import BVHTree
@@ -389,6 +389,33 @@ def grid_objek(nama, fungsi, nu, nv, lu, lv, tutup_u=False, panel=0):
 def tanda_panel(o, panel):
     a = o.data.attributes.get('panel') or o.data.attributes.new('panel', 'INT', 'FACE')
     a.data.foreach_set('value', [panel] * len(o.data.polygons))
+
+
+def hadap_luar(o, pokok):
+    """Pastikan setiap kepingan menghadap ke luar badan."""
+    b = baca(o)
+    belum = set(b.faces)
+    while belum:
+        baris, ini = [belum.pop()], []
+        while baris:
+            f = baris.pop()
+            ini.append(f)
+            for e in f.edges:
+                for h in e.link_faces:
+                    if h in belum:
+                        belum.remove(h)
+                        baris.append(h)
+        if all(e.is_manifold for f in ini for e in f.edges):      # kotak tertutup
+            bmesh.ops.recalc_face_normals(b, faces=ini)
+            continue
+        jum = 0
+        for f in ini:
+            _, n, _, _ = pokok.find_nearest(f.calc_center_median())
+            jum += f.normal.dot(n) * f.calc_area()
+        if jum < 0:
+            bmesh.ops.reverse_faces(b, faces=ini)
+    b.to_mesh(o.data)
+    b.free()
 
 
 def gabung(nama, objek_):
