@@ -44,20 +44,23 @@ for (const { kempen, id } of MISI) {
 }
 
 // Lukisan sebenar: tiada ralat WebGL, dan skrin tidak kosong, hitam atau putih sepenuhnya.
-for (const { kempen, id } of MISI) {
-  test(`${id}: dunia 3D dilukis`, async ({ p }) => {
-    await p.buka({ kualiti: 'sederhana', jamPalsu: false });
-    await p.mula(kempen, 'tempur', { lukis: true });
-    const { purata, sisihan } = await p.keadaan(() => new Promise((siap) => requestAnimationFrame(() => {
-      const c = document.createElement('canvas'); c.width = 64; c.height = 36;
-      const g = c.getContext('2d'); g.drawImage(document.getElementById('kanvasPermainan'), 0, 0, 64, 36);
-      const d = g.getImageData(0, 0, 64, 36).data, t = [];
-      for (let i = 0; i < d.length; i += 4) t.push((d[i] + d[i + 1] + d[i + 2]) / 3);
-      const purata = t.reduce((a, b) => a + b) / t.length;
-      siap({ purata, sisihan: Math.sqrt(t.reduce((a, b) => a + (b - purata) ** 2, 0) / t.length) });
-    })));
-    expect(purata).toBeGreaterThan(5);
-    expect(purata).toBeLessThan(230);
-    expect(sisihan).toBeGreaterThan(4);
-  });
-}
+test.describe('lukisan', () => {
+  test.use({ viewport: { width: 480, height: 270 } }); // skrin kecil: pelayan ujian melukis tanpa kad grafik
+  for (const { kempen, id } of MISI) {
+    test(`${id}: dunia 3D dilukis`, async ({ p }) => {
+      await p.buka({ kualiti: 'sederhana', jamPalsu: false });
+      await p.mula(kempen, 'tempur', { lukis: true });
+      const { purata, sisihan } = await p.keadaan(() => new Promise((siap) => requestAnimationFrame(() => {
+        const c = document.createElement('canvas'); c.width = 64; c.height = 36;
+        const g = c.getContext('2d'); g.drawImage(document.getElementById('kanvasPermainan'), 0, 0, 64, 36);
+        const d = g.getImageData(0, 0, 64, 36).data, t = [];
+        for (let i = 0; i < d.length; i += 4) t.push((d[i] + d[i + 1] + d[i + 2]) / 3);
+        const purata = t.reduce((a, b) => a + b) / t.length;
+        siap({ purata, sisihan: Math.sqrt(t.reduce((a, b) => a + (b - purata) ** 2, 0) / t.length) });
+      })));
+      expect(purata).toBeGreaterThan(5);
+      expect(purata).toBeLessThan(230);
+      expect(sisihan).toBeGreaterThan(4);
+    });
+  }
+});

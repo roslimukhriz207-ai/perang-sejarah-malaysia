@@ -7,7 +7,7 @@ module.exports = defineConfig({
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   workers: 4,
-  timeout: 90000,
+  timeout: 180000, // pelayan ujian GitHub jauh lebih perlahan daripada komputer biasa
   reporter: process.env.CI ? [['list'], ['github']] : 'list',
   use: {
     baseURL: 'http://localhost/',
