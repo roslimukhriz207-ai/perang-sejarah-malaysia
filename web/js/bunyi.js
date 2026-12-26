@@ -50,26 +50,40 @@ window.Bunyi = (function () {
     return sfx;
   }
 
-  // jenis: 'raifel' | 'sten' ; jarak dalam meter ; pan -1..1
+  // profil bunyi tembakan: pembuka penapis, retak, dentuman, gema, frekuensi badan
+  const PROFIL = {
+    raifel: { buka: 2600, retak: 0.12, dentum: 0.55, gema: 1.4, f: 110, kuat: 1 },
+    sten: { buka: 3400, retak: 0.07, dentum: 0.28, gema: 0.8, f: 150, kuat: 0.85 },
+    istinggar: { buka: 1500, retak: 0.05, dentum: 0.9, gema: 1.9, f: 80, kuat: 1.15 },
+    meriam: { buka: 700, retak: 0.04, dentum: 1.6, gema: 3.0, f: 45, kuat: 1.6 },
+    mesingan: { buka: 2900, retak: 0.09, dentum: 0.4, gema: 1.1, f: 120, kuat: 0.95 },
+    moden: { buka: 3800, retak: 0.1, dentum: 0.35, gema: 1.2, f: 140, kuat: 0.9 }
+  };
+  // jenis: kunci PROFIL atau 'panah' ; jarak dalam meter ; pan -1..1
   function tembakan(jenis, jarak, pan) {
     if (!ctx) return;
     const t = ctx.currentTime + 0.001 + (jarak || 0) / 1200;
     const jauh = Math.min(1, (jarak || 0) / 90);
-    const kuat = (1 - jauh * 0.8);
     const out = panNode(pan || 0);
-    const pembuka = jenis === 'raifel' ? 2600 : 3400;
+    if (jenis === 'panah') { // anak panah: desir pendek
+      noise(noiseBuf, out, t, 0, 'bandpass', 2400, 2, 0.35 * (1 - jauh * 0.8), 0.005, 0.12);
+      noise(brownBuf, out, t, 0, 'lowpass', 300, 1, 0.3 * (1 - jauh * 0.8), 0.002, 0.08);
+      return;
+    }
+    const P = PROFIL[jenis] || PROFIL.raifel;
+    const kuat = (1 - jauh * 0.8) * P.kuat;
     // retak (crack)
-    noise(noiseBuf, out, t, 0, 'highpass', 1200 - jauh * 900, 0.6, 0.9 * kuat * (1 - jauh * 0.6), 0.002, jenis === 'raifel' ? 0.12 : 0.07);
+    noise(noiseBuf, out, t, 0, 'highpass', 1200 - jauh * 900, 0.6, 0.9 * kuat * (1 - jauh * 0.6), 0.002, P.retak);
     // dentuman (boom)
-    noise(brownBuf, out, t, 0, 'lowpass', pembuka * (1 - jauh * 0.75), 0.8, 1.4 * kuat, 0.003, jenis === 'raifel' ? 0.55 : 0.28);
-    // gema hutan
-    noise(brownBuf, out, t + 0.06 + jauh * 0.1, 0, 'lowpass', 500, 0.5, 0.35 * kuat + 0.08, 0.05, jenis === 'raifel' ? 1.4 : 0.8, 0.7);
+    noise(brownBuf, out, t, 0, 'lowpass', P.buka * (1 - jauh * 0.75), 0.8, 1.4 * kuat, 0.003, P.dentum);
+    // gema
+    noise(brownBuf, out, t + 0.06 + jauh * 0.1, 0, 'lowpass', 500, 0.5, 0.35 * kuat + 0.08, 0.05, P.gema, 0.7);
     // tubuh bunyi rendah
     const o = ctx.createOscillator(); o.type = 'sine';
-    o.frequency.setValueAtTime(jenis === 'raifel' ? 110 : 150, t);
-    o.frequency.exponentialRampToValueAtTime(40, t + 0.18);
-    const g = ctx.createGain(); g.gain.setValueAtTime(0.7 * kuat, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.22);
-    o.connect(g); g.connect(out); o.start(t); o.stop(t + 0.25);
+    o.frequency.setValueAtTime(P.f, t);
+    o.frequency.exponentialRampToValueAtTime(Math.max(25, P.f * 0.36), t + 0.18 + P.dentum * 0.2);
+    const g = ctx.createGain(); g.gain.setValueAtTime(0.7 * kuat, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.22 + P.dentum * 0.3);
+    o.connect(g); g.connect(out); o.start(t); o.stop(t + 0.3 + P.dentum * 0.3);
   }
 
   function klik(jenis) {
@@ -96,6 +110,8 @@ window.Bunyi = (function () {
         g.gain.setValueAtTime(0.0001, s); g.gain.exponentialRampToValueAtTime(0.12, s + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, s + 0.5);
         o.connect(g); g.connect(sfx); o.start(s); o.stop(s + 0.55);
       });
+    } else if (jenis === 'sumbu') { // ubat bedil di kuali menyala
+      noise(noiseBuf, sfx, t, 0, 'bandpass', 3200, 1.2, 0.35, 0.004, 0.12);
     } else if (jenis === 'ui') {
       noise(noiseBuf, sfx, t, 0, 'bandpass', 900, 2, 0.15, 0.002, 0.05);
     }
@@ -121,16 +137,28 @@ window.Bunyi = (function () {
   }
 
   // suasana malam: cengkerik, katak, sungai, api
-  function mulaSuasana() {
+  // opsyen: { sungai, cengkerik, ombak } (lalai: sungai & cengkerik)
+  function mulaSuasana(opsyen) {
     if (!ctx || ambNodes) return;
+    opsyen = opsyen || { sungai: true, cengkerik: true };
     ambNodes = [];
-    const sungai = ctx.createBufferSource(); sungai.buffer = brownBuf; sungai.loop = true;
-    const sf = ctx.createBiquadFilter(); sf.type = 'lowpass'; sf.frequency.value = 700;
-    const sg = ctx.createGain(); sg.gain.value = 0.18;
-    sungai.connect(sf); sf.connect(sg); sg.connect(amb); sungai.start();
-    ambNodes.push(sungai);
+    if (opsyen.sungai) {
+      const sungai = ctx.createBufferSource(); sungai.buffer = brownBuf; sungai.loop = true;
+      const sf = ctx.createBiquadFilter(); sf.type = 'lowpass'; sf.frequency.value = 700;
+      const sg = ctx.createGain(); sg.gain.value = 0.18;
+      sungai.connect(sf); sf.connect(sg); sg.connect(amb); sungai.start();
+      ambNodes.push(sungai);
+    }
+    if (opsyen.ombak) { // ombak pantai: hingar yang naik turun perlahan
+      const om = ctx.createBufferSource(); om.buffer = brownBuf; om.loop = true;
+      const of = ctx.createBiquadFilter(); of.type = 'lowpass'; of.frequency.value = 900;
+      const og = ctx.createGain(); og.gain.value = 0.14;
+      const lfo = ctx.createOscillator(); lfo.frequency.value = 0.11; const lg = ctx.createGain(); lg.gain.value = 0.12;
+      lfo.connect(lg); lg.connect(og.gain); om.connect(of); of.connect(og); og.connect(amb); om.start(); lfo.start();
+      ambNodes.push(om, lfo);
+    }
     // cengkerik: pengayun tinggi dimodulasi
-    for (let i = 0; i < 3; i++) {
+    for (let i = 0; i < (opsyen.cengkerik ? 3 : 0); i++) {
       const o = ctx.createOscillator(); o.type = 'sine'; o.frequency.value = 4200 + i * 380;
       const lfo = ctx.createOscillator(); lfo.type = 'square'; lfo.frequency.value = 14 + i * 3.3;
       const lg = ctx.createGain(); lg.gain.value = 0.012;
@@ -162,9 +190,10 @@ window.Bunyi = (function () {
     hentiMuzik();
     muzikNodes = [];
     const t = ctx.currentTime;
-    const akar = mood === 'tegang' ? 55 : 65.4;
-    const notaPad = mood === 'tegang' ? [1, 1.189, 1.498] : [1, 1.2, 1.5, 1.782];
-    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = mood === 'tegang' ? 600 : 900;
+    const tegang = mood === 'tegang' || mood === 'gendang';
+    const akar = tegang ? 55 : 65.4;
+    const notaPad = tegang ? [1, 1.189, 1.498] : [1, 1.2, 1.5, 1.782];
+    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = tegang ? 600 : 900;
     const pg = ctx.createGain(); pg.gain.setValueAtTime(0.0001, t); pg.gain.exponentialRampToValueAtTime(0.25, t + 3);
     lp.connect(pg); pg.connect(muzik);
     notaPad.forEach((r, i) => {
@@ -175,7 +204,7 @@ window.Bunyi = (function () {
     });
     const lfo = ctx.createOscillator(); lfo.frequency.value = 0.08; const lg = ctx.createGain(); lg.gain.value = 250;
     lfo.connect(lg); lg.connect(lp.frequency); lfo.start(t); muzikNodes.push(lfo);
-    if (mood !== 'tegang') {
+    if (!tegang) {
       // melodi seruling perlahan
       const skala = [0, 2, 3, 7, 8, 12, 14, 15];
       let s = t + 2;
@@ -190,6 +219,21 @@ window.Bunyi = (function () {
         o.connect(g); g.connect(muzik); o.start(s); vib.start(s); o.stop(s + dur + 0.1); vib.stop(s + dur + 0.1);
         muzikNodes.push(o, vib);
         s += dur * 0.9;
+      }
+    } else if (mood === 'gendang') {
+      // gendang dan gong: rentak perang istana
+      for (let i = 0; i < 96; i++) {
+        const s = t + 1 + i * 0.55, kuat = i % 4 === 0 ? 0.38 : (i % 2 ? 0.12 : 0.2);
+        const o = ctx.createOscillator(); o.type = 'sine'; o.frequency.setValueAtTime(i % 4 === 2 ? 180 : 95, s); o.frequency.exponentialRampToValueAtTime(48, s + 0.25);
+        const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, s); g.gain.exponentialRampToValueAtTime(kuat, s + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, s + 0.3);
+        o.connect(g); g.connect(muzik); o.start(s); o.stop(s + 0.32); muzikNodes.push(o);
+        if (i % 16 === 0) { // gong
+          [1, 2.76, 5.4].forEach((r, k) => {
+            const go = ctx.createOscillator(); go.type = 'sine'; go.frequency.value = 82 * r;
+            const gg = ctx.createGain(); gg.gain.setValueAtTime(0.0001, s); gg.gain.exponentialRampToValueAtTime(0.16 / (k + 1), s + 0.02); gg.gain.exponentialRampToValueAtTime(0.0001, s + 4.5);
+            go.connect(gg); gg.connect(muzik); go.start(s); go.stop(s + 4.6); muzikNodes.push(go);
+          });
+        }
       }
     } else {
       // dram perlahan

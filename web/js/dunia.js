@@ -912,7 +912,13 @@ window.Dunia = (function () {
     pengganas: { baju: 0x5d6240, seluar: 0x4f533a, topi: 0x44462f, kulit: 0x8a6346, kasut: 0x222018, tali: 0x4a3e28 },
     wanita: { baju: 0x5b3a5e, seluar: 0x3d2c48, topi: 0xd8d2c0, kulit: 0x8a5a3a, kasut: 0x1b1510, tali: 0x5b3a5e },
     budak: { baju: 0xa8a080, seluar: 0x3b4660, topi: 0x111111, kulit: 0x8a5a3a, kasut: 0x1b1510, tali: 0x3b4660 },
-    kampung: { baju: 0x7a6248, seluar: 0x2e3a4a, topi: 0x8a7a5a, kulit: 0x7d5034, kasut: 0x1b1510, tali: 0x5a4a3a }
+    kampung: { baju: 0x7a6248, seluar: 0x2e3a4a, topi: 0x8a7a5a, kulit: 0x7d5034, kasut: 0x1b1510, tali: 0x5a4a3a },
+    // zaman Melaka 1511
+    portugis: { baju: 0x7a2a22, seluar: 0x34344a, topi: 0x9a9ca2, kulit: 0xb98a6a, kasut: 0x2a1d12, tali: 0x4a3220 },
+    portugis2: { baju: 0x8a6a2a, seluar: 0x4a2a2a, topi: 0x9a9ca2, kulit: 0xc29478, kasut: 0x2a1d12, tali: 0x3a2a1a },
+    melaka: { baju: 0x2c2a46, seluar: 0x2a2420, topi: 0x8a2a1a, kulit: 0x8a5a3a, kasut: 0x1b1510, tali: 0x8a6a2a },
+    melaka2: { baju: 0x5a1e1a, seluar: 0x26221e, topi: 0x2a2a30, kulit: 0x7d5034, kasut: 0x1b1510, tali: 0xa08030 },
+    gujerat: { baju: 0xd8cfb8, seluar: 0xc8bea6, topi: 0xe8e2d0, kulit: 0x7a4a30, kasut: 0x3a2a1a, tali: 0x8a3a22 }
   };
   const cacheGeo = {};
   function geo(nama, fn) { return cacheGeo[nama] || (cacheGeo[nama] = fn()); }
@@ -1033,11 +1039,14 @@ window.Dunia = (function () {
       mPutihMata = matWarna(0xf2eee6, 'mata'), mIris = matWarna(0x2e1c10, 'mata'), mKilau = geo('matKilau', () => new T.MeshBasicMaterial({ color: new T.Color(2.5, 2.5, 2.5) })),
       mButang = matWarna(0x3a2e1e), mStoking = matWarna(0x2a2a30, 'kain'), mPutih = matWarna(0xe6e0d0, 'kain'), mSelipar = matWarna(0x2c2620);
     const wanita = jenis === 'wanita', budak = jenis === 'budak', kampung = jenis === 'kampung';
+    const portugis = jenis.indexOf('portugis') === 0, melaka = jenis.indexOf('melaka') === 0, gujerat = jenis === 'gujerat';
     const berkain = wanita || kampung; // kain panjang menutup kaki
+    const mBesi = matWarna(0x8e9096, 'logam'), mTembaga = matWarna(0xb08a3a, 'logam');
     const lenganPendek = jenis === 'polis' || budak;
     const seluarPendek = jenis === 'polis' || budak;
     const misai = !wanita && !budak && ((opsyen.misai !== undefined) ? opsyen.misai : Math.random() < 0.45);
-    const J = jenis + (misai ? 'M' : '');
+    const janggut = (portugis || gujerat) && Math.random() < 0.6;
+    const J = jenis + (misai ? 'M' : '') + (janggut ? 'J' : '');
 
     const pinggul = new T.Group(); pinggul.position.y = 0.92; badan.add(pinggul);
     // pinggul / seluar atau kain
@@ -1048,6 +1057,14 @@ window.Dunia = (function () {
         const kain = lathe(wanita ? [[0.17, 0.0], [0.19, -0.2], [0.21, -0.5], [0.24, -0.8], [0.245, -0.86]] : [[0.17, 0.0], [0.195, -0.2], [0.2, -0.5], [0.205, -0.82]], 18);
         kain.scale(1, 1, 0.78); L.push([kain, mSeluar]);
         if (kampung) L.push([tr(silinder(0.176, 0.176, 0.05, 16), 0, -0.02, 0, 0, 0, 0, 1, 1, 0.72), matWarna(0x5a4a3a, 'kain')]); // ikatan kain
+      }
+      if (melaka) { // kain samping hingga ke lutut
+        const samping = lathe([[0.178, 0.02], [0.2, -0.15], [0.22, -0.34], [0.235, -0.42]], 18); samping.scale(1, 1, 0.78); L.push([samping, mTali]);
+        L.push([tr(silinder(0.181, 0.181, 0.05, 16), 0, 0.0, 0, 0, 0, 0, 1, 1, 0.72), matWarna(0x3a2a1a, 'kain')]);
+      }
+      if (gujerat) { const jubah = lathe([[0.18, 0.02], [0.2, -0.2], [0.22, -0.5], [0.23, -0.62]], 18); jubah.scale(1, 1, 0.8); L.push([jubah, mBaju]); L.push([tr(silinder(0.185, 0.185, 0.06, 16), 0, 0.0, 0, 0, 0, 0, 1, 1, 0.72), mTali]); }
+      if (portugis) { // seluar kembang pendek di atas stoking
+        const kembang = lathe([[0.17, 0.0], [0.2, -0.1], [0.205, -0.2], [0.17, -0.27]], 18); kembang.scale(1, 1, 0.75); L.push([kembang, mBaju]);
       }
       return L;
     }));
@@ -1090,6 +1107,18 @@ window.Dunia = (function () {
         L.push([tr(silinder(0.045, 0.045, 0.14, 10), 0.18, 0.06, -0.06), matWarna(0x3d3f2a, 'kain')]); // botol air
       }
       if (kampung) for (let i = 0; i < 3; i++) L.push([tr(kotak(0.01, 0.01, 0.008), 0, 0.5 + i * 0.045, 0.118), mLencana]);
+      if (portugis) { // perisai dada besi, tali pinggang dan kantung serbuk
+        const dada = lathe([[0.0, 0.05], [0.175, 0.05], [0.186, 0.2], [0.2, 0.36], [0.205, 0.5], [0.16, 0.6], [0.08, 0.63], [0.0, 0.63]], 20); dada.scale(1, 1, 0.7); L.push([tr(dada, 0, 0, 0.008), mBesi]);
+        L.push([tr(kotak(0.01, 0.5, 0.02), 0, 0.33, 0.146, -0.05, 0, 0), mBesi]);
+        L.push([tr(silinder(0.184, 0.184, 0.045, 16), 0, 0.04, 0, 0, 0, 0, 1, 1, 0.7), mTali]);
+        L.push([tr(kotak(0.045, 0.66, 0.012), 0, 0.33, 0.15, 0, 0, 0.62), mTali]);
+        for (let i = 0; i < 4; i++) L.push([tr(silinder(0.016, 0.016, 0.07, 8), -0.1 + i * 0.05, 0.42 - i * 0.07, 0.16, 0, 0, 0.62), matWarna(0x5a3a1e)]);
+      }
+      if (melaka || gujerat) { // butang baju dan tali keris
+        for (let i = 0; i < 3; i++) L.push([tr(kotak(0.012, 0.012, 0.008), 0, 0.48 + i * 0.05, 0.118), mTembaga]);
+        L.push([tr(silinder(0.012, 0.012, 0.26, 8), 0.08, 0.02, 0.13, 0.2, 0, -0.9), matWarna(0x3a2414)]); // hulu & sarung keris di pinggang
+        L.push([tr(bola(0.024, 8, 6), -0.02, 0.09, 0.14), mTembaga]);
+      }
       if (wanita) { // selendang di bahu
         const sel = lathe([[0.075, 0.66], [0.15, 0.62], [0.215, 0.53], [0.22, 0.47]], 18); sel.scale(1, 1, 0.7); L.push([sel, mTopi]);
       }
@@ -1116,6 +1145,7 @@ window.Dunia = (function () {
       // mulut senyum nipis
       L.push([tr(new T.TorusGeometry(0.019, 0.0032, 5, 12, 1.5), 0, -0.038, 0.094, 0, 0, Math.PI * 1.5 - 0.75, 1, 0.8, 1), mBibir]);
       if (misai) L.push([tr(new T.TorusGeometry(0.024, 0.006, 6, 12, 1.9), 0, -0.05, 0.096, 0, 0, Math.PI / 2 - 0.95, 1, 0.55, 1), mRambut]);
+      if (janggut) { const j = new T.SphereGeometry(0.1, 16, 10, 0, Math.PI * 2, Math.PI * 0.55, Math.PI * 0.45); j.scale(0.85, 1.0, 0.95); L.push([tr(j, 0, -0.02, 0.012), matWarna(portugis ? 0x3a2414 : 0x1a1410)]); }
       if (!wanita) {
         const r = new T.SphereGeometry(0.121, 24, 14, 0, 6.283, 0, 1.3); r.scale(0.94, 1.1, 1.05); L.push([tr(r, 0, 0.014, -0.01), mRambut]);
         if (budak) L.push([tr(bola(0.06, 14, 10), 0, 0.085, 0.055, -0.2, 0, 0, 1.45, 0.5, 0.9), mRambut]); // jambul
@@ -1132,6 +1162,18 @@ window.Dunia = (function () {
         const k = new T.SphereGeometry(0.128, 14, 8, 0, 6.283, 0, 1.5); k.scale(1, 0.78, 1.06); L.push([tr(k, 0, 0.035, 0), mTopi]);
         L.push([tr(new T.CylinderGeometry(0.1, 0.1, 0.01, 14, 1, false, -1.2, 2.4), 0, 0.03, 0.06), mTopi]);
         L.push([tr(new T.CircleGeometry(0.02, 5), 0, 0.085, 0.118, -0.35, 0, 0), matWarna(0x8a1f14)]);
+      } else if (portugis) { // topi besi morion: kubah, birai melengkung dan jambul
+        const kubah = new T.SphereGeometry(0.13, 18, 10, 0, 6.283, 0, 1.55); kubah.scale(0.95, 1.1, 1.05); L.push([tr(kubah, 0, 0.04, 0), mTopi]);
+        const birai = lathe([[0.12, 0.0], [0.17, 0.0], [0.22, 0.03], [0.25, 0.07]], 22); birai.scale(0.9, 1, 1.35); L.push([tr(birai, 0, 0.035, 0), mTopi]);
+        L.push([tr(new T.CylinderGeometry(0.15, 0.15, 0.012, 16, 1, false, 0, Math.PI), 0, 0.17, 0, 0, Math.PI / 2, Math.PI / 2, 1, 1, 0.8), mTopi]); // jambul
+        L.push([tr(bola(0.012, 6, 4), 0.12, 0.05, 0.02), mTembaga]); L.push([tr(bola(0.012, 6, 4), -0.12, 0.05, 0.02), mTembaga]);
+      } else if (melaka) { // tengkolok / tanjak berlipat
+        L.push([tr(silinder(0.118, 0.122, 0.07, 18), 0, 0.075, -0.005, -0.08, 0, 0, 1, 1, 1.06), mTopi]);
+        L.push([tr(new T.ConeGeometry(0.09, 0.14, 4), 0.02, 0.17, 0.02, -0.2, 0.6, -0.25, 1, 1, 0.5), mTopi]);
+        L.push([tr(new T.TorusGeometry(0.115, 0.008, 4, 20), 0, 0.06, -0.005, Math.PI / 2 - 0.08, 0, 0, 1, 1.06, 1), mTali]);
+      } else if (gujerat) { // serban berlilit
+        const sb = new T.SphereGeometry(0.15, 16, 10, 0, 6.283, 0, 1.6); sb.scale(1.0, 0.85, 1.05); L.push([tr(sb, 0, 0.04, -0.005), mTopi]);
+        for (let i = 0; i < 3; i++) L.push([tr(new T.TorusGeometry(0.125 - i * 0.02, 0.018, 6, 20), 0, 0.05 + i * 0.035, 0, Math.PI / 2 - 0.15 + i * 0.1, 0, 0), mTopi]);
       } else if (kampung) {
         L.push([tr(silinder(0.106, 0.11, 0.06, 16), 0, 0.085, -0.004, -0.08, 0, 0, 1, 1, 1.08), mPutih]); // kopiah
       } else if (wanita) {
@@ -1158,10 +1200,14 @@ window.Dunia = (function () {
           const betis = lathe([[0.0, 0.0], [0.062, 0.0], [0.068, -0.1], [0.06, -0.22], [0.045, -0.36], [0.04, -0.42], [0.0, -0.42]], 12);
           if (jenis === 'polis') { L.push([betis, mKulit]); L.push([tr(lathe([[0.071, -0.07], [0.066, -0.2], [0.05, -0.33], [0.047, -0.4], [0.0, -0.4]], 12), 0, 0, 0), mStoking]); L.push([tr(silinder(0.072, 0.072, 0.03, 12), 0, -0.07, 0), mStoking]); }
           else if (budak) L.push([betis, mKulit]);
+          else if (melaka) { L.push([tr(lathe([[0.0, 0.0], [0.064, 0.0], [0.066, -0.12], [0.0, -0.12]], 12), 0, 0, 0), mSeluar]); L.push([betis, mKulit]); }
+          else if (portugis || gujerat) L.push([betis, mSeluar]);
           else { L.push([betis, mSeluar]); if (jenis !== 'kampung') for (let i = 0; i < 4; i++) L.push([tr(silinder(0.052, 0.05, 0.035, 12), 0, -0.25 - i * 0.04, 0, 0.12 * (i % 2 ? 1 : -1), 0, 0), mTali]); }
         } else L.push([tr(lathe([[0.0, -0.3], [0.04, -0.3], [0.036, -0.42], [0.0, -0.42]], 10), 0, 0, 0), mKulit]);
         // kasut but / selipar / kaki ayam
-        if (budak || kampung || wanita) {
+        if (melaka) {
+          L.push([tr(bola(0.045, 10, 6), 0, -0.445, 0.045, 0, 0, 0, 0.95, 0.45, 2.0), mKulit]); // kaki ayam
+        } else if (budak || kampung || wanita) {
           L.push([tr(bola(0.045, 10, 6), 0, -0.44, 0.04, 0, 0, 0, 0.9, 0.45, 1.9), mKulit]);
           L.push([tr(kotak(0.095, 0.015, 0.22), 0, -0.47, 0.045), mSelipar]);
         } else {
@@ -1178,7 +1224,7 @@ window.Dunia = (function () {
     function tangan(sisi) {
       const bahuG = new T.Group(); bahuG.position.set(sisi * 0.235, 0.55, 0); torsoG.add(bahuG);
       bahuG.add(bahagian('lengan:' + jenis + sisi, () => {
-        const L = [[tr(bola(0.07, 12, 8), 0, 0.005, 0, 0, 0, 0, 1, 1, 0.9), mBaju]];
+        const L = [[tr(bola(portugis ? 0.088 : 0.07, 12, 8), 0, portugis ? -0.02 : 0.005, 0, 0, 0, 0, 1, portugis ? 1.3 : 1, 0.9), mBaju]];
         if (lenganPendek) { L.push([anggota(0.068, 0.06, 0.17, 12), mBaju]); L.push([tr(anggota(0.052, 0.046, 0.14, 10), 0, -0.16, 0), mKulit]); }
         else L.push([anggota(berkain ? 0.068 : 0.062, berkain ? 0.058 : 0.05, 0.3, 12), mBaju]);
         L.push([tr(bola(lenganPendek ? 0.047 : 0.052, 10, 8), 0, -0.29, 0), lenganPendek ? mKulit : mBaju]);
@@ -1201,7 +1247,49 @@ window.Dunia = (function () {
     }
     const tanganK = tangan(-1), tanganN = tangan(1);
     let senjata = null, hujung = null;
-    if (opsyen.senjata) {
+    const gaya = opsyen.senjataJenis || 'moden';
+    if (opsyen.senjata && gaya === 'tombak') {
+      // tombak panjang (pike): dipegang dengan dua tangan, hujung condong ke hadapan
+      senjata = bahagian('npcTombak', () => [
+        [tr(silinder(0.016, 0.02, 3.4, 8), 0, 0, 1.0, Math.PI / 2, 0, 0), matWarna(0x6a4a2a)],
+        [tr(new T.ConeGeometry(0.035, 0.28, 6), 0, 0, 2.8, Math.PI / 2, 0, 0), matWarna(0xb0b4ba, 'logam')]
+      ]);
+      hujung = new T.Object3D(); hujung.position.set(0, 0, 2.9); senjata.add(hujung);
+      senjata.position.set(-0.1, 0.5, 0.15); senjata.rotation.x = -0.25; torsoG.add(senjata);
+      capai(tanganK.bahu, tanganK.siku, tanganK.bahu.position.clone(), new T.Vector3(-0.1, 0.47, 0.08), 0.29, 0.3, new T.Vector3(-0.6, -1, -0.2));
+      capai(tanganN.bahu, tanganN.siku, tanganN.bahu.position.clone(), new T.Vector3(-0.1, 0.58, 0.45), 0.29, 0.3, new T.Vector3(0.7, -1, 0));
+      senjata.userData.pegang = true;
+    } else if (opsyen.senjata && gaya === 'busar') {
+      // busar: dipegang tangan kiri, anak panah di tangan kanan
+      senjata = bahagian('npcBusar', () => {
+        const L = [[tr(new T.TorusGeometry(0.55, 0.014, 5, 20, 1.9), 0, 0, 0, 0, Math.PI / 2, Math.PI - 0.95), matWarna(0x4a2e18)]];
+        L.push([tr(silinder(0.003, 0.003, 0.92, 4), 0, 0, 0.35, 0, 0, 0), matWarna(0xd8d0b8)]);
+        return L;
+      });
+      hujung = new T.Object3D(); hujung.position.set(0, 0, 0.6); senjata.add(hujung);
+      senjata.position.set(-0.05, 0.5, 0.25); torsoG.add(senjata);
+      capai(tanganN.bahu, tanganN.siku, tanganN.bahu.position.clone(), new T.Vector3(-0.05, 0.5, 0.52), 0.29, 0.3, new T.Vector3(0.7, -1, 0));
+      capai(tanganK.bahu, tanganK.siku, tanganK.bahu.position.clone(), new T.Vector3(-0.08, 0.52, 0.1), 0.29, 0.3, new T.Vector3(-0.6, -1, -0.2));
+      senjata.userData.pegang = true;
+    } else if (opsyen.senjata && gaya === 'lama') {
+      // senapang sumbu (istinggar / arkebus): laras panjang bergelang tembaga
+      senjata = bahagian('npcLama', () => {
+        const mKayu = matWarna(0x5a3418), mBesi = matWarna(0x2a2a2c, 'logam');
+        const L = [
+          [tr(kotak(0.05, 0.11, 0.34), 0, -0.04, -0.13, 0.22, 0, 0), mKayu],
+          [tr(kotak(0.044, 0.05, 0.7), 0, 0.0, 0.36), mKayu],
+          [tr(silinder(0.012, 0.014, 0.86, 8), 0, 0.03, 0.78, Math.PI / 2, 0, 0), mBesi],
+          [tr(silinder(0.008, 0.008, 0.09, 6), 0.03, 0.04, 0.03, 0.6, 0, 0), mBesi]
+        ];
+        for (let i = 0; i < 3; i++) L.push([tr(silinder(0.02, 0.02, 0.02, 8), 0, 0.02, 0.3 + i * 0.22, Math.PI / 2, 0, 0), mTembaga]);
+        return L;
+      });
+      hujung = new T.Object3D(); hujung.position.set(0, 0.03, 1.2); senjata.add(hujung);
+      senjata.position.set(-0.13, 0.47, 0.13); torsoG.add(senjata);
+      capai(tanganK.bahu, tanganK.siku, tanganK.bahu.position.clone(), new T.Vector3(-0.13, 0.43, 0.2), 0.29, 0.3, new T.Vector3(-0.6, -1, -0.2));
+      capai(tanganN.bahu, tanganN.siku, tanganN.bahu.position.clone(), new T.Vector3(-0.115, 0.455, 0.5), 0.29, 0.3, new T.Vector3(0.7, -1, 0));
+      senjata.userData.pegang = true;
+    } else if (opsyen.senjata) {
       senjata = bahagian('npcSenapang', () => {
         const mKayu = matWarna(0x5a3820), mBesi = matWarna(0x222428, 'logam');
         return [

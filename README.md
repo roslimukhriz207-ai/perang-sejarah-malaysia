@@ -13,7 +13,7 @@ Permainan tembak orang pertama dalam Bahasa Melayu tentang konflik bersenjata da
 
 | Kempen | Zaman | Status |
 |---|---|---|
-| Kejatuhan Melaka | 1511 | Akan datang |
+| **Kejatuhan Melaka** | 1511 | **Misi 1: Pertahanan Jambatan Melaka** |
 | Perang Perak | 1875–1876 | Akan datang |
 | Perang Dunia Kedua | 1941–1945 | Akan datang |
 | **Darurat** | 1948–1960 | **Misi 1: Malam di Bukit Kepong** |
@@ -25,7 +25,9 @@ Permainan tembak orang pertama dalam Bahasa Melayu tentang konflik bersenjata da
 1. **Pertempuran:** pembukaan sinematik, enam peringkat (bangun dan ke kubu pasir, pertahanan dari ladang getah, serangan dari timur, balai terbakar dan keluarga diselamatkan, bertahan hingga subuh, bantuan tiba dengan sampan), kemudian penutup dan fakta sejarah.
 2. **Jelajah Sejarah:** tanpa pertempuran, waktu petang sehari sebelumnya. Berjalan ke titik bercahaya untuk membaca 11 catatan sejarah.
 
-Senjata: raifel Lee-Enfield (bolt-action) dan senapang Sten. Kawalan sentuh untuk telefon (kayu bedik di kiri, sapu untuk melihat, butang TEMBAK, BIDIK, ISI, TUKAR, TUNDUK, GUNA) dan papan kekunci/tetikus untuk komputer.
+**Pertahanan Jambatan Melaka (25 Julai 1511)**: enam peringkat (ke kubu kayu di pantai Upeh, tembak lela ke arah perahu Portugis, pertahankan pantai, pertahankan jambatan Sungai Melaka, serbuan gajah perang dan istana terbakar, Portugis berundur ke kapal), 13 catatan sejarah dan mod jelajah petang sebelum serangan. Senjata: istinggar (senapang sumbu) dan pemuras. Askar Portugis bersenjata arkebus dan tombak panjang; pahlawan Melaka, pemanah dan penembak Gujerat berjuang di sisi pemain.
+
+Senjata Bukit Kepong: raifel Lee-Enfield (bolt-action) dan senapang Sten. Kawalan sentuh untuk telefon (kayu bedik di kiri, sapu untuk melihat, butang TEMBAK, BIDIK, ISI, TUKAR, TUNDUK, GUNA) dan papan kekunci/tetikus untuk komputer.
 
 ## Nota reka bentuk
 
@@ -54,21 +56,24 @@ Cerita disampaikan melalui watak dalam peristiwa sebenar, dengan tarikh dan temp
 ### Kempen akan datang
 - **Ketepatan senjata boleh lebih longgar** untuk zaman sebelum Tanah Melayu/Malaysia (1511–1928). Contohnya, **tentera Melaka juga menggunakan senjata api** (istinggar, lela dan rentaka) dalam kempen Melaka 1511, bukan hanya keris dan lembing.
 - Senarai misi calon daripada dokumen kajian: Melaka 1511 (pendaratan malam dan jambatan sungai), Pasir Salak 1875, kubu Mat Salleh di Tambunan 1900, Pertempuran Pulau Pinang 1914, Kampar dan Slim River 1941–42, Kalabakan 1963, Plaman Mapu 1965, Mogadishu 1993, Lahad Datu 2013.
-- Setiap kempen ditambah sebagai satu entri dalam `web/js/sejarah.js` (`kempen`), dengan `sedia: true` apabila misinya siap.
+- Setiap kempen ditambah dengan dua fail: `web/js/misi/<id>.js` (peta, watak, peringkat, mendaftar `window.MISI[id]`) dan `web/js/sejarah/<kempen>.js` (naratif, fakta dan catatan sejarah, menetapkan `sedia: true` dan senarai misi kempen itu).
 
 ## Struktur kod
 
 - `web/index.html`: menu, HUD, kawalan sentuh dan gaya.
 - `web/js/sejarah.js`: kempen, naratif dan Catatan Sejarah (semua teks sejarah).
 - `web/js/dunia.js`: pembina dunia (tekstur, bangunan, pokok, langit, sungai, watak).
-- `web/js/permainan.js`: enjin permainan dan misi Bukit Kepong.
+- `web/js/permainan.js`: enjin permainan (input, senjata, musuh, rakan, HUD, gelung). Tiada kandungan misi di sini.
+- `web/js/misi/`: satu fail bagi setiap misi (`bukit-kepong.js`, `melaka.js`).
+- `web/js/sejarah/`: teks sejarah kempen selain Darurat (`melaka.js`).
+- `web/js/dunia-lama.js`: model zaman awal (kapal layar, gajah perang, masjid beratap tumpang, pagar kayu, jambatan, lela, gerai).
 - `web/js/bunyi.js`: bunyi yang disintesis (tembakan, cengkerik, sungai, api, muzik).
 - `web/js/menu.js`: aliran menu, naratif, simpanan kemajuan.
 - `android/`: projek Capacitor untuk APK. `.github/workflows/`: bina APK ke Releases dan terbitkan versi web ke GitHub Pages.
 
 ## Sumber sejarah
 
-Peristiwa Bukit Kepong (Sinar Harian); Bab Ketiga: Angkatan Tentera Malaysia; Bukit Kepong incident dan Malayan Emergency (Wikipedia); Malayan Emergency (National Army Museum); Royal Malaysian Police Museum (Wikipedia). Fakta diringkaskan daripada dokumen kajian "Malaysia's armed conflicts 1511–2013".
+Capture of Malacca (1511) (Wikipedia); Peristiwa Bukit Kepong (Sinar Harian); Bab Ketiga: Angkatan Tentera Malaysia; Bukit Kepong incident dan Malayan Emergency (Wikipedia); Malayan Emergency (National Army Museum); Royal Malaysian Police Museum (Wikipedia). Fakta diringkaskan daripada dokumen kajian "Malaysia's armed conflicts 1511–2013".
 
 ## Lesen pihak ketiga
 
