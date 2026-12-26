@@ -465,9 +465,9 @@ window.Dunia = (function () {
     let k = 0;
     senarai.forEach((t, i) => {
       e.set((R() - 0.5) * 0.1, R() * 6.28, (R() - 0.5) * 0.1); q.setFromEuler(e);
-      s.set(t.s, t.s * (0.85 + R() * 0.3), t.s); p.set(t.x, 0, t.z);
+      s.set(t.s, t.s * (0.85 + R() * 0.3), t.s); p.set(t.x, t.y || 0, t.z);
       m.compose(p, q, s); batang.setMatrixAt(i, m);
-      const tinggi = (getah ? 7.0 : 15.5) * s.y;
+      const tinggi = (getah ? 7.0 : 15.5) * s.y + (t.y || 0);
       for (let j = 0; j < kelompok; j++) {
         const r = t.s * (0.8 + R() * 0.5);
         const sebar = getah ? 1.1 : 3.0;
