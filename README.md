@@ -6,7 +6,7 @@ Permainan tembak orang pertama dalam Bahasa Melayu tentang konflik bersenjata da
 
 ## Main sekarang
 
-- **Pelayar (telefon atau komputer):** buka pautan GitHub Pages repo ini (lihat bahagian *About* di sebelah kanan halaman repo), atau buka `web/index.html`.
+- **Pelayar (telefon atau komputer):** buka <https://roslimukhriz207-ai.github.io/perang-sejarah-malaysia/>, atau buka `web/index.html`.
 - **Android:** buka halaman [Releases](../../releases/latest) di telefon, tekan `PerangSejarahMalaysia.apk`, kemudian buka fail itu untuk pasang. APK dibina semula secara automatik setiap kali kod berubah.
 
 ## Kandungan versi ini
@@ -64,7 +64,8 @@ Cerita disampaikan melalui watak dalam peristiwa sebenar, dengan tarikh dan temp
 ### Kempen akan datang
 - **Ketepatan senjata boleh lebih longgar** untuk zaman sebelum Tanah Melayu/Malaysia (1511–1928). Contohnya, **tentera Melaka juga menggunakan senjata api** (istinggar, lela dan rentaka) dalam kempen Melaka 1511, bukan hanya keris dan lembing.
 - Senarai misi calon daripada dokumen kajian: Melaka 1511 (pendaratan malam dan jambatan sungai), Pasir Salak 1875, kubu Mat Salleh di Tambunan 1900, Pertempuran Pulau Pinang 1914, Kampar dan Slim River 1941–42, Kalabakan 1963, Plaman Mapu 1965, Mogadishu 1993, Lahad Datu 2013.
-- Setiap kempen ditambah dengan dua fail: `web/js/misi/<id>.js` (peta, watak, peringkat, mendaftar `window.MISI[id]`) dan `web/js/sejarah/<kempen>.js` (naratif, fakta dan catatan sejarah, menetapkan `sedia: true` dan senarai misi kempen itu).
+- Setiap kempen ditambah dengan dua fail: `web/js/misi/<id>.js` (peta, watak, peringkat, mendaftar `window.MISI[id]`) dan `web/js/sejarah/<kempen>.js` (naratif, fakta dan catatan sejarah, menetapkan `sedia: true` dan senarai misi kempen itu). Tambah juga misi itu ke senarai `MISI` dalam `ujian/bantu.js`.
+- Untuk peristiwa yang berlaku selepas beberapa saat dalam misi, gunakan `A.tunda(saat, fn)`, bukan `setTimeout`, supaya peristiwa itu berhenti semasa jeda dan hilang apabila pemain keluar.
 
 ## Struktur kod
 
@@ -77,7 +78,16 @@ Cerita disampaikan melalui watak dalam peristiwa sebenar, dengan tarikh dan temp
 - `web/js/dunia-lama.js`: model zaman awal (kapal layar, gajah perang, masjid beratap tumpang, pagar kayu, jambatan, lela, gerai).
 - `web/js/bunyi.js`: bunyi yang disintesis (tembakan, cengkerik, sungai, api, muzik).
 - `web/js/menu.js`: aliran menu, naratif, simpanan kemajuan.
-- `android/`: projek Capacitor untuk APK. `.github/workflows/`: bina APK ke Releases dan terbitkan versi web ke GitHub Pages.
+- `android/`: projek Capacitor untuk APK. `.github/workflows/`: bina APK ke Releases dan terbitkan versi web ke GitHub Pages, selepas semua ujian lulus.
+- `ujian/`: ujian automatik. Bot memainkan setiap misi dalam kedua-dua mod, dan setiap pepijat yang dibaiki ada ujiannya.
+
+## Ujian
+
+```
+npm ci
+npx playwright install chromium
+npm test
+```
 
 ## Sumber sejarah
 

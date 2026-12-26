@@ -1,0 +1,216 @@
+// Pepijat yang pernah berlaku. Setiap ujian memastikan pepijat itu tidak kembali.
+'use strict';
+const { test, expect } = require('./bantu');
+
+test.describe('peristiwa misi mengikut jam permainan', () => {
+  test('peristiwa permainan lama tidak berlaku dalam permainan baharu', async ({ p }) => {
+    await p.buka();
+    await p.mula('pd2');
+    await p.kePeringkat(4); // banglo terbakar 20 saat selepas peringkat ini bermula
+    await p.maju(1000);
+    await p.keluar();
+    await p.mula('pd2');
+    await p.maju(21000);
+    expect(await p.apiMenyala()).toEqual([]);
+  });
+
+  test('keluar ke menu semasa peristiwa menunggu tidak menimbulkan ralat', async ({ p }) => {
+    await p.buka();
+    await p.mula('darurat');
+    await p.kePeringkat(2);
+    await p.keadaan(() => { const G = window.__uji.G(); G.pemain.x = G.posisi.timur.x; G.pemain.z = G.posisi.timur.z; });
+    await p.maju(500);
+    await p.keluar();
+    await p.maju(4000);
+    expect(p.ralat).toEqual([]);
+  });
+
+  test('peristiwa menunggu semasa jeda, dan berlaku selepas disambung', async ({ p }) => {
+    await p.buka();
+    await p.mula('pd2');
+    await p.keadaan(() => { window.__uji.G().pemain.kebal = 999; });
+    await p.kePeringkat(4);
+    await p.maju(1000);
+    await p.jeda();
+    await p.maju(30000);
+    expect(await p.apiMenyala()).not.toContain('banglo');
+    await p.sambung();
+    await p.maju(21000);
+    expect(await p.apiMenyala()).toContain('banglo');
+  });
+
+  test('mengulang peringkat tidak menggandakan peristiwa', async ({ p }) => {
+    await p.buka();
+    await p.mula('pd2');
+    await p.keadaan(() => { window.__uji.G().pemain.kebal = 999; });
+    await p.keadaan(() => {
+      window.__sebutan = [];
+      new MutationObserver(() => window.__sebutan.push(document.getElementById('dialog').textContent)).observe(document.getElementById('dialog'), { childList: true });
+    });
+    await p.kePeringkat(4);
+    await p.maju(5000);
+    await p.keadaan(() => { window.__uji.ulang(); window.__uji.G().pemain.kebal = 999; });
+    await p.maju(26000);
+    expect(await p.keadaan(() => window.__sebutan.filter((t) => t.includes('Banglo terbakar')).length)).toBe(1);
+  });
+
+  test('sari kata permainan lama tidak kekal dalam permainan baharu', async ({ p }) => {
+    await p.buka();
+    await p.mula('darurat');
+    await expect(p.page.locator('#dialog')).toHaveClass(/nampak/);
+    await p.keluar();
+    await p.mula('darurat', 'jelajah');
+    await expect(p.page.locator('#dialog')).not.toHaveClass(/nampak/);
+  });
+});
+
+test.describe('jeda', () => {
+  test('kekunci dilepaskan apabila tetingkap hilang fokus', async ({ p }) => {
+    await p.buka();
+    await p.mula('darurat');
+    await p.keadaan(() => { const G = window.__uji.G(); G.pemain.kebal = 999; G.pemain.x = 0; G.pemain.z = 20; });
+    const x = () => p.keadaan(() => window.__uji.G().pemain.x);
+    await p.keadaan(() => window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyD' })));
+    await p.maju(500);
+    const bergerak = await x();
+    expect(Math.abs(bergerak)).toBeGreaterThan(0.5);
+    await p.keadaan(() => window.dispatchEvent(new Event('blur'))); // Alt-Tab: pelayar tidak menghantar keyup
+    await p.jeda();
+    await p.sambung();
+    await p.maju(1000); // sedikit gelinciran dibenarkan
+    const berhenti = await x();
+    await p.maju(1000);
+    expect(await x()).toBeCloseTo(berhenti, 2);
+  });
+
+  test('masa jeda tidak dikira dalam masa misi', async ({ p }) => {
+    await p.buka();
+    await p.mula('darurat');
+    await p.keadaan(() => { window.__uji.G().pemain.kebal = 999; });
+    await p.maju(10000);
+    await p.jeda();
+    await p.maju(60000);
+    await p.sambung();
+    await p.keadaan(() => window.__uji.API.menang());
+    await p.maju(1600);
+    await p.tekan('#naratifLangkau');
+    await expect(p.page.locator('#tamatStat b').first()).toHaveText('0:10');
+  });
+
+  test('masa membaca catatan dikira dalam mod jelajah', async ({ p }) => {
+    await p.buka();
+    await p.mula('darurat', 'jelajah');
+    await p.keadaan(() => { const G = window.__uji.G(); const t = G.titikJelajah[0]; G.pemain.x = t.x; G.pemain.z = t.z; });
+    await p.maju(10000);
+    await expect(p.page.locator('#lapisCatatan')).toHaveClass(/aktif/);
+    await p.tekan('#lapisCatatan button');
+    await p.keadaan(() => window.__uji.API.menang());
+    await p.maju(400);
+    await expect(p.page.locator('#tamatStat b').first()).toHaveText('0:10');
+  });
+
+  test('permainan dijeda apabila tab atau aplikasi disembunyikan', async ({ p }) => {
+    await p.buka();
+    await p.mula('darurat');
+    await sembunyi(p, true);
+    await expect(p.page.locator('#lapisJeda')).toHaveClass(/aktif/);
+  });
+
+  test('menu jeda tidak dibuka selepas misi selesai', async ({ p }) => {
+    await p.buka();
+    await p.mula('darurat');
+    await p.keadaan(() => window.__uji.API.menang());
+    await p.keadaan(() => window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyP' })));
+    await expect(p.page.locator('#lapisJeda')).not.toHaveClass(/aktif/);
+  });
+});
+
+test.describe('bunyi', () => {
+  test('suasana dan muzik senyap semasa jeda, dan kembali selepas disambung', async ({ p }) => {
+    await pasangMeter(p);
+    await p.buka({ jamPalsu: false });
+    await p.mula('darurat');
+    await p.keadaan(() => { const G = window.__uji.G(); G.tembakanJauh = 0; G.pemain.kebal = 999; });
+    await expect.poll(() => aras(p), { timeout: 15000 }).toBeGreaterThan(0.002);
+    await p.jeda();
+    await expect.poll(() => aras(p), { timeout: 15000 }).toBeLessThan(0.0002);
+    await p.sambung();
+    await expect.poll(() => aras(p), { timeout: 15000 }).toBeGreaterThan(0.002);
+  });
+
+  test('permainan baharu berbunyi selepas keluar daripada menu jeda', async ({ p }) => {
+    await pasangMeter(p);
+    await p.buka({ jamPalsu: false });
+    await p.mula('darurat');
+    await p.jeda();
+    await p.keluar();
+    await p.mula('darurat');
+    await expect.poll(() => aras(p), { timeout: 15000 }).toBeGreaterThan(0.002);
+  });
+
+  test('bunyi digantung apabila tab disembunyikan, dan kembali apabila dibuka', async ({ p }) => {
+    await pasangMeter(p);
+    await p.buka({ jamPalsu: false });
+    await p.bukaMisi('darurat'); // naratif dengan muzik
+    const status = () => p.keadaan(() => window.__ctx.state);
+    await expect.poll(status).toBe('running');
+    await sembunyi(p, true);
+    await expect.poll(status).toBe('suspended');
+    await sembunyi(p, false);
+    await expect.poll(status).toBe('running');
+  });
+});
+
+test.describe('naratif', () => {
+  test('klik pantas tidak menimbulkan ralat dan sampai ke permainan', async ({ p }) => {
+    await p.buka();
+    await p.bukaMisi('perak');
+    await p.maju(400);
+    const n = await p.keadaan(() => window.SEJARAH.misi['pasir-salak'].pembukaan.length);
+    for (let i = 0; i < n; i++) { await p.maju(100); await p.tekan('#halNaratif'); }
+    await p.hentiLukis();
+    await p.maju(2000);
+    expect(p.ralat).toEqual([]);
+    expect(await p.keadaan(() => window.Permainan.aktif())).toBe(true);
+  });
+
+  test('klik dua kali tidak memendekkan masa membaca halaman seterusnya', async ({ p }) => {
+    await p.buka();
+    await p.bukaMisi('perak');
+    await p.maju(400);
+    await p.tekan('#halNaratif'); await p.maju(600);
+    await p.tekan('#halNaratif'); await p.maju(800); // kini halaman 3
+    const hal = await p.keadaan(() => window.SEJARAH.misi['pasir-salak'].pembukaan.map((h) => h.teks));
+    await expect(p.page.locator('#halNaratif .teks')).toHaveText(hal[2]);
+    await p.maju(Math.max(5200, hal[2].length * 70) - 300); // hampir tamat masa membaca halaman 3
+    await expect(p.page.locator('#halNaratif')).toHaveClass(/nampak/);
+    await expect(p.page.locator('#halNaratif .teks')).toHaveText(hal[2]);
+  });
+});
+
+function sembunyi(p, ya) {
+  return p.keadaan((v) => {
+    Object.defineProperty(document, 'hidden', { configurable: true, value: v });
+    Object.defineProperty(document, 'visibilityState', { configurable: true, value: v ? 'hidden' : 'visible' });
+    document.dispatchEvent(new Event('visibilitychange'));
+  }, ya);
+}
+// meter aras bunyi: ukur apa yang benar-benar dihantar ke pembesar suara
+function pasangMeter(p) {
+  return p.page.addInitScript(() => {
+    const sambung = AudioNode.prototype.connect;
+    AudioNode.prototype.connect = function (ke, ...lain) {
+      if (ke === this.context.destination && !window.__meter) {
+        window.__ctx = this.context; window.__meter = this.context.createAnalyser(); window.__meter.fftSize = 8192;
+        sambung.call(this, window.__meter);
+      }
+      return sambung.call(this, ke, ...lain);
+    };
+  });
+}
+function aras(p) {
+  return p.keadaan(() => {
+    const d = new Float32Array(window.__meter.fftSize); window.__meter.getFloatTimeDomainData(d);
+    return Math.sqrt(d.reduce((s, v) => s + v * v, 0) / d.length);
+  });
+}

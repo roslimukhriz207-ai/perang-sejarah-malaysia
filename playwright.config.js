@@ -1,0 +1,18 @@
+// Ujian automatik permainan. Jalankan dengan: npm test
+'use strict';
+const { defineConfig } = require('@playwright/test');
+
+module.exports = defineConfig({
+  testDir: 'ujian',
+  fullyParallel: true,
+  forbidOnly: !!process.env.CI,
+  workers: 4,
+  timeout: 90000,
+  reporter: process.env.CI ? [['list'], ['github']] : 'list',
+  use: {
+    baseURL: 'http://localhost/',
+    viewport: { width: 960, height: 540 },
+    // WebGL melalui perisian (tiada kad grafik di pelayan ujian)
+    launchOptions: { args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] }
+  }
+});

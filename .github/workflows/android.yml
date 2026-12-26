@@ -3,14 +3,19 @@ name: Build Android app
 on:
   push:
     branches: [main]
-    paths-ignore: ['README.md', 'docs/**']
+    paths-ignore: ['README.md', 'docs/**', 'ujian/**', 'playwright.config.js']
   workflow_dispatch:
 
 permissions:
   contents: write
 
 jobs:
+  # the APK is only released if the game passes its tests
+  uji:
+    uses: ./.github/workflows/ujian.yml
+
   apk:
+    needs: uji
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -68,7 +73,13 @@ jobs:
 
             Open this page on the Android phone, tap PerangSejarahMalaysia.apk to download, then open it to install.
 
-            Kempen pertama: Darurat, misi "Malam di Bukit Kepong" (23 Februari 1950), dengan mod Pertempuran dan mod Jelajah Sejarah.
+            Enam kempen, setiap satu dengan mod Pertempuran dan mod Jelajah Sejarah:
+            - Kejatuhan Melaka (1511): Pertahanan Jambatan Melaka
+            - Perang Perak (1875): Benteng Pasir Salak
+            - Perang Dunia Kedua (1942): Pertahanan Bukit Chandu
+            - Darurat (1950): Malam di Bukit Kepong
+            - Konfrontasi (1963): Malam Berapi Kalabakan
+            - Op Daulat (2013): Fajar di Pesisir
         run: |
           cp android/app/build/outputs/apk/release/app-release.apk PerangSejarahMalaysia.apk
           TAG="v1.0.${{ github.run_number }}"

@@ -1,0 +1,29 @@
+name: Test the game
+
+on:
+  pull_request:
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  uji:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install the test tools
+        run: |
+          npm ci
+          npx playwright install --with-deps --only-shell chromium
+
+      - name: Play every mission
+        run: npm test

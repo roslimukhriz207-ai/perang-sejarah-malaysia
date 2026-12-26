@@ -16,7 +16,12 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # the site is only updated if the game passes its tests
+  uji:
+    uses: ./.github/workflows/ujian.yml
+
   deploy:
+    needs: uji
     runs-on: ubuntu-latest
     environment:
       name: github-pages
