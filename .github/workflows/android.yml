@@ -68,7 +68,10 @@ jobs:
 
             Open this page on the Android phone, tap PerangSejarahMalaysia.apk to download, then open it to install.
 
-            Kempen pertama: Darurat, misi "Malam di Bukit Kepong" (23 Februari 1950), dengan mod Pertempuran dan mod Jelajah Sejarah.
+            Enam kempen: Kejatuhan Melaka (1511), Perang Perak (1875), Perang Dunia Kedua (1942), Darurat (1950), Konfrontasi (1963) dan Op Daulat (2013), setiap satu dengan mod Pertempuran dan mod Jelajah Sejarah.
+
+            Jika aplikasi lama tidak boleh dikemas kini, buang (uninstall) aplikasi lama sekali, kemudian pasang yang ini. Versi bertandatangan seterusnya boleh dipasang terus di atasnya.
+            If the update won't install over the old app, uninstall the old app once, then install this one. Later signed versions install over it.
         run: |
           cp android/app/build/outputs/apk/release/app-release.apk PerangSejarahMalaysia.apk
           TAG="v1.0.${{ github.run_number }}"
