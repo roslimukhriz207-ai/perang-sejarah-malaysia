@@ -177,6 +177,8 @@ body.modSentuh #klikMula{display:none}
 .kotakLapisan .barisBtn .btn{flex:1 1 180px}
 /* catatan sejarah */
 #senaraiCatatan{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(260px,100%),1fr));gap:12px;max-width:1240px}
+.kumpulanCatatan{grid-column:1/-1;font-size:22px;color:var(--emas);border-bottom:1px solid var(--garis);padding:10px 0 4px;margin:0}
+.kumpulanCatatan small{font-size:15px;color:var(--kertas2)}
 .itemCatatan{text-align:left;border:1px solid var(--garis);background:rgba(232,220,192,.03);border-radius:4px;padding:14px;display:grid;gap:4px;min-height:96px}
 .itemCatatan small{color:var(--bara2);font-weight:600;font-size:13px}
 .itemCatatan b{font-size:18px}
@@ -286,7 +288,8 @@ body.modSentuh #klikMula{display:none}
       <div class="infoMisi">
         <div class="meta" id="misiMeta">23 Februari 1950 · Sungai Muar, Johor</div>
         <h3 id="misiTajuk">Malam di Bukit Kepong</h3>
-        <p>Sebuah balai polis kayu di tebing Sungai Muar dikepung dalam gelap. Pertahankan balai bersama rakan anggota polis, selamatkan keluarga di berek dan bertahan sehingga subuh.</p>
+        <div class="baris" id="senaraiMisi" hidden></div>
+        <p id="misiRingkas">Sebuah balai polis kayu di tebing Sungai Muar dikepung dalam gelap. Pertahankan balai bersama rakan anggota polis, selamatkan keluarga di berek dan bertahan sehingga subuh.</p>
         <div class="pilihan"><span class="label">Mod</span>
           <div class="modKad" id="pilihMod">
             <button data-mod="tempur" aria-pressed="true"><b>Pertempuran</b><span>Misi penuh dengan cerita dan pertempuran.</span></button>
@@ -299,8 +302,8 @@ body.modSentuh #klikMula{display:none}
             <button class="cip" data-sukar="sukar" aria-pressed="false">Sukar</button>
           </div></div>
         <div class="barisBtn"><button class="btn utama" id="btnMulaMisi">Mula misi</button></div>
-        <p style="font-size:14px">Anggota polis dalam misi ini dinamakan dengan nama sebenar. Dialog dan sebahagian aksi direka untuk permainan.</p>
-        <div class="barisBtn"><button class="btn kecil" id="btnKeKehormatan">Senarai Kehormatan: Wira Bukit Kepong</button></div>
+        <p style="font-size:14px" id="misiNota">Anggota polis dalam misi ini dinamakan dengan nama sebenar. Dialog dan sebahagian aksi direka untuk permainan.</p>
+        <div class="barisBtn" id="barisKehormatan"><button class="btn kecil" id="btnKeKehormatan">Senarai Kehormatan: Wira Bukit Kepong</button></div>
       </div>
     </div>
   </div>
@@ -456,6 +459,9 @@ window.addEventListener('error', function (e) { var r = document.getElementById(
 <script src="js/bunyi.js"></script>
 <script src="js/dunia.js"></script>
 <script src="js/permainan.js"></script>
+<script src="js/sejarah/melaka.js"></script>
+<script src="js/misi/bukit-kepong.js"></script>
+<script src="js/misi/melaka.js"></script>
 <script src="js/menu.js"></script>
 </body>
 </html>

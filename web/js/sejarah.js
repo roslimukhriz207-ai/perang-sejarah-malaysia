@@ -26,7 +26,9 @@ window.SEJARAH = {
       ringkas: 'Perang hutan selama 12 tahun. Misi pertama: malam terakhir di Balai Polis Bukit Kepong.',
       warna: '#a33a22', sedia: true,
       misi: [
-        { id: 'bukit-kepong', tajuk: 'Malam di Bukit Kepong', tarikh: '23 Februari 1950', tempat: 'Sungai Muar, Johor' }
+        { id: 'bukit-kepong', tajuk: 'Malam di Bukit Kepong', tarikh: '23 Februari 1950', tempat: 'Sungai Muar, Johor',
+          ringkas: 'Sebuah balai polis kayu di tebing Sungai Muar dikepung dalam gelap. Pertahankan balai bersama rakan anggota polis, selamatkan keluarga di berek dan bertahan sehingga subuh.',
+          nota: 'Anggota polis dalam misi ini dinamakan dengan nama sebenar. Dialog dan sebahagian aksi direka untuk permainan.' }
       ]
     },
     {
@@ -40,6 +42,9 @@ window.SEJARAH = {
       warna: '#3b4f63', sedia: false
     }
   ],
+
+  // Naratif, fakta dan dedikasi setiap misi. Kempen lain menambah entri melalui js/sejarah/*.js.
+  misi: {},
 
   // Naratif pembukaan Bukit Kepong (setiap halaman dipaparkan satu demi satu).
   pembukaan: [
@@ -104,7 +109,7 @@ window.SEJARAH = {
   // Catatan Sejarah: dibuka ketika bermain (kutip dokumen, capai peringkat, atau jelajah).
   catatan: [
     {
-      id: 'darurat', tajuk: 'Darurat 1948–1960', kategori: 'Peristiwa',
+      kempen: 'darurat', id: 'darurat', tajuk: 'Darurat 1948–1960', kategori: 'Peristiwa',
       teks: [
         'Darurat (juga disebut Darurat Malaya Pertama) ialah perang hutan selama 12 tahun antara tentera gerila Parti Komunis Malaya dan kerajaan, dibantu pasukan Komanwel.',
         'Ia bermula selepas tiga pengurus ladang dibunuh di Ladang Elphil berhampiran Sungai Siput, Perak, pada Jun 1948 (tarikh rasmi 16 Jun).',
@@ -113,7 +118,7 @@ window.SEJARAH = {
       sumber: ['Bab Ketiga: Angkatan Tentera Malaysia', 'Malayan Emergency, Wikipedia', 'Malayan Emergency, National Army Museum']
     },
     {
-      id: 'balai', tajuk: 'Balai Polis Bukit Kepong', kategori: 'Tempat',
+      kempen: 'darurat', id: 'balai', tajuk: 'Balai Polis Bukit Kepong', kategori: 'Tempat',
       teks: [
         'Sebuah balai polis kayu di tebing selatan Sungai Muar, Johor, jauh di pedalaman dan hanya mudah dihubungi melalui sungai.',
         'Pada malam serangan, balai dijaga oleh 25 anggota polis di bawah Sarjan Jamil Mohd Shah, ketua balai berumur 28 tahun, bersama polis tambahan dan keluarga mereka yang tinggal di berek.',
@@ -122,7 +127,7 @@ window.SEJARAH = {
       sumber: ['Peristiwa Bukit Kepong, Sinar Harian', 'Bukit Kepong incident, Wikipedia']
     },
     {
-      id: 'serangan', tajuk: 'Serangan dinihari', kategori: 'Peristiwa',
+      kempen: 'darurat', id: 'serangan', tajuk: 'Serangan dinihari', kategori: 'Peristiwa',
       teks: [
         'Kira-kira 180 pengganas komunis menyerang balai. Pertempuran berlarutan kira-kira lima jam.',
         'Sumber tidak sependapat tentang masa serangan bermula: Sinar Harian menyebut kira-kira 2.30 pagi, manakala sumber berbahasa Inggeris menyebut kira-kira 4.15 pagi.',
@@ -131,7 +136,7 @@ window.SEJARAH = {
       sumber: ['Peristiwa Bukit Kepong, Sinar Harian', 'Bukit Kepong incident, Wikipedia']
     },
     {
-      id: 'sungai-muar', tajuk: 'Sungai Muar', kategori: 'Tempat',
+      kempen: 'darurat', id: 'sungai-muar', tajuk: 'Sungai Muar', kategori: 'Tempat',
       teks: [
         'Sungai Muar ialah jalan utama ke Bukit Kepong pada tahun 1950. Bekalan, berita dan bantuan datang dengan sampan dan perahu.',
         'Pada pagi serangan, penduduk Kampung Durian Chondong tiba dengan sampan kira-kira jam 10 pagi untuk membantu.'
@@ -139,7 +144,7 @@ window.SEJARAH = {
       sumber: ['Bukit Kepong incident, Wikipedia']
     },
     {
-      id: 'polis-tambahan', tajuk: 'Polis Tambahan', kategori: 'Pasukan',
+      kempen: 'darurat', id: 'polis-tambahan', tajuk: 'Polis Tambahan', kategori: 'Pasukan',
       teks: [
         'Polis Tambahan membantu polis biasa menjaga balai, ladang dan kampung semasa Darurat.',
         'Dalam peristiwa Bukit Kepong, lima polis tambahan terkorban.',
@@ -148,7 +153,7 @@ window.SEJARAH = {
       sumber: ['Malayan Emergency, Wikipedia', 'Bukit Kepong incident, Wikipedia']
     },
     {
-      id: 'lee-enfield', tajuk: 'Raifel Lee-Enfield', kategori: 'Senjata',
+      kempen: 'darurat', id: 'lee-enfield', tajuk: 'Raifel Lee-Enfield', kategori: 'Senjata',
       teks: [
         'Raifel bolt-action buatan British yang digunakan polis dan tentera di Tanah Melayu. Ia menembak satu das setiap kali bolt ditarik dan diisi dengan klip peluru.',
         'Versi pendek, Lee-Enfield No. 5 "jungle carbine", digunakan dalam rondaan hutan semasa Darurat.',
@@ -157,7 +162,7 @@ window.SEJARAH = {
       sumber: ['Malayan Emergency, Wikipedia (senjata ialah pengetahuan umum)']
     },
     {
-      id: 'sten', tajuk: 'Senapang Sten', kategori: 'Senjata',
+      kempen: 'darurat', id: 'sten', tajuk: 'Senapang Sten', kategori: 'Senjata',
       teks: [
         'Senapang mesin ringan British yang murah dan ringkas, dengan kelopak peluru di sisi kiri.',
         'Digunakan oleh pasukan keselamatan semasa Darurat. Pengganas juga memiliki Sten daripada simpanan senjata zaman perang.',
@@ -166,7 +171,7 @@ window.SEJARAH = {
       sumber: ['Malayan Emergency, Wikipedia (senjata ialah pengetahuan umum)']
     },
     {
-      id: 'keluarga', tajuk: 'Keluarga di berek', kategori: 'Manusia',
+      kempen: 'darurat', id: 'keluarga', tajuk: 'Keluarga di berek', kategori: 'Manusia',
       teks: [
         'Isteri dan anak-anak anggota polis tinggal di berek bersebelahan balai.',
         'Semasa pertempuran, dua orang isteri anggota polis mengambil raifel dan turut menembak mempertahankan balai. Sumber yang dibaca tidak menamakan mereka.',
@@ -177,7 +182,7 @@ window.SEJARAH = {
       sumber: ['Peristiwa Bukit Kepong, Sinar Harian', 'Anak wira Bukit Kepong cerita kekejaman komunis, Utusan Malaysia', 'Bukit Kepong incident, Wikipedia']
     },
     {
-      id: 'bantuan', tajuk: 'Bantuan dari kampung', kategori: 'Peristiwa',
+      kempen: 'darurat', id: 'bantuan', tajuk: 'Bantuan dari kampung', kategori: 'Peristiwa',
       teks: [
         'Pasukan bantuan dari Kampung Tui, diketuai ketua kampung Ali Mustafa dan dikawal 13 polis tambahan, diserang hendap kira-kira setengah kilometer dari balai. Dua lagi polis tambahan terkorban.',
         'Penduduk Kampung Durian Chondong datang dengan sampan kira-kira jam 10 pagi, selepas pengganas berundur.'
@@ -185,7 +190,7 @@ window.SEJARAH = {
       sumber: ['Bukit Kepong incident, Wikipedia']
     },
     {
-      id: 'pengganas', tajuk: 'Parti Komunis Malaya dan tenteranya', kategori: 'Pasukan',
+      kempen: 'darurat', id: 'pengganas', tajuk: 'Parti Komunis Malaya dan tenteranya', kategori: 'Pasukan',
       teks: [
         'Parti Komunis Malaya, yang memimpin MPAJA semasa Perang Dunia Kedua, bangkit menentang kerajaan pada tahun 1948. Sumber Malaysia menyebut pejuangnya sebagai pengganas komunis.',
         'Tenteranya dipimpin Chin Peng. Pada kemuncaknya pada tahun 1951 ia mempunyai lebih 7,000 anggota sepenuh masa. Kebanyakan senjatanya disembunyikan sejak zaman perang.',
@@ -194,7 +199,7 @@ window.SEJARAH = {
       sumber: ['Malayan Emergency, Wikipedia', 'Bukit Kepong incident, Wikipedia']
     },
     {
-      id: 'rancangan-briggs', tajuk: 'Rancangan Briggs', kategori: 'Peristiwa',
+      kempen: 'darurat', id: 'rancangan-briggs', tajuk: 'Rancangan Briggs', kategori: 'Peristiwa',
       teks: [
         'Pada tahun 1950, tahun yang sama dengan serangan Bukit Kepong, Leftenan Jeneral Sir Harold Briggs memulakan Rancangan Briggs.',
         'Penduduk di pinggir hutan dipindahkan ke Kampung Baru yang dipagar dawai berduri dan dikawal, supaya pengganas tidak mendapat makanan dan bantuan.'
@@ -202,7 +207,7 @@ window.SEJARAH = {
       sumber: ['Malayan Emergency, Wikipedia']
     },
     {
-      id: 'kenangan', tajuk: 'Mengingati Bukit Kepong', kategori: 'Kenangan',
+      kempen: 'darurat', id: 'kenangan', tajuk: 'Mengingati Bukit Kepong', kategori: 'Kenangan',
       teks: [
         'Bukit Kepong menjadi peristiwa paling terkenal dalam sejarah Polis DiRaja Malaysia semasa Darurat.',
         'Keluarga mangsa dan pasukan polis masih mengadakan majlis memperingati mereka yang terkorban.',
@@ -214,4 +219,18 @@ window.SEJARAH = {
 
   // Istilah yang dipaparkan dalam permainan.
   pangkat: { konstabel: 'Konstabel', koperal: 'Koperal', sarjan: 'Sarjan' }
+};
+
+// Misi Bukit Kepong: rujuk teks di atas.
+window.SEJARAH.misi['bukit-kepong'] = {
+  pembukaan: window.SEJARAH.pembukaan,
+  penutup: window.SEJARAH.penutup,
+  dedikasi: window.SEJARAH.dedikasi,
+  kehormatan: true,
+  labelTumpas: 'Pengganas ditumpaskan', labelMasa: 'Masa bertahan',
+  fakta: [
+    'Kira-kira 180 pengganas komunis menyerang Balai Polis Bukit Kepong, yang dijaga 25 anggota polis bersama polis tambahan dan keluarga. Pertempuran berlarutan kira-kira lima jam dan balai dibakar.',
+    'Dua orang isteri anggota polis turut mengambil raifel. Pasukan bantuan dari Kampung Tui diserang hendap, dan penduduk Kampung Durian Chondong tiba dengan sampan kira-kira jam 10 pagi.',
+    'Sumber tidak sependapat: Sinar Harian menyebut serangan bermula kira-kira 2.30 pagi dan 25 orang terkorban; sumber berbahasa Inggeris menyebut kira-kira 4.15 pagi dan menyenaraikan 14 anggota polis, 5 polis tambahan serta orang awam dan ahli keluarga.'
+  ]
 };

@@ -88,10 +88,28 @@
   });
 
   // ---------- misi ----------
-  let pilihan = { mod: 'tempur', kesukaran: 'biasa' };
+  let pilihan = { mod: 'tempur', kesukaran: 'biasa', misi: 'bukit-kepong', kempen: 'darurat' };
+  // seni latar misi: poster utama untuk Bukit Kepong, seni kempen untuk yang lain
+  function seniLatar() {
+    return pilihan.misi === 'bukit-kepong' ? document.getElementById('poster').outerHTML.replace('id="poster"', '') : seniKempen(pilihan.kempen);
+  }
+  function pilihMisi(k, m) {
+    pilihan.misi = m.id; pilihan.kempen = k.id;
+    $('misiTajuk').textContent = m.tajuk;
+    $('misiMeta').textContent = m.tarikh + ' · ' + m.tempat;
+    $('misiRingkas').textContent = m.ringkas || '';
+    $('misiNota').textContent = m.nota || '';
+    $('barisKehormatan').hidden = !(S.misi[m.id] && S.misi[m.id].kehormatan);
+    $('seniMisi').innerHTML = seniLatar();
+    $('senaraiMisi').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.misi === m.id));
+  }
   function bukaMisi(k) {
     $('misiKempen').textContent = k.tajuk + ' ' + k.zaman;
-    $('seniMisi').innerHTML = document.getElementById('poster').outerHTML.replace('id="poster"', '');
+    const sm = $('senaraiMisi');
+    sm.hidden = k.misi.length < 2;
+    sm.innerHTML = k.misi.map((m, i) => '<button class="cip" data-misi="' + m.id + '" aria-pressed="' + (i === 0) + '">' + (i + 1) + '. ' + m.tajuk + '</button>').join('');
+    sm.querySelectorAll('button').forEach(b => b.addEventListener('click', () => { B.klik('ui'); pilihMisi(k, k.misi.find(m => m.id === b.dataset.misi)); }));
+    pilihMisi(k, k.misi[0]);
     ke('skrinMisi');
   }
   $('pilihMod').addEventListener('click', (e) => {
@@ -109,7 +127,7 @@
     B.init(); B.klik('ui');
     cubaSkrinPenuh();
     if (pilihan.mod === 'jelajah') mulaPermainan();
-    else naratif(S.pembukaan, mulaPermainan, 'muram');
+    else naratif(S.misi[pilihan.misi].pembukaan, mulaPermainan, 'muram');
   });
 
   function cubaSkrinPenuh() {
@@ -125,7 +143,7 @@
   let naratifSelepas = null, naratifHal = [], naratifI = 0, naratifMasa = null;
   function naratif(hal, selepas, muzik) {
     naratifHal = hal; naratifI = -1; naratifSelepas = selepas;
-    $('naratifLatar').innerHTML = document.getElementById('poster').outerHTML.replace('id="poster"', '');
+    $('naratifLatar').innerHTML = seniLatar();
     document.body.classList.add('naratif');
     ke('skrinNaratif');
     if (muzik) B.mulaMuzik(muzik);
@@ -162,7 +180,7 @@
     document.body.classList.toggle('jelajah', pilihan.mod === 'jelajah');
     $('notis').innerHTML = '';
     B.setVolume(data.kelantangan);
-    const ok = P.mula({ mod: pilihan.mod, kesukaran: pilihan.kesukaran, kualiti: data.kualiti, kepekaan: data.kepekaan, terbalikY: data.terbalikY, sentuhan }, {
+    const ok = P.mula({ misi: pilihan.misi, mod: pilihan.mod, kesukaran: pilihan.kesukaran, kualiti: data.kualiti, kepekaan: data.kepekaan, terbalikY: data.terbalikY, sentuhan }, {
       jeda: () => bukaJeda(),
       kalah: () => { document.querySelectorAll('.lapisan').forEach(l => l.classList.remove('aktif')); $('lapisKalah').classList.add('aktif'); try { document.exitPointerLock(); } catch (e) {} },
       tamat: (stat) => tamatMisi(stat),
@@ -218,7 +236,8 @@
   // ---------- tamat misi ----------
   function tamatMisi(stat) {
     const jelajah = pilihan.mod === 'jelajah';
-    if (!jelajah && !data.selesai.includes('bukit-kepong')) { data.selesai.push('bukit-kepong'); simpan(); }
+    const M = S.misi[pilihan.misi];
+    if (!jelajah && !data.selesai.includes(pilihan.misi)) { data.selesai.push(pilihan.misi); simpan(); lukisKempen(); }
     setTimeout(() => {
       P.henti(); document.body.classList.remove('bermain');
       const tunjuk = () => {
@@ -228,21 +247,20 @@
           [m + ':' + String(s).padStart(2, '0'), 'Masa menjelajah'],
           [stat.catatan + '', 'Catatan sejarah dibaca']
         ] : [
-          [m + ':' + String(s).padStart(2, '0'), 'Masa bertahan'],
-          [stat.tumpas + '', 'Pengganas ditumpaskan'],
+          [m + ':' + String(s).padStart(2, '0'), M.labelMasa || 'Masa bertahan'],
+          [stat.tumpas + '', M.labelTumpas || 'Musuh ditumpaskan'],
           [stat.ketepatan + '%', 'Ketepatan tembakan'],
           [stat.catatan + '', 'Catatan sejarah dibuka']
         ]).map(([b, t]) => '<div><b>' + b + '</b><span>' + t + '</span></div>').join('');
-        $('tamatFakta').innerHTML = '<h3>Apa yang berlaku sebenarnya</h3>' +
-          '<p>Kira-kira 180 pengganas komunis menyerang Balai Polis Bukit Kepong, yang dijaga 25 anggota polis bersama polis tambahan dan keluarga. Pertempuran berlarutan kira-kira lima jam dan balai dibakar.</p>' +
-          '<p>Dua orang isteri anggota polis turut mengambil raifel. Pasukan bantuan dari Kampung Tui diserang hendap, dan penduduk Kampung Durian Chondong tiba dengan sampan kira-kira jam 10 pagi.</p>' +
-          '<p>Sumber tidak sependapat: Sinar Harian menyebut serangan bermula kira-kira 2.30 pagi dan 25 orang terkorban; sumber berbahasa Inggeris menyebut kira-kira 4.15 pagi dan menyenaraikan 14 anggota polis, 5 polis tambahan serta orang awam dan ahli keluarga.</p>';
-        $('tamatDedikasi').textContent = S.dedikasi;
-        lukisKehormatan($('tamatKehormatan'));
+        const fk = $('tamatFakta'); fk.innerHTML = '<h3>Apa yang berlaku sebenarnya</h3>';
+        M.fakta.forEach(t => { const p = document.createElement('p'); p.textContent = t; fk.appendChild(p); });
+        $('tamatDedikasi').textContent = M.dedikasi || '';
+        $('tamatDedikasi').hidden = !M.dedikasi;
+        if (M.kehormatan) lukisKehormatan($('tamatKehormatan')); else $('tamatKehormatan').innerHTML = '';
         ke('skrinTamat');
         B.mulaMuzik('muram');
       };
-      if (jelajah) tunjuk(); else naratif(S.penutup, tunjuk, 'muram');
+      if (jelajah) tunjuk(); else naratif(M.penutup, tunjuk, 'muram');
     }, jelajah ? 300 : 1500);
   }
   $('btnTamatCatatan').addEventListener('click', () => { B.klik('ui'); kembaliDariCatatan = 'skrinTamat'; ke('skrinCatatan'); });
@@ -267,10 +285,10 @@
     const jumlah = S.catatan.length, dibuka = S.catatan.filter(c => data.catatan.includes(c.id)).length;
     $('catatanKiraan').textContent = dibuka + '/' + jumlah + ' dibuka';
     $('catatanBar').style.width = (dibuka / jumlah * 100) + '%';
-    $('senaraiCatatan').innerHTML = S.catatan.map(c => {
+    $('senaraiCatatan').innerHTML = S.kempen.filter(k => S.catatan.some(c => c.kempen === k.id)).map(k => '<h3 class="kumpulanCatatan">' + k.tajuk + ' <small>' + k.zaman + '</small></h3>' + S.catatan.filter(c => c.kempen === k.id).map(c => {
       const ada = data.catatan.includes(c.id);
       return '<button class="itemCatatan' + (ada ? '' : ' terkunci') + '" data-id="' + c.id + '"><small>' + c.kategori + '</small><b>' + (ada ? c.tajuk : 'Belum dibuka') + '</b><span style="font-size:14px;color:var(--kertas2)">' + (ada ? 'Ketik untuk membaca' : 'Mainkan misi atau mod jelajah untuk membuka catatan ini') + '</span></button>';
-    }).join('');
+    }).join('')).join('');
     $('senaraiCatatan').querySelectorAll('.itemCatatan').forEach(b => b.addEventListener('click', () => {
       if (!data.catatan.includes(b.dataset.id)) return;
       B.klik('ui'); tunjukKertas(b.dataset.id);
