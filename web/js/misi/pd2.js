@@ -226,7 +226,7 @@
           if (!G.adaKedua) return;
           G.gelombang.ditahan = false;
           setObjektif('Pertahankan cerun selatan', { kira: true });
-          setTimeout(() => G && dialog('Askar Melayu', 'Mereka datang beramai-ramai! Tembak dari belakang karung pasir!', 4), 2500);
+          A.tunda(2.5, () => dialog('Askar Melayu', 'Mereka datang beramai-ramai! Tembak dari belakang karung pasir!', 4));
         }
         kemaskiniGelombang(dt);
         if (gelombangSelesai()) seterusnya();
@@ -236,7 +236,7 @@
       mula() {
         A.mulaApi('terusan');
         dialog('Askar Melayu', 'Leftenan! Terusan minyak di bawah bukit terbakar! Kita terputus daripada pasukan lain!', 6);
-        setTimeout(() => G && dialog(ADNAN, 'Kalau begitu, kita bertahan di sini. Ke parit barat!', 4.5), 6500);
+        A.tunda(6.5, () => dialog(ADNAN, 'Kalau begitu, kita bertahan di sini. Ke parit barat!', 4.5));
         G.mortar = true; G.masaMortar = 5;
         bukaCatatan('terusan-minyak');
         mulaGelombang({ jumlah: 14, maks: 7, arah: ['barat', 'selatan', 'barat'], jenis: ['jepun'] });
@@ -255,7 +255,7 @@
         mulaGelombang({ jumlah: 18, maks: 8, arah: ['selatan', 'barat', 'timur', 'selatan'], jenis: ['jepun'] });
         G.gelombang.selang = 3;
         G.masaBertahan = 100;
-        setTimeout(() => { if (!G) return; A.mulaApi('banglo'); dialog('Askar Melayu', 'Banglo terbakar! Terus menembak!', 3.5); bukaCatatan('rejimen-askar-melayu'); }, 20000);
+        A.tunda(20, () => { A.mulaApi('banglo'); dialog('Askar Melayu', 'Banglo terbakar! Terus menembak!', 3.5); bukaCatatan('rejimen-askar-melayu'); });
         setObjektif('Pertahanan terakhir Bukit Chandu', { kira: false });
       },
       kemaskini(dt) {

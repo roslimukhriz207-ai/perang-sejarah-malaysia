@@ -207,7 +207,7 @@
         if (G.gelombang.ditahan) {
           G.gelombang.ditahan = false;
           setObjektif('Pertahankan balai dari arah ladang getah', { kira: true });
-          setTimeout(() => G && dialog('Koperal Mohd Yassin', 'Tunduk di belakang karung pasir! Tembak bila mereka muncul!', 4.5), 2500);
+          A.tunda(2.5, () => dialog('Koperal Mohd Yassin', 'Tunduk di belakang karung pasir! Tembak bila mereka muncul!', 4.5));
         }
         kemaskiniGelombang(dt);
         if (gelombangSelesai()) seterusnya();
@@ -227,7 +227,7 @@
             G.menunggu = false; G.tembakanJauh = 0;
             mulaGelombang({ jumlah: 11, maks: 6, arah: ['timur', 'timur', 'selatan'] });
             setObjektif('Pertahankan sebelah timur balai', { kira: true });
-            setTimeout(() => { if (!G) return; dialog('Koperal Mohd Yassin', 'Polis tambahan, jaga sebelah barat! Jangan tinggalkan posisi!', 4.5); bukaCatatan('polis-tambahan'); }, 3000);
+            A.tunda(3, () => { dialog('Koperal Mohd Yassin', 'Polis tambahan, jaga sebelah barat! Jangan tinggalkan posisi!', 4.5); bukaCatatan('polis-tambahan'); });
           }
           return;
         }
@@ -252,10 +252,7 @@
             keluargaLari();
             bukaCatatan('keluarga');
             dialog('Isteri anggota polis', 'Bawa anak-anak ke sampan! Saya boleh menembak. Berikan raifel itu kepada saya!', 5.5);
-            setTimeout(() => {
-              if (!G) return;
-              setObjektif('Pergi ke kubu tepi sungai', { sasaran: G.posisi.sungai });
-            }, 2500);
+            A.tunda(2.5, () => setObjektif('Pergi ke kubu tepi sungai', { sasaran: G.posisi.sungai }));
           }
         });
       },

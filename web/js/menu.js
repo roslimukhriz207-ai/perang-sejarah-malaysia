@@ -155,7 +155,7 @@
     const el = $('halNaratif');
     if (naratifI >= naratifHal.length) { tamatNaratif(); return; }
     el.classList.remove('nampak');
-    setTimeout(() => {
+    naratifMasa = setTimeout(() => {
       const h = naratifHal[naratifI];
       el.querySelector('.tarikh').textContent = h.tarikh;
       el.querySelector('.teks').textContent = h.teks;
@@ -345,6 +345,7 @@
   ['', 'J'].forEach(sfx => {
     $('kepekaan' + sfx).addEventListener('input', (e) => { data.kepekaan = Number(e.target.value); simpan(); P.setTetapan({ kepekaan: data.kepekaan }); lukisTetapan(); });
     $('kelantangan' + sfx).addEventListener('input', (e) => { data.kelantangan = Number(e.target.value); B.init(); B.setVolume(data.kelantangan); if (window.Suara) window.Suara.setKelantangan(data.kelantangan); simpan(); lukisTetapan(); });
+    $('kelantangan' + sfx).addEventListener('change', () => B.klik('ui')); // contoh bunyi, kerana suasana senyap semasa jeda
     $('suaraWatak' + sfx).addEventListener('click', () => { data.suara = !data.suara; simpan(); if (window.Suara) { window.Suara.init(); window.Suara.setHidup(data.suara); if (data.suara) window.Suara.cakap('Pencerita', 'Suara watak dihidupkan.'); } lukisTetapan(); B.klik('ui'); });
     $('terbalikY' + sfx).addEventListener('click', () => { data.terbalikY = !data.terbalikY; simpan(); P.setTetapan({ terbalikY: data.terbalikY }); lukisTetapan(); B.klik('ui'); });
   });
@@ -361,7 +362,7 @@
     const App = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App;
     if (App) App.addListener('backButton', () => {
       if ($('lapisCatatan').classList.contains('aktif')) { $('lapisCatatan').querySelector('button').click(); return; }
-      if (P.aktif()) { if (P.sedangJeda()) sambung(); else bukaJeda(); return; }
+      if (P.aktif()) { if (P.sedangJeda()) sambung(); else P.mintaJeda(); return; }
       if (skrinSemasa === 'skrinUtama') { App.exitApp(); return; }
       const balik = document.querySelector('#' + skrinSemasa + ' .balik'); if (balik) balik.click(); else ke('skrinUtama');
     });

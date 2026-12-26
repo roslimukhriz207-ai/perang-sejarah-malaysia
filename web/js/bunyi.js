@@ -6,6 +6,7 @@ window.Bunyi = (function () {
   let noiseBuf = null, brownBuf = null;
   let ambNodes = null, muzikNodes = null, apiGain = null;
   let volume = 0.8;
+  const ARAS_SUASANA = 0.5, ARAS_MUZIK = 0.35;
 
   function init() {
     if (ctx) { if (ctx.state === 'suspended') ctx.resume(); return true; }
@@ -16,8 +17,8 @@ window.Bunyi = (function () {
     const comp = ctx.createDynamicsCompressor();
     comp.threshold.value = -14; comp.ratio.value = 6; comp.connect(master);
     sfx = ctx.createGain(); sfx.gain.value = 1; sfx.connect(comp);
-    amb = ctx.createGain(); amb.gain.value = 0.5; amb.connect(comp);
-    muzik = ctx.createGain(); muzik.gain.value = 0.35; muzik.connect(comp);
+    amb = ctx.createGain(); amb.gain.value = ARAS_SUASANA; amb.connect(comp);
+    muzik = ctx.createGain(); muzik.gain.value = ARAS_MUZIK; muzik.connect(comp);
     // penimbal hingar
     const len = ctx.sampleRate * 2;
     noiseBuf = ctx.createBuffer(1, len, ctx.sampleRate);
@@ -30,6 +31,17 @@ window.Bunyi = (function () {
   }
 
   function setVolume(v) { volume = v; if (master) master.gain.value = v; }
+  // jeda: senyapkan suasana dan muzik. Bunyi butang menu masih kedengaran.
+  function jeda(ya) {
+    if (!ctx) return;
+    amb.gain.setTargetAtTime(ya ? 0 : ARAS_SUASANA, ctx.currentTime, 0.08);
+    muzik.gain.setTargetAtTime(ya ? 0 : ARAS_MUZIK, ctx.currentTime, 0.08);
+  }
+  // tab atau aplikasi disembunyikan: hentikan semua bunyi
+  document.addEventListener('visibilitychange', () => {
+    if (!ctx) return;
+    if (document.hidden) ctx.suspend(); else ctx.resume();
+  });
 
   function noise(buf, dest, t, dur, filterType, freq, q, gainPeak, attack, decay, rate) {
     const src = ctx.createBufferSource();
@@ -140,6 +152,7 @@ window.Bunyi = (function () {
   // opsyen: { sungai, cengkerik, ombak } (lalai: sungai & cengkerik)
   function mulaSuasana(opsyen) {
     if (!ctx || ambNodes) return;
+    jeda(false);
     opsyen = opsyen || { sungai: true, cengkerik: true };
     ambNodes = [];
     if (opsyen.sungai) {
@@ -200,6 +213,7 @@ window.Bunyi = (function () {
   function mulaMuzik(mood) {
     if (!ctx) return;
     hentiMuzik();
+    jeda(false);
     muzikNodes = [];
     const t = ctx.currentTime;
     const tegang = mood === 'tegang' || mood === 'gendang';
@@ -265,5 +279,5 @@ window.Bunyi = (function () {
     setTimeout(() => nodes.forEach(n => { try { n.stop(); } catch (e) {} }), 2500);
   }
 
-  return { init, setVolume, tembakan, klik, desing, hentaman, sakit, mulaSuasana, setApi, setHujan, henti, mulaMuzik, hentiMuzik };
+  return { init, setVolume, jeda, tembakan, klik, desing, hentaman, sakit, mulaSuasana, setApi, setHujan, henti, mulaMuzik, hentiMuzik };
 })();
