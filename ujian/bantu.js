@@ -1,0 +1,128 @@
+// Pembantu ujian: buka permainan, mulakan misi, dan kawal jam permainan.
+'use strict';
+const path = require('path');
+const base = require('@playwright/test');
+
+const WEB = path.join(__dirname, '..', 'web');
+const MISI = [
+  { kempen: 'melaka', id: 'melaka-1511' },
+  { kempen: 'perak', id: 'pasir-salak' },
+  { kempen: 'pd2', id: 'bukit-chandu' },
+  { kempen: 'darurat', id: 'bukit-kepong' },
+  { kempen: 'konfrontasi', id: 'kalabakan' },
+  { kempen: 'daulat', id: 'fajar-pesisir' }
+];
+
+// Jam palsu yang segerak: satu minit permainan boleh diuji dalam beberapa saat, dengan hasil yang sama setiap kali.
+function pasangJamPalsu() {
+  let kini = 0, id = 0;
+  const pemasa = new Map();
+  const tambah = (fn, ms, ulang) => { pemasa.set(++id, { fn, bila: kini + Math.max(1, ms || 0), ulang }); return id; };
+  const buang = (i) => { pemasa.delete(i); };
+  window.setTimeout = (fn, ms, ...a) => tambah(() => fn(...a), ms, 0);
+  window.setInterval = (fn, ms, ...a) => tambah(() => fn(...a), ms, Math.max(1, ms || 0));
+  window.requestAnimationFrame = (fn) => tambah(() => fn(kini), 1000 / 60, 0);
+  window.clearTimeout = window.clearInterval = window.cancelAnimationFrame = buang;
+  performance.now = () => kini;
+  window.__maju = (ms) => {
+    const hingga = kini + ms;
+    for (;;) {
+      let i = null, t = null;
+      for (const [k, v] of pemasa) if (v.bila <= hingga && (!t || v.bila < t.bila)) { i = k; t = v; }
+      if (!t) break;
+      kini = t.bila;
+      if (t.ulang) t.bila += t.ulang; else pemasa.delete(i);
+      try { t.fn(); } catch (e) { console.error(e.stack); }
+    }
+    kini = hingga;
+  };
+}
+
+// maju sedikit demi sedikit supaya pemerhati DOM sempat melihat setiap perubahan
+async function majuBerperingkat(ms) {
+  for (let baki = ms; baki > 0; baki -= 100) { window.__maju(Math.min(baki, 100)); await null; }
+}
+
+class Permainan {
+  constructor(page) { this.page = page; this.ralat = []; this.jamPalsu = false; }
+
+  // jamPalsu: jam pelayar (setTimeout, requestAnimationFrame) hanya bergerak apabila ujian memanggil maju()
+  async buka({ kualiti = 'rendah', jamPalsu = true } = {}) {
+    const { page } = this;
+    this.jamPalsu = jamPalsu;
+    page.on('pageerror', (e) => this.ralat.push(e.message));
+    page.on('console', (m) => { if (m.type() === 'error') this.ralat.push(m.text()); });
+    await page.route('**/*', (route) => {
+      const laluan = decodeURIComponent(new URL(route.request().url()).pathname);
+      return route.fulfill({ path: path.join(WEB, laluan === '/' ? 'index.html' : laluan) });
+    });
+    await page.addInitScript((k) => {
+      window.__UJI = true;
+      localStorage.setItem('perangSejarah.v1', JSON.stringify({ kualiti: k, catatan: [], selesai: [], suara: false }));
+    }, kualiti);
+    if (jamPalsu) await page.addInitScript(pasangJamPalsu);
+    await page.goto('/');
+  }
+
+  // klik terus pada elemen, tanpa menunggu animasi
+  tekan(pemilih) { return this.page.evaluate((s) => document.querySelector(s).click(), pemilih); }
+  maju(ms) { return this.jamPalsu ? this.page.evaluate(majuBerperingkat, ms) : this.page.waitForTimeout(ms); }
+
+  async bukaMisi(kempen, mod = 'tempur') {
+    await this.tekan('#btnKeKempen');
+    await this.tekan(`.kadKempen[data-id="${kempen}"]`);
+    await this.tekan(`#pilihMod [data-mod="${mod}"]`);
+    await this.tekan('#btnMulaMisi');
+  }
+  // matikan lukisan 3D supaya ujian logik pantas
+  hentiLukis() { return this.page.evaluate(() => { if (window.__uji && window.__uji.G()) window.__uji.G().renderer.render = () => {}; }); }
+  async mula(kempen, mod = 'tempur', { lukis = false } = {}) {
+    await this.bukaMisi(kempen, mod);
+    if (mod === 'tempur') await this.tekan('#naratifLangkau');
+    if (!lukis) await this.hentiLukis();
+  }
+  kePeringkat(n) {
+    return this.page.evaluate((i) => {
+      const { API, G } = window.__uji;
+      G().peringkat = i - 1; API.seterusnya();
+    }, n);
+  }
+  // Bot: main sehingga misi tamat. Bot pergi ke setiap sasaran, menggunakan objek dan menumpaskan musuh.
+  // matiSetiapPeringkat: pemain tewas sekali pada setiap peringkat, kemudian cuba semula.
+  mainkan({ matiSetiapPeringkat = false } = {}) {
+    return this.page.evaluate(async (mati) => {
+      const { API, G, bunuh, guna } = window.__uji;
+      const peringkat = []; let tewas = 0, matiPada = Infinity;
+      for (let i = 0; i < 9000; i++) { // had 15 minit masa permainan
+        const g = G();
+        if (!g || g.tamat) return { tamat: true, peringkat, tewas, jumlahPeringkat: g ? g.misi.peringkat.length : 0 };
+        if (g.kalah) { document.getElementById('btnKalahUlang').click(); tewas++; }
+        const kad = document.querySelector('#lapisCatatan.aktif button'); if (kad) kad.click();
+        if (peringkat[peringkat.length - 1] !== g.peringkat) { peringkat.push(g.peringkat); matiPada = mati ? g.masa + 1.5 : Infinity; }
+        if (g.masa >= matiPada) { matiPada = Infinity; g.pemain.kebal = 0; API.cederakanPemain(1000); continue; }
+        g.pemain.kebal = 9;
+        const s = g.objektif.sasaran; if (s) { g.pemain.x = s.x; g.pemain.z = s.z; }
+        if (g.zonAktif) guna();
+        g.musuh.forEach((m) => { if (['mara', 'berlindung', 'serbu'].includes(m.keadaan) && Math.random() < 0.05) bunuh(m, true); });
+        window.__maju(100);
+        if (i % 50 === 0) await null;
+      }
+      return { tamat: false, peringkat, tewas, objektif: document.getElementById('objektifTeks').textContent };
+    }, matiSetiapPeringkat);
+  }
+  keluar() { return this.tekan('#btnJedaKeluar'); }
+  jeda() { return this.page.evaluate(() => window.__uji.G().cb.jeda()); }
+  sambung() { return this.tekan('#btnSambung'); }
+  keadaan(fn, arg) { return this.page.evaluate(fn, arg); }
+  apiMenyala() { return this.page.evaluate(() => window.__uji.G().api.filter((a) => a.v > 0).map((a) => a.id)); }
+}
+
+const test = base.test.extend({
+  p: async ({ page }, guna) => {
+    const p = new Permainan(page);
+    await guna(p);
+    base.expect(p.ralat, 'ralat dalam pelayar').toEqual([]);
+  }
+});
+
+module.exports = { test, expect: base.expect, MISI };

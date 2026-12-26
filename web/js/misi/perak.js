@@ -162,8 +162,7 @@
   function tembakLela(l) {
     l.sejuk = 2.5;
     window.Bunyi.klik('sumbu');
-    setTimeout(() => {
-      if (!G) return;
+    A.tunda(0.14, () => {
       l.muncung.getWorldPosition(_v);
       A.lepasZarah(G.zApi, _v.x, _v.y, _v.z, -3, 0.5, 0, 0.25, 1, 0.7, 0.3);
       for (let i = 0; i < 8; i++) A.lepasZarah(G.zAsap, _v.x - i * 0.4, _v.y, _v.z, -1.5 - Math.random(), 0.4 + Math.random() * 0.4, (Math.random() - 0.5) * 0.8, 4 + Math.random() * 2, 0.62, 0.6, 0.56, 1);
@@ -172,16 +171,15 @@
       let sasaran = null, dd = 1e9;
       for (const p of G.perahu) if (!p.rosak && !p.sampai) { const d = Math.abs(p.z - l.g.position.z); if (d < dd) { dd = d; sasaran = p; } }
       if (!sasaran) return;
-      setTimeout(() => {
-        if (!G) return;
+      A.tunda(0.45, () => {
         sasaran.rosak = true;
         A.letupan(sasaran.x, -0.6, sasaran.z, 0, true);
         for (let i = 0; i < 30; i++) A.lepasZarah(G.zDebu, sasaran.x + (Math.random() - 0.5) * 3, -0.8, sasaran.z + (Math.random() - 0.5) * 5, (Math.random() - 0.5) * 3, 4 + Math.random() * 5, (Math.random() - 0.5) * 3, 1.4, 0.62, 0.6, 0.5, 2);
         G.lelaKena++;
         setObjektif('Tembak lantaka ke arah perahu British (' + G.lelaKena + '/2)', { sasaran: G.objektif.sasaran });
         if (G.lelaKena === 1) dialog(DML, 'Kena! Isi lantaka itu semula!', 3.5);
-      }, 450);
-    }, 140);
+      });
+    });
   }
 
   // tembakan meriam gunung & roket ke dalam kubu
@@ -241,7 +239,7 @@
         mulaGelombang({ jumlah: 12, maks: 6, arah: ['sungai'], jenis: ['british', 'british2'] });
         setObjektif('Pertahankan benteng barat', { kira: true });
         G.tembakanJauh = 0;
-        setTimeout(() => { if (!G || G.peringkat !== 2) return; dialog('Pahlawan Perak', 'Mereka tersangkut di parit! Ranjau buluh menahan mereka!', 4); bukaCatatan('kubu-pasir-salak'); }, 9000);
+        A.tunda(9, () => { if (G.peringkat !== 2) return; dialog('Pahlawan Perak', 'Mereka tersangkut di parit! Ranjau buluh menahan mereka!', 4); bukaCatatan('kubu-pasir-salak'); });
       },
       kemaskini(dt) { kemaskiniGelombang(dt); if (gelombangSelesai()) seterusnya(); }
     },
@@ -262,7 +260,7 @@
             G.menunggu = false; G.tembakanJauh = 0;
             mulaGelombang({ jumlah: 14, maks: 7, arah: ['timur', 'timur', 'utara'], jenis: ['british', 'british2', 'british'] });
             setObjektif('Pertahankan benteng timur dari arah sawah', { kira: true });
-            setTimeout(() => { if (!G) return; dialog('Pahlawan Perak', 'Mereka merentas sawah! Tembak bila mereka sampai ke batas!', 4); }, 3000);
+            A.tunda(3, () => dialog('Pahlawan Perak', 'Mereka merentas sawah! Tembak bila mereka sampai ke batas!', 4));
           }
           return;
         }
@@ -276,7 +274,7 @@
         mulaGelombang({ jumlah: 16, maks: 7, arah: ['timur', 'sungai', 'utara', 'timur'], jenis: ['british', 'british2'] });
         G.gelombang.selang = 4;
         G.masaBertahan = 95; G.hujanSasaran = 1;
-        setTimeout(() => { if (!G) return; A.mulaApi('balai'); dialog('Pahlawan Perak', 'Roket mereka membakar balai!', 3.5); bukaCatatan('senjata-1875'); }, 14000);
+        A.tunda(14, () => { A.mulaApi('balai'); dialog('Pahlawan Perak', 'Roket mereka membakar balai!', 3.5); bukaCatatan('senjata-1875'); });
         setObjektif('Bertahan sehingga serangan pertama berundur', { kira: false });
       },
       kemaskini(dt) {

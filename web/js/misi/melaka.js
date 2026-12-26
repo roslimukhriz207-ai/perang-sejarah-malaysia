@@ -233,7 +233,7 @@
         mulaGelombang({ jumlah: 12, maks: 6, arah: ['pantai'], jenis: ['portugis', 'portugis2', 'portugis', 'portugis:tombak', 'portugis2', 'portugis'] });
         setObjektif('Pertahankan kubu kayu di pantai Upeh', { kira: true });
         G.tembakanJauh = 0;
-        setTimeout(() => { if (!G || G.peringkat !== 2) return; dialog('Penembak Gujerat', 'Lihat barisan tombak itu! Tembak mereka sebelum mereka sampai ke pagar!', 4.5); bukaCatatan('senjata-portugis'); }, 9000);
+        A.tunda(9, () => { if (G.peringkat !== 2) return; dialog('Penembak Gujerat', 'Lihat barisan tombak itu! Tembak mereka sebelum mereka sampai ke pagar!', 4.5); bukaCatatan('senjata-portugis'); });
       },
       kemaskini(dt) { kemaskiniGelombang(dt); if (gelombangSelesai()) seterusnya(); }
     },
@@ -283,7 +283,7 @@
           G.gajah.forEach(g => { g.arah = 1; });
           dialog(HULUBALANG, 'Barisan tombak mereka mematahkan serbuan! Baginda tercedera! Pertahankan jambatan, biar Baginda berundur ke bukit!', 6.5);
           bukaCatatan('gajah-perang'); bukaCatatan('sultan-mahmud');
-          setTimeout(() => { if (!G) return; A.mulaApi('masjid'); A.mulaApi('istana'); dialog('Penembak Gujerat', 'Mereka membakar istana dan masjid!', 4); }, 7000);
+          A.tunda(7, () => { A.mulaApi('masjid'); A.mulaApi('istana'); dialog('Penembak Gujerat', 'Mereka membakar istana dan masjid!', 4); });
         }
         G.masaBertahan -= dt;
         G.subuh = hadkan(1 - G.masaBertahan / 100, 0, 1) * 0.85;
@@ -377,8 +377,7 @@
   function tembakLela(l) {
     l.sejuk = 2.5;
     window.Bunyi.klik('sumbu');
-    setTimeout(() => {
-      if (!G) return;
+    A.tunda(0.14, () => {
       l.muncung.getWorldPosition(_v);
       A.lepasZarah(G.zApi, _v.x, _v.y, _v.z, 0, 0.5, -3, 0.25, 1, 0.7, 0.3);
       for (let i = 0; i < 8; i++) A.lepasZarah(G.zAsap, _v.x, _v.y, _v.z - i * 0.4, (Math.random() - 0.5) * 0.8, 0.4 + Math.random() * 0.4, -1.5 - Math.random(), 4 + Math.random() * 2, 0.62, 0.6, 0.56, 1);
@@ -388,16 +387,15 @@
       let sasaran = null, dd = 1e9;
       for (const p of G.perahu) if (!p.rosak && !p.sampai) { const d = Math.abs(p.x - l.g.position.x) + Math.abs(p.z + 60) * 0.2; if (d < dd) { dd = d; sasaran = p; } }
       if (!sasaran) return;
-      setTimeout(() => {
-        if (!G) return;
+      A.tunda(0.45, () => {
         sasaran.rosak = true;
         A.letupan(sasaran.x, -0.6, sasaran.z, 0, true);
         for (let i = 0; i < 30; i++) A.lepasZarah(G.zDebu, sasaran.x + (Math.random() - 0.5) * 3, -0.8, sasaran.z + (Math.random() - 0.5) * 5, (Math.random() - 0.5) * 3, 4 + Math.random() * 5, (Math.random() - 0.5) * 3, 1.4, 0.75, 0.82, 0.88, 2);
         G.lelaKena++;
         setObjektif('Tembak lela ke arah perahu Portugis (' + G.lelaKena + '/2)', { sasaran: G.objektif.sasaran });
         if (G.lelaKena === 1) dialog(HULUBALANG, 'Kena! Isi semula, ada perahu lain!', 3.5);
-      }, 450);
-    }, 140);
+      });
+    });
   }
   const _v = new T.Vector3();
 

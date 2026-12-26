@@ -3,14 +3,19 @@ name: Build Android app
 on:
   push:
     branches: [main]
-    paths-ignore: ['README.md', 'docs/**']
+    paths-ignore: ['README.md', 'docs/**', 'ujian/**', 'playwright.config.js']
   workflow_dispatch:
 
 permissions:
   contents: write
 
 jobs:
+  # the APK is only released if the game passes its tests
+  uji:
+    uses: ./.github/workflows/ujian.yml
+
   apk:
+    needs: uji
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

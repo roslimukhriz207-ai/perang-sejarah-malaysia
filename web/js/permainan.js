@@ -42,6 +42,14 @@ window.Permainan = (function () {
   function dengar(sasaran, jenis, fn, o) { sasaran.addEventListener(jenis, fn, o); pengendali.push([sasaran, jenis, fn, o]); }
   function buangDengar() { pengendali.forEach(([s, j, f, o]) => s.removeEventListener(j, f, o)); pengendali = []; }
 
+  // lepaskan semua kekunci dan butang. Pelayar tidak menghantar keyup apabila tetingkap hilang fokus.
+  function lepaskanKawalan() {
+    for (const k in kekunci) kekunci[k] = false;
+    Object.assign(input, { gerakX: 0, gerakZ: 0, lihatX: 0, lihatY: 0, tembak: false, bidik: false, lari: false });
+  }
+  // semua permintaan jeda melalui sini: tiada jeda semasa kad catatan, selepas tewas atau selepas misi selesai
+  function mintaJeda() { if (G && G.mula && !G.jeda && !G.kad && !G.kalah && !G.tamat) G.cb.jeda(); }
+
   function pasangInput() {
     const kekunciPermainan = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyR', 'KeyQ', 'KeyE', 'KeyC', 'KeyH', 'Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Digit1', 'Digit2', 'Tab'];
     dengar(window, 'keydown', (e) => {
@@ -54,7 +62,7 @@ window.Permainan = (function () {
       if (e.code === 'KeyE') guna();
       if (e.code === 'KeyC') { input.tunduk = !input.tunduk; }
       if (e.code === 'KeyH') { const p = $('panduanKekunci'); if (p) p.classList.toggle('nampak'); }
-      if (e.code === 'Escape' || e.code === 'KeyP') { G.cb.jeda(); }
+      if (e.code === 'Escape' || e.code === 'KeyP') mintaJeda();
     });
     // tetikus sebenar (bukan sentuhan) menukar ke mod komputer
     dengar(window, 'pointerdown', (e) => {
@@ -63,6 +71,8 @@ window.Permainan = (function () {
       else if (e.pointerType === 'touch' && !G.sentuhan) { G.sentuhan = true; document.body.classList.add('modSentuh'); }
     }, true);
     dengar(window, 'keyup', (e) => { kekunci[e.code] = false; });
+    dengar(window, 'blur', lepaskanKawalan);
+    dengar(document, 'visibilitychange', () => { if (document.hidden) mintaJeda(); });
     const kan = G.renderer.domElement;
     dengar(kan, 'mousedown', (e) => {
       if (G.sentuhan) return;
@@ -80,7 +90,7 @@ window.Permainan = (function () {
     dengar(window, 'wheel', () => { if (!G || G.jeda || performance.now() - masaRoda < 350) return; masaRoda = performance.now(); tukarSenjata(null); }, { passive: true });
     dengar(document, 'pointerlockchange', () => {
       if (!G || G.sentuhan) return;
-      if (document.pointerLockElement !== kan && !G.jeda && !G.tamat && G.mula && !G.kad && !G.kalah) G.cb.jeda();
+      if (document.pointerLockElement !== kan) mintaJeda();
       if (document.pointerLockElement !== kan) { input.tembak = false; input.bidik = false; }
       kemaskiniKlikMula();
     });
@@ -146,7 +156,7 @@ window.Permainan = (function () {
     butang('btnTukar', () => tukarSenjata(null));
     butang('btnTunduk', () => { input.tunduk = !input.tunduk; $('btnTunduk').classList.toggle('hidup', input.tunduk); });
     butang('btnGuna', () => guna());
-    butang('btnJeda', () => G.cb.jeda());
+    butang('btnJeda', mintaJeda);
   }
 
   // ---------------- geometri dunia: pelanggaran & sinar ----------------
@@ -446,6 +456,17 @@ window.Permainan = (function () {
     return g;
   }
 
+  // ---------------- jadual peristiwa ----------------
+  // Lakukan fn selepas beberapa saat masa permainan. Gunakan ini, bukan setTimeout: peristiwa menunggu
+  // semasa jeda, dan hilang bersama permainannya apabila pemain keluar.
+  function tunda(saat, fn) { G.jadual.push({ bila: G.masa + saat, peringkat: G.peringkat, fn }); }
+  function jalankanJadual() {
+    const sampai = G.jadual.filter(t => t.bila <= G.masa);
+    if (!sampai.length) return;
+    G.jadual = G.jadual.filter(t => t.bila > G.masa);
+    sampai.forEach(t => t.fn());
+  }
+
   // ---------------- pembantu misi ----------------
   // titik perlindungan musuh: senarai [x,z] menghadap sasaran; jenis objek dipilih rawak daripada senarai
   function setPerlindungan(senaraiTitik, sasaranX, sasaranZ, R, jenisSenarai) {
@@ -692,7 +713,7 @@ window.Permainan = (function () {
     }
     // sentakan
     G.sentak += 1; G.pitch += W.sentak * (G.bidik > 0.5 ? 0.6 : 1); G.yaw += (Math.random() - 0.5) * W.sentak * 0.5;
-    if (W.bolt) setTimeout(() => { if (G && st.kelopak > 0) { window.Bunyi.klik('bolt'); G.bolt = 0.7; } }, 300);
+    if (W.bolt) tunda(0.3, () => { if (st.kelopak > 0) { window.Bunyi.klik('bolt'); G.bolt = 0.7; } });
     for (let p = 0; p < (W.pelet || 1); p++) sinarPeluru(W, p);
   }
   function sinarPeluru(W, ke) {
@@ -840,16 +861,16 @@ window.Permainan = (function () {
     const el = $('objektif'); if (el) { el.classList.remove('baru'); void el.offsetWidth; el.classList.add('baru'); }
     kemaskiniObjektif();
   }
-  let dialogMasa = null;
   function dialog(nama, teks, tempoh) {
     const el = $('dialog'); if (!el) return;
     el.innerHTML = '';
     if (nama) { const n = document.createElement('b'); n.textContent = nama + ': '; el.appendChild(n); }
     el.appendChild(document.createTextNode(teks));
     el.classList.add('nampak');
-    clearTimeout(dialogMasa); dialogMasa = setTimeout(() => el.classList.remove('nampak'), (tempoh || 4.5) * 1000);
-    if (window.Suara && G && !G.tamat) window.Suara.cakap(nama, teks);
+    G.dialogTamat = G.masa + (tempoh || 4.5);
+    if (window.Suara && !G.tamat) window.Suara.cakap(nama, teks);
   }
+  function tutupDialog() { const el = $('dialog'); if (el) el.classList.remove('nampak'); G.dialogTamat = Infinity; }
   function bukaCatatan(id) {
     if (!G.catatanDibuka.includes(id)) G.catatanDibuka.push(id);
     G.cb.bukaCatatan(id);
@@ -892,6 +913,7 @@ window.Permainan = (function () {
     // bersihkan musuh dan mula semula peringkat semasa
     G.musuh.forEach(m => { G.scene.remove(m.o.g); if (m.sasaran) m.sasaran.diambil = null; });
     G.musuh = [];
+    G.jadual = G.jadual.filter(t => t.peringkat !== G.peringkat); // peringkat ini akan menjadualkannya semula
     G.kalah = false;
     G.pemain.nyawa = 100; G.pemain.kesanCedera = 0; G.pemain.kebal = 3;
     G.senjataList.forEach(k => { const W = SENJATA[k], st = G.peluru[k]; st.simpanan = Math.max(st.simpanan, Math.round(W.simpanan * 0.75)); st.kelopak = W.kelopak; });
@@ -902,9 +924,8 @@ window.Permainan = (function () {
     G.tamat = true; input.tembak = false;
     if (G.misi.catatanAkhir) bukaCatatan(G.misi.catatanAkhir);
     try { if (document.pointerLockElement) document.exitPointerLock(); } catch (e) {}
-    const masa = (performance.now() - G.masaMula) / 1000;
     G.cb.tamat({
-      masa, tumpas: G.stat.tumpas, tembakan: G.stat.tembakan, kena: G.stat.kena,
+      masa: G.masaMain, tumpas: G.stat.tumpas, tembakan: G.stat.tembakan, kena: G.stat.kena,
       ketepatan: G.stat.tembakan ? Math.round(G.stat.kena / G.stat.tembakan * 100) : 0,
       catatan: G.catatanDibuka.length
     });
@@ -946,7 +967,7 @@ window.Permainan = (function () {
     G.objektif.sasaran = dekat;
     if (!dekat && !G.tamatJelajah) {
       G.tamatJelajah = true;
-      setTimeout(() => { if (G && !G.kad) menang(); else if (G) { const t = setInterval(() => { if (!G) return clearInterval(t); if (!G.kad) { clearInterval(t); menang(); } }, 300); } }, 1200);
+      tunda(1.2, menang); // jam permainan berhenti semasa kad terbuka, jadi ini menunggu kad ditutup
     }
   }
 
@@ -1263,9 +1284,12 @@ window.Permainan = (function () {
   function gelung() {
     if (!G) return;
     G.raf = requestAnimationFrame(gelung);
-    const dt = Math.min(0.05, G.jam.getDelta());
+    const sebenar = G.jam.getDelta(), dt = Math.min(0.05, sebenar);
+    if (!G.jeda && !G.kalah) G.masaMain += Math.min(1, sebenar);
     if (G.jeda || G.kalah || G.kad) { if (!G.jeda && !G.kalah && G.kad) { /* kad terbuka */ } lukis(); return; }
     G.masa += dt;
+    jalankanJadual();
+    if (G.masa >= G.dialogTamat) tutupDialog();
     kemaskiniPemain(dt);
     kemaskiniSenjata(dt);
     if (G.jelajah) kemaskiniJelajah(dt);
@@ -1312,7 +1336,7 @@ window.Permainan = (function () {
   const API = {
     get G() { return G; }, SENJATA, KESUKARAN, input,
     setObjektif, dialog, bukaCatatan, setHUD, mulaGelombang, kemaskiniGelombang, gelombangSelesai, pergiKe, seterusnya, menang,
-    binaRakan, binaMusuh, bunuhMusuh, tukarSenjata, setPerlindungan, cederakanPemain, binaApi, mulaApi, binaKabusSungai, dokumen, letupan,
+    binaRakan, binaMusuh, bunuhMusuh, tukarSenjata, tunda, setPerlindungan, cederakanPemain, binaApi, mulaApi, binaKabusSungai, dokumen, letupan,
     lepasZarah, kilatMusuh, lukisTracer, panBunyi, nampak, setSuasana
   };
 
@@ -1347,7 +1371,9 @@ window.Permainan = (function () {
       peluru: {}, api: [], apiMaks: 0,
       musuh: [], rakan: [], zon: [], peringkat: 0, titikSemak: 0, subuh: 0,
       stat: { tembakan: 0, kena: 0, tumpas: 0 }, catatanDibuka: [], objektif: { teks: '' }, gelombang: null,
-      tamat: false, kalah: false, jeda: false, mula: false, kad: false, sentuhan: !!opsyen.sentuhan, masaMula: performance.now()
+      tamat: false, kalah: false, jeda: false, mula: false, kad: false, sentuhan: !!opsyen.sentuhan,
+      jadual: [], dialogTamat: Infinity,
+      masaMain: 0 // masa sebenar bermain, termasuk membaca catatan, tidak termasuk jeda dan skrin tewas
     };
     G.yaw = misi.pemainMula.yaw !== undefined ? misi.pemainMula.yaw : PI;
     G.senjataList.forEach(k => { G.peluru[k] = { kelopak: SENJATA[k].kelopak, simpanan: SENJATA[k].simpanan }; });
@@ -1405,18 +1431,17 @@ window.Permainan = (function () {
     G.renderer.dispose();
     try { G.renderer.forceContextLoss(); } catch (e) {}
     const k = G.renderer.domElement; if (k && k.parentNode) k.parentNode.removeChild(k);
-    clearTimeout(dialogMasa);
+    tutupDialog();
     G = null;
     document.body.classList.remove('modSentuh'); document.body.classList.remove('pasca');
-    for (const k in kekunci) kekunci[k] = false;
-    Object.assign(input, { gerakX: 0, gerakZ: 0, lihatX: 0, lihatY: 0, tembak: false, bidik: false, bidikTogol: false, tunduk: false, lari: false });
+    lepaskanKawalan(); input.bidikTogol = input.tunduk = false;
     sentuh = { joy: null, lihat: null };
     ['btnBidik', 'btnTunduk'].forEach(id => { const b = $(id); if (b) b.classList.remove('hidup'); });
   }
 
   function jeda(ya) {
     if (!G) return;
-    G.jeda = ya; input.tembak = false;
+    G.jeda = ya; lepaskanKawalan(); window.Bunyi.jeda(ya);
     if (ya) { try { if (document.pointerLockElement) document.exitPointerLock(); } catch (e) {} if (window.Suara) window.Suara.henti(); }
     else { G.jam.getDelta(); }
     kemaskiniKlikMula();
@@ -1438,7 +1463,7 @@ window.Permainan = (function () {
   function setTetapan(t) { if (G) Object.assign(G.opsyen, t); }
 
   return {
-    mula, henti, jeda, kunciTetikus, setTetapan,
+    mula, henti, jeda, mintaJeda, kunciTetikus, setTetapan,
     ulang: () => { if (G) ulangTitikSemak(); },
     aktif: () => !!G,
     sedangJeda: () => !!(G && G.jeda),

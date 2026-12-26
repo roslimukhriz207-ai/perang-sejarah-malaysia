@@ -201,7 +201,7 @@
         if (G.masaPeringkat > 1 && !G.jetLalu) { G.jetLalu = true; G.jet.forEach((j, i) => { j.visible = true; j.position.set(-160 - i * 30, 70 + i * 6, -10 + i * 14); j.rotation.y = PI / 2; }); }
         if (G.masaPeringkat > 4.5 && !G.serangUdara) {
           G.serangUdara = true;
-          [[27, -12], [26, 10], [33, 1]].forEach(([x, z], i) => setTimeout(() => G && A.letupan(x, 0, z, 0, false), i * 500));
+          [[27, -12], [26, 10], [33, 1]].forEach(([x, z], i) => A.tunda(i * 0.5, () => A.letupan(x, 0, z, 0, false)));
           bukaCatatan('pasukan-bersama');
         }
         G.objektif.sasaran = { x: G.kenderaan.position.x - 5, z: 2 };

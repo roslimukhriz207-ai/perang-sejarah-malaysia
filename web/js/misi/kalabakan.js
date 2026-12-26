@@ -298,7 +298,7 @@
     { // 3: berek terbakar, bom tangan
       mula() {
         A.mulaApi('berekA');
-        setTimeout(() => G && A.mulaApi('berekB'), 15000);
+        A.tunda(15, () => A.mulaApi('berekB'));
         dialog(SARJAN, 'Berek terbakar! Mereka baling bom tangan! Kembali ke kubu utara!', 5);
         bukaCatatan('malam-berapi');
         G.bomTangan = true; G.masaBom = 8;
