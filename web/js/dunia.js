@@ -299,7 +299,7 @@ window.Dunia = (function () {
       semuaPBR.push(m); return m;
     };
     switch (jenis) {
-      case 'papan': return pbr('papan', { roughness: 0.85, normalScale: new T.Vector2(0.8, 0.8) });
+      case 'papan': return pbr('papan', { roughness: 0.85, normalScale: new T.Vector2(0.6, 0.6) });
       case 'zink': return pbr('zink', { roughness: 0.55, metalness: 0.5, side: T.DoubleSide });
       case 'atap': return pbr('atap', { roughness: 1, side: T.DoubleSide });
       case 'karung': return pbr('karung', { roughness: 1, normalScale: new T.Vector2(1.5, 1.5) });
@@ -917,15 +917,32 @@ window.Dunia = (function () {
   const cacheGeo = {};
   function geo(nama, fn) { return cacheGeo[nama] || (cacheGeo[nama] = fn()); }
   const cacheMat = {};
+  // cahaya tepi lembut (gaya animasi) untuk watak: tepi badan bersinar sedikit mengikut warna suasana
+  const uRim = { value: new T.Color(0.35, 0.42, 0.6) };
+  function pasangRim(m, kuat) {
+    m.onBeforeCompile = (sh) => {
+      sh.uniforms.uRim = uRim;
+      sh.fragmentShader = 'uniform vec3 uRim;\n' + sh.fragmentShader.replace('#include <lights_fragment_end>', [
+        '#include <lights_fragment_end>',
+        '{ vec3 vd = normalize(vViewPosition); float rim = pow(1.0 - saturate(dot(normal, vd)), 2.4);',
+        '  reflectedLight.indirectDiffuse += diffuseColor.rgb * uRim * rim * ' + kuat.toFixed(2) + ';',
+        '  reflectedLight.indirectDiffuse += diffuseColor.rgb * uRim * 0.18; }'
+      ].join('\n'));
+    };
+    m.customProgramCacheKey = () => 'rim' + kuat.toFixed(2);
+  }
+  function setRim(r, g2, b) { uRim.value.setRGB(r, g2, b); }
   function matWarna(w, jenis) {
     const kunci = w + ':' + (jenis || '');
     if (!cacheMat[kunci]) {
       let m;
-      if (jenis === 'kain') m = new T.MeshStandardMaterial({ color: w, map: binaTekstur().kain.warna, normalMap: binaTekstur().kain.normal, roughness: 0.95 });
-      else if (jenis === 'kulit') m = new T.MeshStandardMaterial({ color: w, roughness: 0.6 });
+      if (jenis === 'kain') m = new T.MeshStandardMaterial({ color: w, map: binaTekstur().kain.warna, normalMap: binaTekstur().kain.normal, normalScale: new T.Vector2(0.35, 0.35), roughness: 0.82 });
+      else if (jenis === 'kulit') m = new T.MeshStandardMaterial({ color: w, roughness: 0.5 });
       else if (jenis === 'logam') m = new T.MeshStandardMaterial({ color: w, roughness: 0.4, metalness: 0.8 });
-      else m = new T.MeshStandardMaterial({ color: w, roughness: 0.8 });
+      else if (jenis === 'mata') m = new T.MeshStandardMaterial({ color: w, roughness: 0.15 });
+      else m = new T.MeshStandardMaterial({ color: w, roughness: 0.75 });
       m.color.convertSRGBToLinear(); semuaPBR.push(m);
+      if (jenis !== 'logam') pasangRim(m, jenis === 'kulit' ? 1.1 : 0.8);
       cacheMat[kunci] = tandaLinear(m);
     }
     return cacheMat[kunci];
@@ -966,19 +983,19 @@ window.Dunia = (function () {
     cacheBahagian[kunci].forEach(b => grp.add(new T.Mesh(b.g, b.m)));
     return grp;
   }
-  const lathe = (titik, seg) => { const t = titik[0][1] > titik[titik.length - 1][1] ? titik.slice().reverse() : titik; return new T.LatheGeometry(t.map(p => new T.Vector2(p[0], p[1])), seg || 14); };
+  const lathe = (titik, seg) => { seg = Math.max(22, seg || 22); const t = titik[0][1] > titik[titik.length - 1][1] ? titik.slice().reverse() : titik; return new T.LatheGeometry(t.map(p => new T.Vector2(p[0], p[1])), seg || 14); };
   const silinder = (r1, r2, p, seg) => new T.CylinderGeometry(r1, r2, p, seg || 12, 1);
   const bola = (r, ws, hs) => new T.SphereGeometry(r, ws || 12, hs || 8);
   const kotak = (x, y, z) => new T.BoxGeometry(x, y, z);
   // anggota tirus yang bermula di y=0 dan menurun
-  function anggota(r1, r2, panjang, seg) { const g = new T.CylinderGeometry(r1, r2, panjang, seg || 12, 1); g.translate(0, -panjang / 2, 0); return g; }
+  function anggota(r1, r2, panjang, seg) { const g = new T.CylinderGeometry(r1, r2, panjang, Math.max(16, seg || 16), 1); g.translate(0, -panjang / 2, 0); return g; }
   // kepala: sfera yang dibentuk dengan rahang, dagu dan muka yang lebih rata
   function geoKepala() {
-    const s = new T.SphereGeometry(0.115, 22, 18); const p = s.attributes.position;
+    const s = new T.SphereGeometry(0.115, 30, 24); const p = s.attributes.position;
     for (let i = 0; i < p.count; i++) {
       let x = p.getX(i), y = p.getY(i), z = p.getZ(i);
       x *= 0.9; y *= 1.12;
-      if (y < 0) { const k = -y / 0.129; x *= 1 - 0.32 * k * k; if (z < 0) z *= 1 - 0.35 * k; else z *= 1 - 0.12 * k * k; }
+      if (y < 0) { const k = -y / 0.129; x *= 1 - 0.24 * k * k * k; if (z < 0) z *= 1 - 0.35 * k; else z *= 1 - 0.12 * k * k; }
       if (z > 0.07) z = 0.07 + (z - 0.07) * 0.55;
       if (y > 0.02 && z > 0.06) z -= (y - 0.02) * 0.12;
       p.setXYZ(i, x, y, z);
@@ -1013,12 +1030,13 @@ window.Dunia = (function () {
     const mBaju = matWarna(w.baju, 'kain'), mSeluar = matWarna(w.seluar, 'kain'), mKulit = matWarna(w.kulit, 'kulit'),
       mTopi = matWarna(w.topi, 'kain'), mKasut = matWarna(w.kasut), mTali = matWarna(w.tali, 'kain'),
       mRambut = matWarna(0x16110c), mMata = matWarna(0x0d0a08), mBibir = matWarna(0x5a2e26), mLencana = matWarna(0xc9b25a, 'logam'),
+      mPutihMata = matWarna(0xf2eee6, 'mata'), mIris = matWarna(0x2e1c10, 'mata'), mKilau = geo('matKilau', () => new T.MeshBasicMaterial({ color: new T.Color(2.5, 2.5, 2.5) })),
       mButang = matWarna(0x3a2e1e), mStoking = matWarna(0x2a2a30, 'kain'), mPutih = matWarna(0xe6e0d0, 'kain'), mSelipar = matWarna(0x2c2620);
     const wanita = jenis === 'wanita', budak = jenis === 'budak', kampung = jenis === 'kampung';
     const berkain = wanita || kampung; // kain panjang menutup kaki
     const lenganPendek = jenis === 'polis' || budak;
     const seluarPendek = jenis === 'polis' || budak;
-    const misai = (opsyen.misai !== undefined) ? opsyen.misai : (!wanita && !budak && Math.random() < 0.45);
+    const misai = !wanita && !budak && ((opsyen.misai !== undefined) ? opsyen.misai : Math.random() < 0.45);
     const J = jenis + (misai ? 'M' : '');
 
     const pinggul = new T.Group(); pinggul.position.y = 0.92; badan.add(pinggul);
@@ -1078,19 +1096,30 @@ window.Dunia = (function () {
       return L;
     }));
     const leher = bahagian('leher:' + jenis, () => [[tr(silinder(0.05, 0.058, 0.12, 10), 0, 0.68, 0.0), mKulit]]); torsoG.add(leher);
-    const kepalaG = new T.Group(); kepalaG.position.y = 0.79; torsoG.add(kepalaG);
+    const kepalaG = new T.Group(); kepalaG.position.y = 0.795; kepalaG.scale.setScalar(budak ? 1.12 : 1.06); torsoG.add(kepalaG);
     kepalaG.add(bahagian('kepala:' + J, () => {
       const L = [[geoKepala(), mKulit]];
-      L.push([tr(new T.ConeGeometry(0.02, 0.048, 4), 0, -0.012, 0.102, -1.35, Math.PI / 4, 0, 1, 1, 0.8), mKulit]); // hidung
-      L.push([tr(bola(0.016, 8, 6), 0, -0.033, 0.1, 0, 0, 0, 1.4, 0.7, 0.8), mKulit]);
+      // hidung bulat dengan batang hidung
+      L.push([tr(bola(0.017, 12, 10), 0, -0.02, 0.104, 0, 0, 0, 1.15, 0.85, 0.9), mKulit]);
+      L.push([tr(silinder(0.008, 0.012, 0.04, 8), 0, 0.0, 0.096, -0.35, 0, 0), mKulit]);
       [-1, 1].forEach(s => {
-        L.push([tr(bola(0.0125, 8, 6), s * 0.036, 0.014, 0.088), mMata]);
-        L.push([tr(kotak(0.038, 0.009, 0.012), s * 0.037, 0.038, 0.094, 0, 0, s * -0.12), mRambut]);
-        L.push([tr(bola(0.026, 8, 6), s * 0.1, 0.0, -0.005, 0, 0, 0, 0.45, 1, 0.75), mKulit]); // telinga
+        // mata: putih, anak mata, kilauan dan bulu mata atas
+        L.push([tr(bola(0.0165, 14, 10), s * 0.037, 0.012, 0.086, 0, 0, 0, 1.25, 0.95, 0.6), mPutihMata]);
+        L.push([tr(bola(0.0098, 12, 8), s * 0.036, 0.011, 0.094, 0, 0, 0, 1, 1, 0.55), mIris]);
+        L.push([tr(bola(0.0028, 6, 4), s * 0.036 + 0.004, 0.016, 0.0995), mKilau]);
+        L.push([tr(new T.TorusGeometry(0.019, 0.0028, 5, 12, Math.PI), s * 0.037, 0.011, 0.091, 0, 0, 0, 1.12, 0.95, 1), mRambut]);
+        // kening melengkung tebal
+        L.push([tr(new T.TorusGeometry(0.032, 0.0055, 6, 12, 1.5), s * 0.037, 0.012, 0.096, 0, 0, Math.PI / 2 - 0.75 + s * 0.08, 1, 1, 1), mRambut]);
+        L.push([tr(bola(0.027, 10, 8), s * 0.102, 0.0, -0.005, 0, 0, 0, 0.45, 1.05, 0.8), mKulit]); // telinga
+        L.push([tr(bola(0.024, 10, 8), s * 0.056, -0.03, 0.064, 0, 0, 0, 1, 0.8, 0.55), mKulit]); // pipi
       });
-      L.push([tr(kotak(0.038, 0.007, 0.01), 0, -0.058, 0.085), mBibir]);
-      if (misai) L.push([tr(kotak(0.05, 0.01, 0.012), 0, -0.046, 0.09), mRambut]);
-      if (!wanita) { const r = new T.SphereGeometry(0.119, 16, 10, 0, 6.283, 0, 1.25); r.scale(0.93, 1.08, 1.03); L.push([tr(r, 0, 0.012, -0.008), mRambut]); }
+      // mulut senyum nipis
+      L.push([tr(new T.TorusGeometry(0.019, 0.0032, 5, 12, 1.5), 0, -0.038, 0.094, 0, 0, Math.PI * 1.5 - 0.75, 1, 0.8, 1), mBibir]);
+      if (misai) L.push([tr(new T.TorusGeometry(0.024, 0.006, 6, 12, 1.9), 0, -0.05, 0.096, 0, 0, Math.PI / 2 - 0.95, 1, 0.55, 1), mRambut]);
+      if (!wanita) {
+        const r = new T.SphereGeometry(0.121, 24, 14, 0, 6.283, 0, 1.3); r.scale(0.94, 1.1, 1.05); L.push([tr(r, 0, 0.014, -0.01), mRambut]);
+        if (budak) L.push([tr(bola(0.06, 14, 10), 0, 0.085, 0.055, -0.2, 0, 0, 1.45, 0.5, 0.9), mRambut]); // jambul
+      }
       // tutup kepala
       if (jenis === 'polis') {
         L.push([tr(silinder(0.11, 0.114, 0.09, 18), 0, 0.105, -0.005, -0.06, 0, 0, 1, 1, 1.08), matWarna(0x15151a, 'kain')]); // songkok
@@ -1162,9 +1191,10 @@ window.Dunia = (function () {
         else { L.push([anggota(berkain ? 0.056 : 0.05, berkain ? 0.046 : 0.04, 0.22, 10), mBaju]); L.push([tr(anggota(0.036, 0.033, 0.05, 10), 0, -0.21, 0), mKulit]); }
         if (jenis === 'tambahan') L.push([tr(silinder(0.056, 0.056, 0.06, 10), 0, -0.02, 0), mBaju]); // lengan dilipat
         // tapak tangan, jari dan ibu jari
-        L.push([tr(kotak(0.035, 0.075, 0.07), 0, -0.29, 0.0, 0, 0, 0), mKulit]);
-        L.push([tr(kotak(0.03, 0.055, 0.062), sisi * -0.004, -0.345, 0.012, 0.45, 0, 0), mKulit]);
-        L.push([tr(anggota(0.012, 0.01, 0.05, 6), sisi * -0.018, -0.27, 0.035, -0.5, 0, sisi * 0.4), mKulit]);
+        L.push([tr(bola(0.04, 14, 10), 0, -0.285, 0.0, 0, 0, 0, 0.62, 1.0, 0.95), mKulit]);
+        L.push([tr(bola(0.034, 14, 10), sisi * -0.003, -0.335, 0.014, 0.45, 0, 0, 0.62, 1.0, 0.9), mKulit]);
+        L.push([tr(anggota(0.012, 0.01, 0.05, 8), sisi * -0.016, -0.27, 0.03, -0.5, 0, sisi * 0.4), mKulit]);
+        L.push([tr(bola(0.011, 8, 6), sisi * -0.03, -0.31, 0.05), mKulit]);
         return L;
       }));
       return { bahu: bahuG, siku };
@@ -1227,5 +1257,5 @@ window.Dunia = (function () {
     }
   }
 
-  return { linearkan, tandaLinear, rawakBenih, binaTekstur, bahan, binaLangit, binaAir, binaPokok, binaSemak, binaRumput, binaKabusTanah, binaKelapa, binaRumah, binaSampan, binaKubuPasir, binaPerlindungan, binaOrang, animOrang, kanvas, setResolusi, setPersekitaran, kemaskini, matWarna };
+  return { linearkan, tandaLinear, rawakBenih, binaTekstur, bahan, binaLangit, binaAir, binaPokok, binaSemak, binaRumput, binaKabusTanah, binaKelapa, binaRumah, binaSampan, binaKubuPasir, binaPerlindungan, binaOrang, animOrang, setRim, kanvas, setResolusi, setPersekitaran, kemaskini, matWarna };
 })();

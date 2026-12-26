@@ -590,6 +590,8 @@ window.Permainan = (function () {
     G.lampu.forEach(l => l.intensity = 2.2 * malam);
     G.pelita.forEach(p => { p.sprite.material.opacity = (G.pasca ? 0.28 : 0.7) * malam; });
     G.dedahan = mod === 'petang' ? 1.05 : lerp(1.5, 1.1, t);
+    G.rimAsas = mod === 'petang' ? [0.85, 0.7, 0.5] : [lerp(0.3, 0.8, t), lerp(0.38, 0.6, t), lerp(0.62, 0.5, t)];
+    if (D.setRim) D.setRim(G.rimAsas[0], G.rimAsas[1], G.rimAsas[2]);
     G.renderer.toneMappingExposure = G.dedahan;
     if (G.kabusTanah) { const u = G.kabusTanah.mat.uniforms; u.uWarna.value.copy(campurWarna('#7d8fae', mod === 'petang' ? '#d8c6a4' : '#c9c2b8', mod === 'petang' ? 1 : t)); u.uKuat.value = mod === 'petang' ? 0.06 : lerp(0.14, 0.22, t); }
     if (G.pasca) {
@@ -1298,6 +1300,7 @@ window.Permainan = (function () {
     }
     window.Bunyi.setApi(Math.min(1, jumlahApi));
     G.air.mat.uniforms.uApi.value = Math.min(1, jumlahApi);
+    if (D.setRim && G.rimAsas) { const a = Math.min(1, jumlahApi); D.setRim(lerp(G.rimAsas[0], 1.1, a), lerp(G.rimAsas[1], 0.5, a), lerp(G.rimAsas[2], 0.2, a)); }
     // kegelapan bangunan terbakar
     if (G.apiBalai > 0.4 && !G.balaiHangus) { G.balaiHangus = true; G.balai.group.traverse(m => { if (m.isMesh && m.material.color && !m.material.isMeshBasicMaterial) m.material.color.multiplyScalar(0.55); if (m.isMesh && m.material.isMeshBasicMaterial && m.material.color) m.material.color.set(0xff7a2a); }); }
     if (G.apiBerek > 0.4 && !G.berekHangus) { G.berekHangus = true; G.berek.group.traverse(m => { if (m.isMesh && m.material.color && !m.material.isMeshBasicMaterial) m.material.color.multiplyScalar(0.55); if (m.isMesh && m.material.isMeshBasicMaterial && m.material.color) m.material.color.set(0xff8a3a); }); }
