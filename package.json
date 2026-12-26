@@ -8,6 +8,7 @@
     "icons": "capacitor-assets generate --android --iconBackgroundColor '#0f1a14' --splashBackgroundColor '#0b0f0c'"
   },
   "dependencies": {
+    "@capacitor-community/text-to-speech": "9.0.1",
     "@capacitor/android": "9.2.0",
     "@capacitor/app": "9.0.2",
     "@capacitor/core": "9.2.0"

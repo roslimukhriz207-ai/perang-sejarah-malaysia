@@ -848,6 +848,7 @@ window.Permainan = (function () {
     el.appendChild(document.createTextNode(teks));
     el.classList.add('nampak');
     clearTimeout(dialogMasa); dialogMasa = setTimeout(() => el.classList.remove('nampak'), (tempoh || 4.5) * 1000);
+    if (window.Suara && G && !G.tamat) window.Suara.cakap(nama, teks);
   }
   function bukaCatatan(id) {
     if (!G.catatanDibuka.includes(id)) G.catatanDibuka.push(id);
@@ -1399,6 +1400,7 @@ window.Permainan = (function () {
     buangDengar();
     try { if (document.pointerLockElement) document.exitPointerLock(); } catch (e) {}
     window.Bunyi.henti();
+    if (window.Suara) window.Suara.henti();
     G.scene.traverse(o => { if (o.geometry) o.geometry.dispose(); });
     G.renderer.dispose();
     try { G.renderer.forceContextLoss(); } catch (e) {}
@@ -1415,7 +1417,7 @@ window.Permainan = (function () {
   function jeda(ya) {
     if (!G) return;
     G.jeda = ya; input.tembak = false;
-    if (ya) { try { if (document.pointerLockElement) document.exitPointerLock(); } catch (e) {} }
+    if (ya) { try { if (document.pointerLockElement) document.exitPointerLock(); } catch (e) {} if (window.Suara) window.Suara.henti(); }
     else { G.jam.getDelta(); }
     kemaskiniKlikMula();
   }

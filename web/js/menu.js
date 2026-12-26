@@ -13,7 +13,7 @@
   const KUNCI = 'perangSejarah.v1';
   function baca() { try { return JSON.parse(localStorage.getItem(KUNCI)) || {}; } catch (e) { return {}; } }
   function simpan() { try { localStorage.setItem(KUNCI, JSON.stringify(data)); } catch (e) {} }
-  const data = Object.assign({ catatan: [], selesai: [], kualiti: sentuhan ? 'sederhana' : 'tinggi', kepekaan: 1, kelantangan: 0.8, terbalikY: false }, baca());
+  const data = Object.assign({ catatan: [], selesai: [], kualiti: sentuhan ? 'sederhana' : 'tinggi', kepekaan: 1, kelantangan: 0.8, terbalikY: false, suara: true }, baca());
 
   // ---------- bijian filem ----------
   {
@@ -180,6 +180,7 @@
     document.body.classList.toggle('jelajah', pilihan.mod === 'jelajah');
     $('notis').innerHTML = '';
     B.setVolume(data.kelantangan);
+    if (window.Suara) { window.Suara.init(); window.Suara.setKelantangan(data.kelantangan); window.Suara.setHidup(data.suara); }
     const ok = P.mula({ misi: pilihan.misi, mod: pilihan.mod, kesukaran: pilihan.kesukaran, kualiti: data.kualiti, kepekaan: data.kepekaan, terbalikY: data.terbalikY, sentuhan }, {
       jeda: () => bukaJeda(),
       kalah: () => { document.querySelectorAll('.lapisan').forEach(l => l.classList.remove('aktif')); $('lapisKalah').classList.add('aktif'); try { document.exitPointerLock(); } catch (e) {} },
@@ -327,6 +328,8 @@
       $('kepekaan' + sfx).value = data.kepekaan; $('kepekaanNilai' + sfx).textContent = Number(data.kepekaan).toFixed(1);
       $('kelantangan' + sfx).value = data.kelantangan; $('bunyiNilai' + sfx).textContent = Math.round(data.kelantangan * 100);
       $('terbalikY' + sfx).setAttribute('aria-pressed', !!data.terbalikY);
+      $('suaraWatak' + sfx).setAttribute('aria-pressed', !!data.suara);
+      $('suaraWatak' + sfx).textContent = (sfx ? 'Suara watak: ' : '') + (data.suara ? 'Hidup' : 'Mati');
     });
     const penuh = !!(document.fullscreenElement || document.webkitFullscreenElement);
     document.querySelectorAll('.btnSkrinPenuh').forEach(b => b.textContent = penuh ? 'Keluar skrin penuh' : 'Skrin penuh');
@@ -341,9 +344,11 @@
   document.querySelectorAll('.btnSkrinPenuh').forEach(b => b.addEventListener('click', () => { B.klik('ui'); togolSkrinPenuh(); }));
   ['', 'J'].forEach(sfx => {
     $('kepekaan' + sfx).addEventListener('input', (e) => { data.kepekaan = Number(e.target.value); simpan(); P.setTetapan({ kepekaan: data.kepekaan }); lukisTetapan(); });
-    $('kelantangan' + sfx).addEventListener('input', (e) => { data.kelantangan = Number(e.target.value); B.init(); B.setVolume(data.kelantangan); simpan(); lukisTetapan(); });
+    $('kelantangan' + sfx).addEventListener('input', (e) => { data.kelantangan = Number(e.target.value); B.init(); B.setVolume(data.kelantangan); if (window.Suara) window.Suara.setKelantangan(data.kelantangan); simpan(); lukisTetapan(); });
+    $('suaraWatak' + sfx).addEventListener('click', () => { data.suara = !data.suara; simpan(); if (window.Suara) { window.Suara.init(); window.Suara.setHidup(data.suara); if (data.suara) window.Suara.cakap('Pencerita', 'Suara watak dihidupkan.'); } lukisTetapan(); B.klik('ui'); });
     $('terbalikY' + sfx).addEventListener('click', () => { data.terbalikY = !data.terbalikY; simpan(); P.setTetapan({ terbalikY: data.terbalikY }); lukisTetapan(); B.klik('ui'); });
   });
+  if (window.Suara) { window.Suara.init(); window.Suara.dengar(l => document.querySelectorAll('.labelSuara').forEach(e => e.textContent = l)); }
   $('pilihKualiti').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; data.kualiti = b.dataset.k; simpan(); setKualitiBadan(); lukisTetapan(); B.klik('ui'); });
   $('btnPadamKemajuan').addEventListener('click', () => {
     const b = $('btnPadamKemajuan');
