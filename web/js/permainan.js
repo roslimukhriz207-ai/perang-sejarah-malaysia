@@ -22,6 +22,14 @@ window.Permainan = (function () {
     sten: { nama: 'Sten', kelopak: 32, simpanan: 128, selang: 0.115, isi: 2.3, rosak: 40, seraknya: 0.03, seraknyaBidik: 0.009, sentak: 0.014, fov: 58, auto: true },
     // zaman Melaka: senapang sumbu (sumbu dinyalakan, sedikit tunda sebelum meletup) dan pemuras (peluru serak)
     istinggar: { nama: 'Istinggar', kelopak: 1, simpanan: 30, selang: 0.5, isi: 2.9, rosak: 120, seraknya: 0.022, seraknyaBidik: 0.003, sentak: 0.09, fov: 48, auto: false, tunda: 0.14, asap: 7, bunyi: 'istinggar', berat: true },
+    // zaman Perang Perak: senapang lantak (batu api) dan Snider-Enfield (diisi dari belakang)
+    senapang: { nama: 'Senapang lantak', kelopak: 1, simpanan: 30, selang: 0.5, isi: 2.6, rosak: 110, seraknya: 0.025, seraknyaBidik: 0.004, sentak: 0.085, fov: 50, auto: false, asap: 6, bunyi: 'istinggar', berat: true, model: 'lantak' },
+    snider: { nama: 'Snider-Enfield', kelopak: 1, simpanan: 40, selang: 0.4, isi: 1.5, rosak: 110, seraknya: 0.02, seraknyaBidik: 0.002, sentak: 0.06, fov: 46, auto: false, asap: 3, bunyi: 'raifel', berat: true, model: 'raifel' },
+    // Perang Dunia Kedua, Konfrontasi dan Op Daulat
+    bren: { nama: 'Bren', kelopak: 30, simpanan: 150, selang: 0.12, isi: 3.0, rosak: 45, seraknya: 0.034, seraknyaBidik: 0.011, sentak: 0.022, fov: 54, auto: true, bunyi: 'mesingan', model: 'bren' },
+    slr: { nama: 'SLR L1A1', kelopak: 20, simpanan: 100, selang: 0.17, isi: 2.4, rosak: 75, seraknya: 0.022, seraknyaBidik: 0.003, sentak: 0.04, fov: 46, auto: false, bunyi: 'raifel', model: 'slr' },
+    m4: { nama: 'M4', kelopak: 30, simpanan: 180, selang: 0.085, isi: 2.2, rosak: 36, seraknya: 0.024, seraknyaBidik: 0.004, sentak: 0.014, fov: 42, auto: true, bunyi: 'moden', model: 'm4' },
+    gpmg: { nama: 'GPMG', kelopak: 100, simpanan: 200, selang: 0.075, isi: 4.0, rosak: 40, seraknya: 0.04, seraknyaBidik: 0.016, sentak: 0.02, fov: 56, auto: true, bunyi: 'mesingan', model: 'bren' },
     pemuras: { nama: 'Pemuras', kelopak: 1, simpanan: 18, selang: 0.5, isi: 2.3, rosak: 55, pelet: 7, seraknya: 0.075, seraknyaBidik: 0.055, sentak: 0.12, fov: 62, auto: false, asap: 6, bunyi: 'istinggar', berat: true }
   };
 
@@ -290,10 +298,66 @@ window.Permainan = (function () {
       hujung = new T.Object3D(); hujung.position.set(0, 0.012, -0.8); g.add(hujung);
       g.userData.posPinggul = new T.Vector3(0.15, -0.16, -0.34);
       g.userData.posBidik = new T.Vector3(0, -0.0495, -0.25);
-    } else if (jenis === 'istinggar' || jenis === 'pemuras') {
+    } else if (jenis === 'bren' || jenis === 'slr' || jenis === 'm4') {
+      const hitam = new T.MeshStandardMaterial({ color: 0x1c1d20, roughness: 0.55, metalness: 0.4 });
+      g.userData.bahanEnv.push(hitam);
+      if (jenis === 'bren') {
+        tambah(new T.BoxGeometry(0.05, 0.075, 0.34), besi, 0, 0, -0.02); // penerima
+        tambah(profil([[0.4, -0.11], [0.4, -0.02], [0.18, 0.0], [0.16, -0.035], [0.3, -0.07], [0.4, -0.11]], 0.045, 0.005), kayu, 0, 0.0, 0); // popor
+        tambah(new T.BoxGeometry(0.02, 0.05, 0.25), besi, 0, -0.02, 0.15);
+        tambah(new T.BoxGeometry(0.03, 0.09, 0.04), kayu, 0, -0.075, 0.09, -0.25, 0, 0); // genggaman
+        const kel = tambah(new T.BoxGeometry(0.024, 0.16, 0.08), besi, 0, 0.1, -0.04, -0.3, 0, 0); // kelopak lengkung di atas
+        tambah(silinder(0.022, 0.022, 0.18, 14), besi, 0, 0.005, -0.27, PI / 2, 0, 0); // laras bersirip
+        for (let i = 0; i < 6; i++) tambah(silinder(0.027, 0.027, 0.008, 14), besiHaus, 0, 0.005, -0.21 - i * 0.022, PI / 2, 0, 0);
+        tambah(silinder(0.012, 0.012, 0.28, 10), besi, 0, 0.005, -0.5, PI / 2, 0, 0);
+        tambah(silinder(0.022, 0.011, 0.07, 12), besi, 0, 0.005, -0.66, PI / 2, 0, 0); // penyorok kilat kon
+        tambah(new T.TorusGeometry(0.035, 0.005, 6, 12, PI), besiHaus, 0, 0.05, -0.2, 0, PI / 2, 0); // pemegang
+        [-1, 1].forEach(sd => tambah(silinder(0.005, 0.005, 0.22, 6), besi, sd * 0.03, -0.1, -0.42, 0.35, 0, sd * 0.25)); // kaki penyangga
+        // pejera di sebelah kiri (kelopak di atas)
+        tambah(new T.BoxGeometry(0.006, 0.02, 0.01), besi, -0.045, 0.06, -0.6); tambah(new T.BoxGeometry(0.02, 0.006, 0.01), besi, -0.045, 0.048, -0.6);
+        tambah(new T.BoxGeometry(0.014, 0.022, 0.012), besi, -0.045, 0.056, 0.08);
+        hujung = new T.Object3D(); hujung.position.set(0, 0.005, -0.7); g.add(hujung);
+        g.userData.posPinggul = new T.Vector3(0.15, -0.15, -0.34);
+        g.userData.posBidik = new T.Vector3(0.034, -0.052, -0.22);
+        g.userData.tanganZ = [0.1, -0.24];
+      } else if (jenis === 'slr') {
+        tambah(new T.BoxGeometry(0.046, 0.07, 0.3), besi, 0, 0.0, -0.04);
+        tambah(profil([[0.42, -0.12], [0.42, -0.02], [0.14, 0.012], [0.1, -0.03], [0.22, -0.07], [0.42, -0.12]], 0.046, 0.006), kayu, 0, 0, 0);
+        tambah(new T.BoxGeometry(0.03, 0.09, 0.04), hitam, 0, -0.07, 0.07, -0.2, 0, 0);
+        tambah(new T.BoxGeometry(0.03, 0.12, 0.08), hitam, 0, -0.09, -0.08, 0.1, 0, 0); // kelopak 20 butir
+        tambah(new T.BoxGeometry(0.052, 0.055, 0.22), kayu, 0, -0.005, -0.3); // kayu hadapan
+        tambah(silinder(0.011, 0.012, 0.3, 12), besi, 0, 0.01, -0.54, PI / 2, 0, 0);
+        tambah(silinder(0.016, 0.016, 0.07, 12), besi, 0, 0.01, -0.72, PI / 2, 0, 0); // penyorok kilat
+        tambah(new T.BoxGeometry(0.012, 0.04, 0.012), besi, 0, 0.045, -0.66); tambah(new T.BoxGeometry(0.008, 0.012, 0.008), besi, 0, 0.068, -0.66);
+        tambah(new T.BoxGeometry(0.02, 0.03, 0.02), besi, 0, 0.05, 0.08); tambah(new T.TorusGeometry(0.03, 0.005, 6, 12, PI), besi, 0, 0.045, -0.12, 0, PI / 2, 0);
+        hujung = new T.Object3D(); hujung.position.set(0, 0.01, -0.76); g.add(hujung);
+        g.userData.posPinggul = new T.Vector3(0.15, -0.16, -0.34);
+        g.userData.posBidik = new T.Vector3(0, -0.055, -0.24);
+        g.userData.tanganZ = [0.08, -0.3];
+      } else { // M4: rel, optik dengan titik merah, popor boleh laras
+        tambah(new T.BoxGeometry(0.044, 0.06, 0.26), hitam, 0, 0, -0.02);
+        tambah(new T.BoxGeometry(0.03, 0.012, 0.36), hitam, 0, 0.037, -0.1); // rel atas
+        tambah(new T.BoxGeometry(0.056, 0.058, 0.2), hitam, 0, 0.0, -0.25); // penghadang tangan
+        tambah(silinder(0.009, 0.01, 0.16, 10), besi, 0, 0.005, -0.42, PI / 2, 0, 0);
+        tambah(silinder(0.013, 0.013, 0.05, 10), hitam, 0, 0.005, -0.52, PI / 2, 0, 0);
+        tambah(new T.BoxGeometry(0.028, 0.13, 0.065), hitam, 0, -0.085, -0.06, 0.15, 0, 0); // kelopak
+        tambah(new T.BoxGeometry(0.028, 0.08, 0.035), hitam, 0, -0.06, 0.08, -0.3, 0, 0); // genggaman
+        tambah(silinder(0.014, 0.014, 0.2, 10), hitam, 0, 0.0, 0.2, PI / 2, 0, 0); // tiub popor
+        tambah(new T.BoxGeometry(0.04, 0.09, 0.14), hitam, 0, -0.025, 0.3); // popor
+        tambah(silinder(0.022, 0.022, 0.12, 16), hitam, 0, 0.068, -0.06, PI / 2, 0, 0); // optik
+        tambah(new T.BoxGeometry(0.02, 0.028, 0.04), hitam, 0, 0.048, -0.06);
+        const kaca = new T.Mesh(new T.CircleGeometry(0.019, 16), new T.MeshStandardMaterial({ color: 0x223040, roughness: 0.05, metalness: 0.6, transparent: true, opacity: 0.35 }));
+        kaca.position.set(0, 0.068, 0.001); g.add(kaca);
+        const titik = new T.Mesh(new T.CircleGeometry(0.0016, 8), new T.MeshBasicMaterial({ color: new T.Color(6, 0.2, 0.1) })); titik.position.set(0, 0.068, -0.115); g.add(titik);
+        hujung = new T.Object3D(); hujung.position.set(0, 0.005, -0.55); g.add(hujung);
+        g.userData.posPinggul = new T.Vector3(0.14, -0.15, -0.3);
+        g.userData.posBidik = new T.Vector3(0, -0.051, -0.18);
+        g.userData.tanganZ = [0.07, -0.26];
+      }
+    } else if (jenis === 'istinggar' || jenis === 'pemuras' || jenis === 'lantak') {
       const tembaga = new T.MeshStandardMaterial({ color: 0xb08a3a, roughness: 0.32, metalness: 0.95 });
       g.userData.bahanEnv.push(tembaga);
-      const pendek = jenis === 'pemuras';
+      const pendek = jenis === 'pemuras';  // 'lantak' guna badan istinggar
       if (!pendek) {
         // popor melengkung ramping gaya Melayu dan kayu hadapan panjang
         tambah(profil([[0.4, -0.11], [0.4, -0.04], [0.16, -0.005], [0.06, -0.012], [0.0, 0.004], [-0.82, 0.016], [-0.84, 0.0], [-0.82, -0.018], [-0.04, -0.03], [0.04, -0.05], [0.14, -0.06], [0.4, -0.11]], 0.046, 0.006), kayu, 0, 0, 0);
@@ -315,9 +379,15 @@ window.Permainan = (function () {
       const ular = tambah(new T.TorusGeometry(0.03, 0.004, 5, 12, PI * 1.1), besiHaus, 0.03, 0.034, 0.0, 0, PI / 2, 0.4);
       const sumbu = new T.Mesh(new T.SphereGeometry(0.006, 8, 6), new T.MeshBasicMaterial({ color: new T.Color(5, 1.6, 0.4) }));
       sumbu.position.set(0.03, 0.06, -0.015); g.add(sumbu); g.userData.sumbu = sumbu;
-      const tali = tambah(silinder(0.0035, 0.0035, 0.09, 5), new T.MeshStandardMaterial({ color: 0x5a4a30, roughness: 1 }), 0.03, 0.07, 0.02, 0.9, 0, 0);
+      if (jenis === 'lantak') { // senapang batu api: tiada sumbu, ada kepala pemetik dan plat batu api
+        sumbu.visible = false; ular.visible = false; g.userData.sumbu = null;
+        tambah(new T.BoxGeometry(0.008, 0.04, 0.014), besiHaus, 0.03, 0.03, 0.03, -0.5, 0, 0);
+        tambah(new T.BoxGeometry(0.01, 0.012, 0.02), besi, 0.03, 0.05, 0.02);
+        tambah(new T.BoxGeometry(0.006, 0.035, 0.012), besiHaus, 0.028, 0.03, -0.035, 0.25, 0, 0);
+      }
+      const tali = (jenis === 'lantak') ? null : tambah(silinder(0.0035, 0.0035, 0.09, 5), new T.MeshStandardMaterial({ color: 0x5a4a30, roughness: 1 }), 0.03, 0.07, 0.02, 0.9, 0, 0);
       const cahayaSumbu = new T.Sprite(new T.SpriteMaterial({ map: tx.cahaya, color: 0xff8a3a, blending: T.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.6 }));
-      cahayaSumbu.scale.set(0.06, 0.06, 1); sumbu.add(cahayaSumbu);
+      cahayaSumbu.scale.set(0.06, 0.06, 1); if (jenis !== 'lantak') sumbu.add(cahayaSumbu);
       tambah(new T.TorusGeometry(0.022, 0.003, 6, 14, PI * 1.1), besi, 0, -0.035, 0.03, 0, PI / 2, PI * 0.95); // pengadang picu
       hujung = new T.Object3D(); hujung.position.set(0, 0.022, pendek ? -0.5 : -1.01); g.add(hujung);
       g.userData.posPinggul = new T.Vector3(0.15, -0.15, pendek ? -0.3 : -0.36);
@@ -415,6 +485,39 @@ window.Permainan = (function () {
       G.zon.push(zon);
     });
   }
+  // kecederaan kepada pemain daripada sumber selain tembakan musuh (letupan, tikaman)
+  function cederakanPemain(rosak, x, z) {
+    if (G.jelajah || G.pemain.kebal > 0 || G.tamat) return;
+    const K = KESUKARAN[G.kesukaran];
+    G.pemain.nyawa -= rosak * K.rosak; G.pemain.masaCedera = 0; G.pemain.kesanCedera = Math.min(1, G.pemain.kesanCedera + 0.6);
+    window.Bunyi.sakit(); G.cb.getar && G.cb.getar(70); G.kejutan = 0.45;
+    if (x !== undefined) arahCedera(x, z);
+    if (G.pemain.nyawa <= 0) kalah();
+  }
+  // hujan: garis-garis titisan di sekeliling kamera, kekuatan G.hujan (0..1)
+  function kemaskiniHujan(dt) {
+    if (!G.hujan && !G.mHujan) return;
+    if (!G.mHujan) {
+      const n = G.kualiti === 'rendah' ? 600 : 1800;
+      const pos = new Float32Array(n * 6);
+      const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.BufferAttribute(pos, 3));
+      const mat = new T.LineBasicMaterial({ color: 0xaab4c4, transparent: true, opacity: 0, depthWrite: false });
+      if (G.pasca) mat.color.setRGB(0.5, 0.55, 0.62);
+      G.mHujan = new T.LineSegments(geo, mat); G.mHujan.frustumCulled = false; G.scene.add(G.mHujan);
+      G.titisan = []; for (let i = 0; i < n; i++) G.titisan.push({ x: (Math.random() - 0.5) * 40, y: Math.random() * 14, z: (Math.random() - 0.5) * 40, v: 14 + Math.random() * 6 });
+    }
+    const mat = G.mHujan.material; mat.opacity = lerp(mat.opacity, (G.hujan || 0) * 0.45, Math.min(1, dt * 0.8));
+    if (mat.opacity < 0.01) { G.mHujan.visible = false; return; }
+    G.mHujan.visible = true;
+    const a = G.mHujan.geometry.attributes.position.array, cx = G.camera.position.x, cz = G.camera.position.z;
+    G.titisan.forEach((t, i) => {
+      t.y -= t.v * dt; if (t.y < 0) { t.y = 12 + Math.random() * 3; t.x = (Math.random() - 0.5) * 40; t.z = (Math.random() - 0.5) * 40; }
+      const x = cx + t.x, z = cz + t.z;
+      a[i * 6] = x; a[i * 6 + 1] = t.y; a[i * 6 + 2] = z; a[i * 6 + 3] = x + 0.05; a[i * 6 + 4] = t.y + 0.55; a[i * 6 + 5] = z + 0.02;
+    });
+    G.mHujan.geometry.attributes.position.needsUpdate = true;
+    window.Bunyi.setHujan && window.Bunyi.setHujan(mat.opacity / 0.45);
+  }
   // letupan (meriam, lela, bom): api, asap, debu; menumpaskan musuh dalam jejari
   function letupan(x, y, z, jejari, olehPemain) {
     for (let i = 0; i < 40; i++) lepasZarah(G.zApi, x + (Math.random() - 0.5) * 2, y + Math.random() * 1.5, z + (Math.random() - 0.5) * 2, (Math.random() - 0.5) * 6, 2 + Math.random() * 5, (Math.random() - 0.5) * 6, 0.4 + Math.random() * 0.4, 1, 0.6, 0.2);
@@ -489,31 +592,33 @@ window.Permainan = (function () {
     G.kabut.color.copy(kabutSRGB).convertSRGBToLinear(); G.kabut.density = lerp(A.tumpat, B.tumpat, t);
     G.langit.mat.uniforms.uAtas.value.copy(campurWarna(A.atas, B.atas, t));
     G.langit.mat.uniforms.uUfuk.value.copy(campurWarna(A.ufuk, B.ufuk, t));
-    if (G.langit.mat.uniforms.uAwan) G.langit.mat.uniforms.uAwan.value.copy(mod === 'petang' ? campurWarna('#e2cfb0', '#e2cfb0', 0) : campurWarna('#242d3e', '#c99a84', t));
-    if (G.langit.mat.uniforms.uBulanKuat) G.langit.mat.uniforms.uBulanKuat.value = mod === 'petang' ? 0 : 1 - t;
+    const siang = !!G.misi.siang && mod !== 'petang'; // misi waktu siang: tiada bintang, bulan atau pelita
+    if (G.langit.mat.uniforms.uAwan) G.langit.mat.uniforms.uAwan.value.copy(mod === 'petang' ? campurWarna('#e2cfb0', '#e2cfb0', 0) : (siang ? campurWarna(A.ufuk, B.ufuk, t) : campurWarna('#242d3e', '#c99a84', t)));
+    if (G.langit.mat.uniforms.uBulanKuat) G.langit.mat.uniforms.uBulanKuat.value = (mod === 'petang' || siang) ? 0 : 1 - t;
     G.hemi.color.copy(campurWarna(A.hemiL, B.hemiL, t)).convertSRGBToLinear(); G.hemi.groundColor.copy(campurWarna(A.hemiT, B.hemiT, t)).convertSRGBToLinear(); G.hemi.intensity = lerp(A.hemi, B.hemi, t) * 1.5;
     G.bulan.color.copy(campurWarna(A.bulan, B.bulan, t)).convertSRGBToLinear(); G.bulan.intensity = lerp(A.bulanI, B.bulanI, t) * 1.5;
-    const bintang = mod === 'petang' ? 0 : (1 - t);
+    const bintang = (mod === 'petang' || siang) ? 0 : (1 - t);
     G.langit.bintang.material.opacity = 0.8 * bintang; G.langit.bulan.material.opacity = Math.max(0.05, bintang) * (G.pasca ? 0.45 : 1); G.langit.cakera.visible = bintang > 0.15;
-    if (mod === 'petang' || t > 0.5) G.bulan.position.set(70, 30 + t * 10, 30); else G.bulan.position.set(-40, 60, -50);
+    if (mod === 'petang' || siang || t > 0.5) G.bulan.position.set(70, siang ? 60 : 30 + t * 10, 30); else G.bulan.position.set(-40, 60, -50);
     const air = G.air ? G.air.mat.uniforms : null;
     if (air) {
     air.uKabut.value.copy(kabutSRGB); air.uKetumpatan.value = G.kabut.density;
-    air.uLangit.value.copy(campurWarna('#24344a', mod === 'petang' ? '#7e9ab8' : '#8aa0b8', mod === 'petang' ? 1 : t));
-    air.uWarna.value.copy(campurWarna('#0b1418', '#2b3a40', mod === 'petang' ? 0.8 : t));
-    air.uKilauX.value = (mod === 'petang' || t > 0.5) ? 40 : -60;
+    air.uLangit.value.copy(siang ? campurWarna(A.atas, B.atas, t) : campurWarna('#24344a', mod === 'petang' ? '#7e9ab8' : '#8aa0b8', mod === 'petang' ? 1 : t));
+    air.uWarna.value.copy(siang ? campurWarna('#3a4a3c', '#2a3430', t) : campurWarna('#0b1418', '#2b3a40', mod === 'petang' ? 0.8 : t));
+    air.uKilauX.value = (mod === 'petang' || siang || t > 0.5) ? 40 : -60;
     }
-    const malam = mod === 'petang' ? 0 : 1 - t;
+    const malam = (mod === 'petang' || siang) ? 0 : 1 - t;
     G.lampu.forEach(l => l.intensity = 2.2 * malam);
     G.pelita.forEach(p => { p.sprite.material.opacity = (G.pasca ? 0.28 : 0.7) * malam; });
-    G.dedahan = mod === 'petang' ? 1.05 : lerp(1.5, 1.1, t);
-    G.rimAsas = mod === 'petang' ? [0.85, 0.7, 0.5] : [lerp(0.3, 0.8, t), lerp(0.38, 0.6, t), lerp(0.62, 0.5, t)];
+    G.dedahan = mod === 'petang' ? 1.05 : (siang ? lerp(1.1, 1.2, t) : lerp(1.5, 1.1, t));
+    G.rimAsas = mod === 'petang' ? [0.85, 0.7, 0.5] : (siang ? [0.6, 0.62, 0.66] : [lerp(0.3, 0.8, t), lerp(0.38, 0.6, t), lerp(0.62, 0.5, t)]);
     if (D.setRim) D.setRim(G.rimAsas[0], G.rimAsas[1], G.rimAsas[2]);
     G.renderer.toneMappingExposure = G.dedahan;
-    if (G.kabusTanah) { const u = G.kabusTanah.mat.uniforms; u.uWarna.value.copy(campurWarna('#7d8fae', mod === 'petang' ? '#d8c6a4' : '#c9c2b8', mod === 'petang' ? 1 : t)); u.uKuat.value = mod === 'petang' ? 0.06 : lerp(0.14, 0.22, t); }
+    if (G.kabusTanah) { const u = G.kabusTanah.mat.uniforms; u.uWarna.value.copy(siang ? campurWarna(A.kabut, B.kabut, t) : campurWarna('#7d8fae', mod === 'petang' ? '#d8c6a4' : '#c9c2b8', mod === 'petang' ? 1 : t)); u.uKuat.value = mod === 'petang' ? 0.06 : (siang ? 0.1 : lerp(0.14, 0.22, t)); }
     if (G.pasca) {
       const gu = G.pasca.gred.uniforms;
       if (mod === 'petang') { gu.uBayang.value.set(0.95, 0.98, 1.06); gu.uSorot.value.set(1.08, 1.0, 0.88); gu.uKetepuan.value = 1.08; }
+      else if (siang) { gu.uBayang.value.set(0.97, 1.0, 1.04); gu.uSorot.value.set(1.03, 1.0, 0.95); gu.uKetepuan.value = lerp(0.95, 0.8, t); }
       else { gu.uBayang.value.set(lerp(0.88, 0.94, t), lerp(0.98, 0.98, t), lerp(1.14, 1.06, t)); gu.uSorot.value.set(lerp(1.08, 1.1, t), 1.0, lerp(0.9, 0.86, t)); gu.uKetepuan.value = lerp(0.9, 1.05, t); }
     }
     if (G.persekitaran) D.setPersekitaran(undefined, mod === 'petang' ? 0.8 : lerp(0.35, 0.7, t));
@@ -958,6 +1063,7 @@ window.Permainan = (function () {
         continue;
       }
       if (m.keadaan === 'hilang') continue;
+      if (m.keadaan === 'skrip') { o.g.position.set(m.x, 0, m.z); o.g.rotation.y = m.putar; D.animOrang(o, dt, m.laju || 0, 0, true); continue; }
       let tx = m.x, tz = m.z, bergerak = false;
       if (m.keadaan === 'undur') {
         const asal = G.misi.undur(m);
@@ -1120,6 +1226,7 @@ window.Permainan = (function () {
       }
     }
     if (G.misi.kemaskini) G.misi.kemaskini(dt);
+    kemaskiniHujan(dt);
     if (G.peringkat >= 4 || G.subuh > 0) setSuasana(G.subuh, G.jelajah ? 'petang' : null);
   }
 
@@ -1203,7 +1310,7 @@ window.Permainan = (function () {
   const API = {
     get G() { return G; }, SENJATA, KESUKARAN, input,
     setObjektif, dialog, bukaCatatan, setHUD, mulaGelombang, kemaskiniGelombang, gelombangSelesai, pergiKe, seterusnya, menang,
-    binaRakan, binaMusuh, bunuhMusuh, tukarSenjata, setPerlindungan, binaApi, mulaApi, binaKabusSungai, dokumen, letupan,
+    binaRakan, binaMusuh, bunuhMusuh, tukarSenjata, setPerlindungan, cederakanPemain, binaApi, mulaApi, binaKabusSungai, dokumen, letupan,
     lepasZarah, kilatMusuh, lukisTracer, panBunyi, nampak, setSuasana
   };
 

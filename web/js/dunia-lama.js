@@ -253,16 +253,17 @@
   }
 
   // ---------- ranjau (caltrop) & pancang di pantai ----------
-  function binaRanjau(scene, x0, x1, z0, z1, n, R) {
-    const geo = new T.ConeGeometry(0.06, 0.32, 4), mat = warna(0x2a2a2a, 'logam');
+  function binaRanjau(scene, x0, x1, z0, z1, n, R, buluh) {
+    const geo = buluh ? new T.CylinderGeometry(0.0, 0.035, 0.7, 5) : new T.ConeGeometry(0.06, 0.32, 4), mat = buluh ? warna(0x8a7a3a) : warna(0x2a2a2a, 'logam');
     const im = new T.InstancedMesh(geo, mat, n * 3);
     const m4 = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler(), v = new T.Vector3(), s = new T.Vector3(1, 1, 1);
     let k = 0;
     for (let i = 0; i < n; i++) {
       const x = x0 + R() * (x1 - x0), z = z0 + R() * (z1 - z0);
-      for (let j = 0; j < 3; j++) { e.set((R() - 0.5) * 1.6, R() * 6, (R() - 0.5) * 1.6); q.setFromEuler(e); v.set(x, 0.08, z); m4.compose(v, q, s); im.setMatrixAt(k++, m4); }
+      for (let j = 0; j < 3; j++) { e.set((R() - 0.5) * (buluh ? 0.6 : 1.6), R() * 6, (R() - 0.5) * (buluh ? 0.6 : 1.6)); q.setFromEuler(e); v.set(x + (buluh ? (R() - 0.5) * 0.4 : 0), buluh ? 0.3 : 0.08, z + (buluh ? (R() - 0.5) * 0.4 : 0)); m4.compose(v, q, s); im.setMatrixAt(k++, m4); }
     }
     im.instanceMatrix.needsUpdate = true; scene.add(im);
+    if (buluh) return;
     // pancang condong ke laut
     const mP = warna(0x3a2a1a);
     for (let i = 0; i < n / 3; i++) { const p = new T.Mesh(new T.CylinderGeometry(0.05, 0.1, 1.6, 5), mP); p.position.set(x0 + R() * (x1 - x0), 0.5, z0 + R() * (z1 - z0)); p.rotation.set(-0.6 + R() * 0.2, 0, (R() - 0.5) * 0.3); scene.add(p); }

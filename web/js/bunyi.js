@@ -179,8 +179,20 @@ window.Bunyi = (function () {
     ambNodes.push(api, deru);
   }
   function setApi(v) { if (apiGain) apiGain.gain.setTargetAtTime(v * 0.25, ctx.currentTime, 0.5); }
+  let hujanGain = null, hujanLepas = -1;
+  function setHujan(v) {
+    if (!ctx || !ambNodes) return;
+    if (!hujanGain) {
+      const h = ctx.createBufferSource(); h.buffer = noiseBuf; h.loop = true;
+      const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 2600; f.Q.value = 0.35;
+      hujanGain = ctx.createGain(); hujanGain.gain.value = 0;
+      h.connect(f); f.connect(hujanGain); hujanGain.connect(amb); h.start(); ambNodes.push(h);
+    }
+    if (Math.abs(v - hujanLepas) < 0.02) return; hujanLepas = v;
+    hujanGain.gain.setTargetAtTime(v * 0.22, ctx.currentTime, 0.8);
+  }
   function henti() {
-    if (ambNodes) { ambNodes.forEach(n => { try { n.stop(); } catch (e) {} }); ambNodes = null; apiGain = null; }
+    if (ambNodes) { ambNodes.forEach(n => { try { n.stop(); } catch (e) {} }); ambNodes = null; apiGain = null; hujanGain = null; hujanLepas = -1; }
     hentiMuzik();
   }
 
@@ -253,5 +265,5 @@ window.Bunyi = (function () {
     setTimeout(() => nodes.forEach(n => { try { n.stop(); } catch (e) {} }), 2500);
   }
 
-  return { init, setVolume, tembakan, klik, desing, hentaman, sakit, mulaSuasana, setApi, henti, mulaMuzik, hentiMuzik };
+  return { init, setVolume, tembakan, klik, desing, hentaman, sakit, mulaSuasana, setApi, setHujan, henti, mulaMuzik, hentiMuzik };
 })();
