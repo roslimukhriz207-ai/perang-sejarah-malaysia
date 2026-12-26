@@ -7,7 +7,7 @@ Permainan tembak orang pertama dalam Bahasa Melayu tentang konflik bersenjata da
 ## Main sekarang
 
 - **Pelayar (telefon atau komputer):** buka <https://roslimukhriz207-ai.github.io/perang-sejarah-malaysia/>, atau buka `web/index.html`.
-- **Android:** buka halaman [Releases](../../releases/latest) di telefon, tekan `PerangSejarahMalaysia.apk`, kemudian buka fail itu untuk pasang. APK dibina semula secara automatik setiap kali kod berubah.
+- **Android:** buka halaman [Releases](../../releases/latest) di telefon, tekan `PerangSejarahMalaysia.apk`, kemudian buka fail itu untuk pasang. Aplikasi kekal pada versi 1.0.15 sementara versi komputer menerima grafik baharu. APK baharu hanya dibina apabila aliran kerja `Build Android app` dijalankan sendiri di tab Actions.
 
 ## Kandungan versi ini
 
@@ -78,7 +78,8 @@ Cerita disampaikan melalui watak dalam peristiwa sebenar, dengan tarikh dan temp
 - `web/js/dunia-lama.js`: model zaman awal (kapal layar, gajah perang, masjid beratap tumpang, pagar kayu, jambatan, lela, gerai).
 - `web/js/bunyi.js`: bunyi yang disintesis (tembakan, cengkerik, sungai, api, muzik).
 - `web/js/menu.js`: aliran menu, naratif, simpanan kemajuan.
-- `android/`: projek Capacitor untuk APK. `.github/workflows/`: bina APK ke Releases dan terbitkan versi web ke GitHub Pages, selepas semua ujian lulus.
+- `android/`: projek Capacitor untuk APK. `.github/workflows/`: terbitkan versi web ke GitHub Pages selepas semua ujian lulus, dan bina APK ke Releases apabila dijalankan sendiri.
+- `percubaan/`: salinan percubaan dengan enjin 3D baharu dan grafik nyata. `alat/bina.mjs` membinanya ke `binaan/percubaan/` (tidak disimpan dalam git). Permainan dalam `web/` tidak terjejas.
 - `ujian/`: ujian automatik. Bot memainkan setiap misi dalam kedua-dua mod, dan setiap pepijat yang dibaiki ada ujiannya.
 
 ## Ujian

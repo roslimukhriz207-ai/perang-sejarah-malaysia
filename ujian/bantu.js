@@ -3,7 +3,7 @@
 const path = require('path');
 const base = require('@playwright/test');
 
-const WEB = path.join(__dirname, '..', 'web');
+const AKAR = path.join(__dirname, '..');
 const MISI = [
   { kempen: 'melaka', id: 'melaka-1511' },
   { kempen: 'perak', id: 'pasir-salak' },
@@ -47,21 +47,22 @@ class Permainan {
   constructor(page) { this.page = page; this.ralat = []; this.jamPalsu = false; }
 
   // jamPalsu: jam pelayar (setTimeout, requestAnimationFrame) hanya bergerak apabila ujian memanggil maju()
-  async buka({ kualiti = 'rendah', jamPalsu = true } = {}) {
+  // akar: folder laman yang diuji ('web' = permainan sekarang, 'binaan/percubaan' = salinan percubaan); laluan: alamat halaman
+  async buka({ kualiti = 'rendah', jamPalsu = true, akar = 'web', laluan = '/' } = {}) {
     const { page } = this;
     this.jamPalsu = jamPalsu;
     page.on('pageerror', (e) => this.ralat.push(e.message));
     page.on('console', (m) => { if (m.type() === 'error') this.ralat.push(m.text()); });
     await page.route('**/*', (route) => {
-      const laluan = decodeURIComponent(new URL(route.request().url()).pathname);
-      return route.fulfill({ path: path.join(WEB, laluan === '/' ? 'index.html' : laluan) });
+      const fail = decodeURIComponent(new URL(route.request().url()).pathname);
+      return route.fulfill({ path: path.join(AKAR, akar, fail === '/' ? 'index.html' : fail) });
     });
     await page.addInitScript((k) => {
       window.__UJI = true;
       localStorage.setItem('perangSejarah.v1', JSON.stringify({ kualiti: k, catatan: [], selesai: [], suara: false }));
     }, kualiti);
     if (jamPalsu) await page.addInitScript(pasangJamPalsu);
-    await page.goto('/');
+    await page.goto(laluan);
   }
 
   // klik terus pada elemen, tanpa menunggu animasi
@@ -114,6 +115,16 @@ class Permainan {
   jeda() { return this.page.evaluate(() => window.__uji.G().cb.jeda()); }
   sambung() { return this.tekan('#btnSambung'); }
   keadaan(fn, arg) { return this.page.evaluate(fn, arg); }
+  // purata warna [merah, hijau, biru] kanvas permainan, 0 hingga 255
+  purataWarna() {
+    return this.page.evaluate(() => new Promise((siap) => requestAnimationFrame(() => {
+      const c = document.createElement('canvas'); c.width = 64; c.height = 36;
+      const g = c.getContext('2d'); g.drawImage(document.getElementById('kanvasPermainan'), 0, 0, 64, 36);
+      const d = g.getImageData(0, 0, 64, 36).data, t = [0, 0, 0];
+      for (let i = 0; i < d.length; i++) if (i % 4 < 3) t[i % 4] += d[i] / (64 * 36);
+      siap(t);
+    })));
+  }
   apiMenyala() { return this.page.evaluate(() => window.__uji.G().api.filter((a) => a.v > 0).map((a) => a.id)); }
 }
 
@@ -125,4 +136,4 @@ const test = base.test.extend({
   }
 });
 
-module.exports = { test, expect: base.expect, MISI };
+module.exports = { test, expect: base.expect, MISI, Permainan };
