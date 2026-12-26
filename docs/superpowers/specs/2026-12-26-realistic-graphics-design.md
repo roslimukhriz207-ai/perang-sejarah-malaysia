@@ -1,6 +1,6 @@
 # Realistic graphics: Bukit Kepong first
 
-Status: approved by the owner on 26 December 2026. Step 1, the [reference sheet](../../rujukan/bukit-kepong.md), is written and waiting for approval. Nothing has been built yet.
+Status: approved by the owner on 26 December 2026. Step 1, the [reference sheet](../../rujukan/bukit-kepong.md), is approved too. Step 2, the trial scene, has a [build plan](../plans/2026-12-26-trial-scene-bukit-kepong.md) waiting for the owner's review. Nothing has been built yet.
 
 Items marked **(my call)** were proposed by Claude, not asked for by the owner. Change any of them.
 
@@ -130,7 +130,7 @@ File layout, texture sizes, number of triangles, the animation system, the exact
 
 ## Needed from the owner along the way
 
-- Permission for Claude's machine to download from Poly Haven. Poly Haven is not on its list of allowed sites today.
+- Permission for Claude's machine to download from Poly Haven and MakeHuman. Given on 26 December 2026.
 - Running the speed test on a real PC, in steps 2 and 6.
 - Finding the person or museum for the accuracy check. It is worth asking early, because replies can take weeks.
 

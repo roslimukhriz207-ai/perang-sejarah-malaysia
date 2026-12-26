@@ -1,6 +1,6 @@
 # Bukit Kepong, 23 February 1950: reference sheet
 
-Status: waiting for the owner's approval. This is step 1 of the [graphics plan](../superpowers/specs/2026-12-26-realistic-graphics-design.md).
+Status: approved by the owner on 26 December 2026. This is step 1 of the [graphics plan](../superpowers/specs/2026-12-26-realistic-graphics-design.md).
 
 This sheet says what the game will show, where each choice comes from, and how sure we are. Photographs are linked, not copied. Every source was found online. No archive, museum or family has been asked yet.
 
