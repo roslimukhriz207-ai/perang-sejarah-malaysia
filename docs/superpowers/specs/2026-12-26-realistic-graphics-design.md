@@ -1,6 +1,6 @@
 # Realistic graphics: Bukit Kepong first
 
-Status: waiting for approval. Nothing here has been built yet.
+Status: approved by the owner on 26 December 2026. Step 1, the [reference sheet](../../rujukan/bukit-kepong.md), is written and waiting for approval. Nothing has been built yet.
 
 Items marked **(my call)** were proposed by Claude, not asked for by the owner. Change any of them.
 
