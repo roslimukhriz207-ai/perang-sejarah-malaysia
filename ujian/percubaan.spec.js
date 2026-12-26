@@ -29,6 +29,7 @@ test.describe('lukisan', () => {
       await x.mula('darurat', 'tempur', { lukis: true });
       await x.maju(3000);
       warna.push(await x.purataWarna());
+      await x.hentiLukis(); // warnanya sudah diukur; jangan melambatkan permainan kedua pada pelayan ujian
     }
     expect(q.ralat).toEqual([]);
     for (let i = 0; i < 3; i++) expect(Math.abs(warna[0][i] - warna[1][i]), JSON.stringify(warna)).toBeLessThanOrEqual(6);
