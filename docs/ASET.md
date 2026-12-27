@@ -11,10 +11,16 @@ Muat turun asal dipin dalam `alat/model/sumber.json` (alamat dan SHA-256). `alat
 | `laterit-warna.ktx2` | Tanah halaman, warna | https://polyhaven.com/a/red_laterite_soil_stones | Amal Kumar | CC0 |
 | `laterit-normal.ktx2` | Tanah halaman, bentuk permukaan | https://polyhaven.com/a/red_laterite_soil_stones | Amal Kumar | CC0 |
 | `laterit-arm.ktx2` | Tanah halaman, bayang, kekasaran, logam | https://polyhaven.com/a/red_laterite_soil_stones | Amal Kumar | CC0 |
+| `rumput-warna.ktx2` | Tanah berumput, warna | https://polyhaven.com/a/sparse_grass | Amal Kumar | CC0 |
+| `rumput-normal.ktx2` | Tanah berumput, bentuk permukaan | https://polyhaven.com/a/sparse_grass | Amal Kumar | CC0 |
+| `rumput-arm.ktx2` | Tanah berumput, bayang, kekasaran, logam | https://polyhaven.com/a/sparse_grass | Amal Kumar | CC0 |
+| `daun-warna.ktx2` | Tanah berdaun di bawah pokok, warna | https://polyhaven.com/a/brown_mud_leaves_01 | Rob Tuytel | CC0 |
+| `daun-normal.ktx2` | Tanah berdaun di bawah pokok, bentuk permukaan | https://polyhaven.com/a/brown_mud_leaves_01 | Rob Tuytel | CC0 |
+| `daun-arm.ktx2` | Tanah berdaun di bawah pokok, bayang, kekasaran, logam | https://polyhaven.com/a/brown_mud_leaves_01 | Rob Tuytel | CC0 |
 
 ## Model
 
-Seragam, but, songkok, tali pinggang, kantung, lencana dan semua animasi dibuat sendiri dalam `alat/model/konstabel.py`. Tangan pemain dibentuk daripada badan yang sama dalam `alat/model/tangan.py`. Raifel dibuat sendiri dalam `alat/model/raifel.py`; bentuknya dibandingkan dengan gambar REL/16298 dan REL/04420 di Australian War Memorial, tetapi gambar itu tidak digunakan dalam permainan. Wajah konstabel ialah rekaan dan tidak meniru sesiapa. Fail itu tidak mengandungi permukaan atau gambar badan di bawah pakaian.
+Seragam, but, songkok, tali pinggang, kantung, lencana dan semua animasi dibuat sendiri dalam `alat/model/konstabel.py`. Tangan pemain dibentuk daripada badan yang sama dalam `alat/model/tangan.py`. Raifel dibuat sendiri dalam `alat/model/raifel.py`; bentuknya dibandingkan dengan gambar REL/16298 dan REL/04420 di Australian War Memorial, tetapi gambar itu tidak digunakan dalam permainan. Karung pasir dibuat sendiri dalam `alat/model/karung.py` dan rumpun rumput dalam `alat/model/rumput.py`. Wajah konstabel ialah rekaan dan tidak meniru sesiapa. Fail itu tidak mengandungi permukaan atau gambar badan di bawah pakaian.
 
 | Fail | Kegunaan | Sumber | Pencipta | Lesen |
 |---|---|---|---|---|
@@ -25,6 +31,8 @@ Seragam, but, songkok, tali pinggang, kantung, lencana dan semua animasi dibuat 
 | `raifel-no4.glb` | Ira kayu raifel Lee-Enfield No. 4 | https://polyhaven.com/a/natural_walnut_veneer | Jenelle van Heerden | CC0 |
 | `tangan.glb` | Tangan dan lengan bawah pemain: bentuk badan dan rangka | https://github.com/makehumancommunity/mpfb2 | MakeHuman Team | CC0 |
 | `tangan.glb` | Kulit tangan | https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html | Data Collection AB, Joel Palmius, Jonas Hauquier (MakeHuman Team) | CC0 |
+| `karung.glb` | Tenunan guni pada karung pasir | https://polyhaven.com/a/hessian_230 | colormass, Rico Cilliers | CC0 |
+| `rumput.glb` | Rumpun rumput; warna diambil daripada gambar tanah berumput | https://polyhaven.com/a/sparse_grass | Amal Kumar | CC0 |
 
 ## Kod pihak ketiga dalam permainan
 

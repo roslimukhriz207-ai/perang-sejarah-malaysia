@@ -5,9 +5,10 @@ import { Pemuat } from './pemuat.js';
 import { Pantulan } from './pantulan.js';
 import { Orang } from './orang.js';
 import { Senjata } from './senjata.js';
+import { Latar } from './latar.js';
 
 const asal = new URLSearchParams(location.search).get('asal') === '1';
-const perlu = ['laterit-warna', 'laterit-normal', 'laterit-arm', 'konstabel', 'raifel-no4', 'tangan'];
+const perlu = ['konstabel', 'raifel-no4', 'tangan', 'karung', 'rumput', ...['laterit', 'rumput', 'daun'].flatMap((n) => [n + '-warna', n + '-normal', n + '-arm'])];
 window.Percubaan = { asal, perlu };
 
 const P = window.Permainan, mulaAsal = P.mula, hentiAsal = P.henti;
@@ -52,7 +53,7 @@ const KONSTABEL = [
 
 function pasangNyata() {
   const D = window.Dunia, misi = window.MISI['bukit-kepong'], pasangMisi = misi.pasang, animAsal = D.animOrang;
-  const kemaskiniMisi = misi.kemaskini, rakanMisi = misi.rakan;
+  const kemaskiniMisi = misi.kemaskini, rakanMisi = misi.rakan, petaMisi = misi.binaPeta;
   let G = null, raifel = null;
   misi.pasang = (api) => {
     let n = 0;
@@ -67,6 +68,7 @@ function pasangNyata() {
     };
     pasangMisi(Object.create(api, { binaRakan: { value: binaRakan } }));
   };
+  misi.binaPeta = () => Latar.binaPeta(petaMisi, G);
   // enjin membina model senjata sebelum memanggil rakan()
   misi.rakan = () => { rakanMisi(); raifel = Senjata.gantiRaifel(G.model.raifel); };
   misi.kemaskini = (dt) => { kemaskiniMisi(dt); raifel.kemaskini(G); };

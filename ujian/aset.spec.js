@@ -176,3 +176,27 @@ test('tangan: dua lengan sahaja, dan kedua-duanya menyentuh raifel', async () =>
     expect(b.filter((v) => v.z < 0.02 && Math.hypot(v.x, v.y - 0.0945) < 0.016), nama + ' menghalang bidikan').toEqual([]);
   }
 });
+
+test('karung: tiga bentuk, <= 1500 segi tiga setiap satu', async () => {
+  const akar = await bacaModel('karung'), nod = jala(akar);
+  expect(nod.map((n) => n.getName()).sort()).toEqual(['karung0', 'karung1', 'karung2']);
+  for (const n of nod) {
+    const nama = n.getName(), b = bucu(akar, n), saiz = (k) => Math.max(...b.map((v) => v[k])) - Math.min(...b.map((v) => v[k]));
+    expect(n.getMesh().listPrimitives().reduce((m, p) => m + p.getIndices().getCount() / 3, 0), nama).toBeLessThanOrEqual(1500);
+    // karung yang disusun menyentuh karung sebelah, atas dan bawah: 0.75 x 0.32 x 0.5 m, longgar sedikit
+    expect(saiz('x'), nama).toBeGreaterThan(0.68); expect(saiz('x'), nama).toBeLessThan(0.90);
+    expect(saiz('y'), nama).toBeGreaterThan(0.30); expect(saiz('y'), nama).toBeLessThan(0.36);
+    expect(saiz('z'), nama).toBeGreaterThan(0.44); expect(saiz('z'), nama).toBeLessThan(0.58);
+  }
+});
+
+test('rumput: tiga rumpun, <= 400 segi tiga setiap satu', async () => {
+  const akar = await bacaModel('rumput'), nod = jala(akar);
+  expect(nod.map((n) => n.getName()).sort()).toEqual(['rumpun0', 'rumpun1', 'rumpun2']);
+  for (const n of nod) {
+    const b = bucu(akar, n), nama = n.getName();
+    expect(n.getMesh().listPrimitives().reduce((m, p) => m + p.getIndices().getCount() / 3, 0), nama).toBeLessThanOrEqual(400);
+    expect(Math.min(...b.map((v) => v.y)), nama).toBeLessThanOrEqual(0); // akar di dalam tanah, tidak terapung
+    expect(Math.max(...b.map((v) => v.y)), nama).toBeLessThan(0.6);
+  }
+});

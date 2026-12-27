@@ -25,7 +25,13 @@ const env = { ...process.env, PATH: path.join(KTX, 'bin') + ':' + process.env.PA
 const TEKSTUR = {
   'laterit-warna': ['red_laterite_soil_stones_diff', 'warna', 2048],
   'laterit-normal': ['red_laterite_soil_stones_nor_gl', 'normal', 1024],
-  'laterit-arm': ['red_laterite_soil_stones_arm', 'data', 1024]
+  'laterit-arm': ['red_laterite_soil_stones_arm', 'data', 1024],
+  'rumput-warna': ['sparse_grass_diff', 'warna', 2048],
+  'rumput-normal': ['sparse_grass_nor_gl', 'normal', 1024],
+  'rumput-arm': ['sparse_grass_arm', 'data', 1024],
+  'daun-warna': ['brown_mud_leaves_01_diff', 'warna', 2048],
+  'daun-normal': ['brown_mud_leaves_01_nor_gl', 'normal', 1024],
+  'daun-arm': ['brown_mud_leaves_01_arm', 'data', 1024]
 };
 
 // Model yang dipegang pemain dilihat dari sangat dekat, jadi warnanya juga UASTC supaya tidak berpetak-petak.

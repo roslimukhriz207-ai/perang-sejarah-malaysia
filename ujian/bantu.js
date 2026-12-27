@@ -76,7 +76,7 @@ class Permainan {
     await this.tekan('#btnMulaMisi');
   }
   // matikan lukisan 3D supaya ujian logik pantas
-  hentiLukis() { return this.page.evaluate(() => { if (window.__uji && window.__uji.G()) window.__uji.G().renderer.render = () => {}; }); }
+  hentiLukis() { return this.page.evaluate(() => { if (window.__uji && window.__uji.G()) { const r = window.__uji.G().renderer; window.__lukisAsal = r.render; r.render = () => {}; } }); }
   async mula(kempen, mod = 'tempur', { lukis = false } = {}) {
     await this.bukaMisi(kempen, mod);
     if (mod === 'tempur') await this.tekan('#naratifLangkau');
