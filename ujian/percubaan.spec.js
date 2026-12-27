@@ -440,3 +440,172 @@ test.describe('tanah, karung dan rumput', () => {
     expect(h[0].panggilan, JSON.stringify(h)).toBeLessThanOrEqual(h[1].panggilan + 150);
   });
 });
+
+test.describe('malam tanpa bulan', () => {
+  test.use({ viewport: { width: 480, height: 270 } });
+
+  test('tiada bulan pada setiap peringkat 0 hingga 5, juga selepas main semula', async ({ p }) => {
+    test.setTimeout(120000);
+    await p.buka({ akar: PERCUBAAN });
+    const semak = () => p.keadaan(() => {
+      const G = window.__uji.G(), L = G.langit, ada = (o) => { let x = o; while (x.parent) x = x.parent; return x === G.scene; };
+      // cakera bulan: tidak kelihatan atau tiada dalam adegan
+      return { peringkat: G.peringkat, subuh: G.subuh, bulan: L.bulan.visible, cakera: ada(L.cakera), kuat: L.mat.uniforms.uBulanKuat.value, kilau: Math.max(...G.air.mat.uniforms.uKilau.value.toArray()), arahX: G.bulan.position.x };
+    });
+    for (let pusingan = 0; pusingan < 2; pusingan++) {
+      if (pusingan) { await p.jeda(); await p.keluar(); }
+      await p.mula('darurat');
+      for (let i = 0; i <= 5; i++) {
+        if (i) await p.kePeringkat(i);
+        await p.maju(1000);
+        const h = await semak();
+        expect(h, JSON.stringify(h)).toMatchObject({ peringkat: i, bulan: false, cakera: false, kuat: 0 });
+        expect(h.arahX, 'cahaya langit tidak datang dari arah bulan').toBeGreaterThan(0);
+        if (h.subuh < 0.5) expect(h.kilau, 'kilauan bulan pada air').toBe(0);
+      }
+    }
+  });
+
+  for (const kualiti of ['tinggi', 'sederhana', 'rendah']) {
+    test.describe(kualiti, () => {
+      test.use({ viewport: { width: 960, height: 540 } });
+      test('musuh masih kelihatan pada 20 m pada waktu malam', async ({ p }) => {
+        await p.buka({ akar: PERCUBAAN, kualiti });
+        await p.mula('darurat');
+        await p.maju(5000); // pelita dan suasana sudah tetap
+        const h = await p.keadaan(() => {
+          const G = window.__uji.G(), T = window.THREE, D = window.Dunia, r = G.renderer, k = document.getElementById('kanvasPermainan');
+          const c = document.createElement('canvas'); c.width = k.width; c.height = k.height;
+          const g = c.getContext('2d', { willReadFrequently: true });
+          G.jeda = true; r.render = window.__lukisAsal; // masa berhenti, jadi hanya musuh yang berubah antara dua gambar
+          G.sceneModel.visible = false; G.musuh.forEach((m) => { m.o.g.visible = false; });
+          const gambar = () => { window.__maju(17); g.drawImage(k, 0, 0); };
+          const purata = ([x, y, w, t]) => { const d = g.getImageData(x, y, w, t).data; let s = 0; for (let i = 0; i < d.length; i += 4) s += 0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2]; return s / (d.length / 4); };
+          // di laluan, di hadapan pokok getah, dan di tepi jauh dari pelita
+          return [[0, -8.6, 0], [0, -8.6, 0.6], [-15, -10, 0], [-15, -10, -0.7]].map(([px, pz, sudut]) => {
+            const x = px + Math.sin(sudut) * 20, z = pz + Math.cos(sudut) * 20;
+            G.camera.position.set(px, 1.62, pz); G.camera.rotation.set(-0.02, Math.PI + sudut, 0, 'YXZ'); G.camera.updateMatrixWorld();
+            const o = D.binaOrang('pengganas', { senjata: true, senjataJenis: 'moden' }); o.g.position.set(x, 0, z); o.g.rotation.y = Math.PI + sudut;
+            D.linearkan(o.g); D.animOrang(o, 0.016, 0, 0, true);
+            const titik = [[-0.25, 0], [0.25, 0], [-0.25, 1.7], [0.25, 1.7]].map(([s, y]) => new T.Vector3(x + Math.cos(sudut) * s, y, z - Math.sin(sudut) * s).project(G.camera));
+            const xs = titik.map((v) => (v.x + 1) / 2 * k.width), ys = titik.map((v) => (1 - v.y) / 2 * k.height);
+            const kotak = [Math.round(Math.min(...xs)), Math.round(Math.min(...ys)), Math.round(Math.max(...xs) - Math.min(...xs)), Math.round(Math.max(...ys) - Math.min(...ys))];
+            gambar(); const tanpa = purata(kotak);
+            G.scene.add(o.g); gambar(); const dengan = purata(kotak); G.scene.remove(o.g);
+            return { tanpa, dengan, kotak };
+          });
+        });
+        for (const { tanpa, dengan } of h) expect(Math.abs(dengan - tanpa), JSON.stringify(h)).toBeGreaterThanOrEqual(6);
+      });
+    });
+  }
+
+  test.describe('membidik dalam gelap', () => {
+    test.use({ viewport: { width: 1280, height: 720 } });
+    for (const kualiti of ['tinggi', 'rendah']) {
+      test(`bilah pejera kelihatan ketika membidik ke arah hutan, ${kualiti}`, async ({ p }) => {
+        await p.buka({ akar: PERCUBAAN, kualiti });
+        await p.mula('darurat');
+        await p.keadaan(() => { const G = window.__uji.G(); Object.assign(G.pemain, { x: 0, z: -8.6, kebal: 99 }); G.yaw = Math.PI; G.pitch = -0.02; window.__uji.input.bidik = true; });
+        await p.maju(2000);
+        const h = await p.keadaan(() => {
+          const G = window.__uji.G(), T = window.THREE, k = document.getElementById('kanvasPermainan'), c = document.createElement('canvas'); c.width = k.width; c.height = k.height;
+          const g = c.getContext('2d'); G.renderer.render = window.__lukisAsal; window.__maju(17); g.drawImage(k, 0, 0);
+          const v = G.model.raifel.getObjectByName('pejera').localToWorld(new T.Vector3(0, -0.003, 0)).project(G.kameraModel);
+          const x = Math.round((v.x + 1) / 2 * k.width), y = Math.round((1 - v.y) / 2 * k.height), tinggi = Math.round(k.height / 180);
+          const cerah = (x0, w) => { const d = g.getImageData(x0, y - 1, w, tinggi).data; const j = []; for (let i = 0; i < w; i++) { let t = 0; for (let q = 0; q < tinggi; q++) { const n = (q * w + i) * 4; t += (0.2126 * d[n] + 0.7152 * d[n + 1] + 0.0722 * d[n + 2]) / tinggi; } j.push(t); } return j; };
+          const purata = (a) => a.reduce((m, n) => m + n, 0) / a.length;
+          return { bilah: Math.max(...cerah(x - 1, 3)), kiri: purata(cerah(x - 9, 5)), kanan: purata(cerah(x + 5, 5)) };
+        });
+        expect(h.bilah - Math.max(h.kiri, h.kanan), JSON.stringify(h)).toBeGreaterThanOrEqual(20);
+      });
+    }
+  });
+
+  for (const kualiti of ['tinggi', 'sederhana']) {
+    test(`kabus tidak bertimbun apabila AO hidup, ${kualiti}`, async ({ p }) => {
+      await p.buka({ akar: PERCUBAAN, kualiti });
+      await p.mula('darurat');
+      const h = await p.keadaan(() => {
+        const G = window.__uji.G(), k = document.getElementById('kanvasPermainan'), c = document.createElement('canvas'); c.width = 64; c.height = 36;
+        const g = c.getContext('2d'), warna = [];
+        G.jeda = true; G.renderer.render = window.__lukisAsal;
+        for (let i = 1; i <= 60; i++) {
+          window.__maju(17);
+          if (i !== 5 && i !== 60) continue;
+          g.drawImage(k, 0, 0, 64, 36);
+          const d = g.getImageData(0, 0, 64, 36).data, t = [0, 0, 0]; for (let j = 0; j < d.length; j++) if (j % 4 < 3) t[j % 4] += d[j] / (64 * 36);
+          warna.push(t);
+        }
+        return { warna, ao: G.pasca.comp.passes.filter((x) => x.configuration && x.configuration.aoRadius).map((x) => [x.configuration.aoRadius, x.configuration.intensity, x.configuration.halfRes, x.configuration.transparencyAware]) };
+      });
+      expect(h.ao).toEqual([[1.2, 3, kualiti === 'sederhana', false]]);
+      expect(Math.max(...h.warna[0])).toBeGreaterThan(3); // gambar tidak hitam
+      for (let i = 0; i < 3; i++) expect(Math.abs(h.warna[0][i] - h.warna[1][i]), JSON.stringify(h)).toBeLessThanOrEqual(3);
+    });
+  }
+
+  test('Jelajah kekal siang', async ({ p, context }) => {
+    const q = new Permainan(await context.newPage()), cerah = [];
+    await p.buka({ akar: PERCUBAAN, kualiti: 'tinggi' });
+    await q.buka({ akar: PERCUBAAN, kualiti: 'tinggi', laluan: '/?asal=1' });
+    for (const x of [p, q]) {
+      await x.page.bringToFront();
+      await x.mula('darurat', 'jelajah');
+      await x.maju(1000);
+      cerah.push(await x.keadaan(() => {
+        const G = window.__uji.G(), k = document.getElementById('kanvasPermainan'), c = document.createElement('canvas'); c.width = 64; c.height = 36;
+        const g = c.getContext('2d'); G.renderer.render = window.__lukisAsal; window.__maju(17); g.drawImage(k, 0, 0, 64, 36);
+        const d = g.getImageData(0, 0, 64, 36).data; let s = 0; for (let i = 0; i < d.length; i += 4) s += (0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2]) / (64 * 36);
+        return s;
+      }));
+    }
+    expect(q.ralat).toEqual([]);
+    expect(Math.abs(cerah[0] / cerah[1] - 1), JSON.stringify(cerah)).toBeLessThanOrEqual(0.1);
+  });
+
+  test('saiz tetingkap berubah semasa bermain', async ({ p }) => {
+    await p.buka({ akar: PERCUBAAN, kualiti: 'tinggi' });
+    await p.mula('darurat');
+    const saiz = () => p.keadaan(() => {
+      const G = window.__uji.G(), P = G.pasca, ao = P.comp.passes.find((x) => x.configuration && x.configuration.aoRadius), a = (t) => [t.width, t.height];
+      const r = G.renderer.render; G.renderer.render = window.__lukisAsal; window.__maju(17); G.renderer.render = r;
+      return { komposer: a(P.comp.renderTarget1), ao: ao && a(ao.beautyRenderTarget), gred: P.gred.uniforms.uResolusi.value.toArray(), nisbah: G.camera.aspect };
+    });
+    for (const [width, height] of [[960, 540], [2560, 1080]]) {
+      await p.page.setViewportSize({ width, height });
+      await p.page.waitForFunction((w) => window.__uji.G().renderer.domElement.width === w, width);
+      expect(await saiz()).toEqual({ komposer: [width, height], ao: [width, height], gred: [width, height], nisbah: width / height });
+    }
+  });
+
+  for (const [kualiti, bayang] of [['tinggi', [1024, 1024]], ['sederhana', [512]], ['rendah', []]]) {
+    test(`pelita: dua sahaja menyala, tidak malap, dan berbayang, ${kualiti}`, async ({ p }) => {
+      await p.buka({ akar: PERCUBAAN, kualiti });
+      await p.mula('darurat');
+      await p.maju(20000);
+      const h = await p.keadaan(() => {
+        const G = window.__uji.G(), ringkas = (l) => ({ x: l.position.x, z: l.position.z });
+        const nyala = G.lampu.filter((l) => l.visible && l.intensity > 0);
+        let penghalang = 0; G.scene.traverse((o) => { if (o.isMesh && o.castShadow) penghalang++; });
+        return { nyala: nyala.map(ringkas), malap: Math.min(...nyala.map((l) => l.intensity)), padam: G.pelita.filter((q) => q.padam).length, bayang: nyala.filter((l) => l.castShadow).map((l) => l.shadow.mapSize.x), hidup: G.renderer.shadowMap.enabled, penghalang,
+          env: [G.scene, G.sceneModel].map((s) => !!s.environment) };
+      });
+      expect(h.nyala).toEqual([{ x: 5, z: -12.6 }, { x: 16, z: -21 }]);
+      expect(h.malap).toBeGreaterThan(1.5); // enjin asal memalapkan pelita sehingga padam dalam beberapa saat
+      expect(h.padam).toBe(3);
+      expect(h.bayang).toEqual(bayang); expect(h.hidup).toBe(bayang.length > 0);
+      if (bayang.length) expect(h.penghalang).toBeGreaterThan(20);
+      expect(h.env).toEqual([true, true]);
+    });
+  }
+
+  test('misi lain tidak terjejas', async ({ p }) => {
+    await p.buka({ akar: PERCUBAAN, kualiti: 'tinggi' });
+    await p.mula('darurat');
+    await p.jeda(); await p.keluar();
+    await p.mula('melaka');
+    const h = await p.keadaan(() => { const G = window.__uji.G(); return { ao: G.pasca.comp.passes.some((x) => x.configuration), env: !!G.scene.environment, bulan: G.langit.bulan.visible }; });
+    expect(h).toEqual({ ao: false, env: false, bulan: true });
+  });
+});

@@ -6,6 +6,8 @@ import { Pantulan } from './pantulan.js';
 import { Orang } from './orang.js';
 import { Senjata } from './senjata.js';
 import { Latar } from './latar.js';
+import { Malam } from './malam.js';
+import { Pasca } from './pasca.js';
 
 const asal = new URLSearchParams(location.search).get('asal') === '1';
 const perlu = ['konstabel', 'raifel-no4', 'tangan', 'karung', 'rumput', ...['laterit', 'rumput', 'daun'].flatMap((n) => [n + '-warna', n + '-normal', n + '-arm'])];
@@ -53,12 +55,18 @@ const KONSTABEL = [
 
 function pasangNyata() {
   const D = window.Dunia, misi = window.MISI['bukit-kepong'], pasangMisi = misi.pasang, animAsal = D.animOrang;
-  const kemaskiniMisi = misi.kemaskini, rakanMisi = misi.rakan, petaMisi = misi.binaPeta;
+  const kemaskiniMisi = misi.kemaskini, rakanMisi = misi.rakan, petaMisi = misi.binaPeta, cahayaMisi = misi.binaCahaya;
+  const Grafik = window.Grafik, { binaPasca, binaPersekitaran } = Grafik;
   let G = null, raifel = null;
   misi.pasang = (api) => {
     let n = 0;
     G = api.G;
     Pantulan.kosongkan();
+    // enjin memanggil dua fungsi ini di antara pasang() dan binaPeta(); misi lain tetap mendapat yang asal
+    Grafik.binaPasca = (...a) => Pasca.bina(binaPasca, ...a);
+    Grafik.binaPersekitaran = (r) => Malam.persekitaran(binaPersekitaran, r);
+    G.renderer.shadowMap.enabled = G.kualiti !== 'rendah';
+    misi.suasana = Malam.suasana(G.kualiti);
     const binaRakan = (jenis, x, z, y, nama) => {
       const k = nama === 'Konstabel' && KONSTABEL[n++];
       if (!k) return api.binaRakan(jenis, x, z, y, nama);
@@ -68,10 +76,18 @@ function pasangNyata() {
     };
     pasangMisi(Object.create(api, { binaRakan: { value: binaRakan } }));
   };
-  misi.binaPeta = () => Latar.binaPeta(petaMisi, G);
+  misi.binaPeta = () => {
+    Object.assign(Grafik, { binaPasca, binaPersekitaran });
+    // kualiti rendah tiada peta pantulan dalam enjin, dan tanpanya logam raifel menjadi hitam
+    G.persekitaran = G.persekitaran || Malam.persekitaran(binaPersekitaran, G.renderer);
+    G.scene.environment = G.sceneModel.environment = G.persekitaran;
+    Latar.binaPeta(petaMisi, G);
+    Malam.sediaPelita(G);
+  };
+  misi.binaCahaya = () => { cahayaMisi(); Malam.pasang(); };
   // enjin membina model senjata sebelum memanggil rakan()
   misi.rakan = () => { rakanMisi(); raifel = Senjata.gantiRaifel(G.model.raifel); };
-  misi.kemaskini = (dt) => { kemaskiniMisi(dt); raifel.kemaskini(G); };
+  misi.kemaskini = (dt) => { kemaskiniMisi(dt); raifel.kemaskini(G); Malam.kemaskini(); };
   // dalam mod jelajah tiada musuh, jadi raifel diturunkan
   D.animOrang = (o, dt, laju, tunduk, bidik) => (o.nyata ? Orang.anim(o, dt, laju, tunduk, bidik && !G.jelajah) : animAsal(o, dt, laju, tunduk, bidik));
 }

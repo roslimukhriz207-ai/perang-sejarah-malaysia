@@ -51,6 +51,12 @@ function gantiRaifel(m) {
   plat.material = Pantulan.tambah(window.Dunia.tandaLinear(plat.material.clone()));
   plat.material.transparent = true;
 
+  // Dalam gelap bilah pejera hilang di hadapan hutan. Kilauan keluli yang nipis pada bilahnya membolehkan pemain membidik.
+  const kilau = new THREE.Mesh(new THREE.BoxGeometry(0.0017, 0.0095, 0.0003), new THREE.MeshBasicMaterial({ transparent: true }));
+  kilau.material.color.setRGB(0.16, 0.18, 0.19); window.Dunia.tandaLinear(kilau.material);
+  kilau.position.set(0, -0.0048, 0.0043); kilau.frustumCulled = false; kilau.name = 'kilau_pejera';
+  raifel.getObjectByName('pejera').add(kilau);
+
   const bolt0 = bolt.position.clone(), paksi = new V(0, 0, 1), cengkam = tangan.getObjectByName('cengkam').position.clone();
   const hulu = { t: cengkam, q: new THREE.Quaternion(), m: 0 }, tombol = { t: new V(), q: PUSING_TOMBOL, m: 1 };
   const tempat = { ...TEMPAT, hulu, tombol }, titik = new V(), e = new THREE.Euler(), q = new THREE.Quaternion();
@@ -91,6 +97,7 @@ function gantiRaifel(m) {
     const undur = antara(k, 0, 0.17, 0.82, 1);
     ud.posBidik.lerpVectors(posBidik, UNDUR, undur); ud.posBidik.z -= Math.max(0, G.sentak * 0.06 - TOLAK_MAKS) * (1 - undur);
     ud.posPinggul.lerpVectors(PINGGUL, UNDUR, undur).addScaledVector(NAIK_ISI, s);
+    kilau.material.opacity = landai(G.bidik * (1 - undur), 0.5, 1) * (1 - G.subuh); kilau.visible = kilau.material.opacity > 0.01;
     plat.material.opacity = 1 - (1 - LUT) * landai(G.bidik * (1 - undur), 0.5, 1);
   }
   gerakBolt(0, 0); gerakTangan(KITAR_BOLT, 0);
