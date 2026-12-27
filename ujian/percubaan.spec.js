@@ -643,27 +643,34 @@ test.describe('malam tanpa bulan', () => {
   });
 
   test.describe('kabus dan bayang sentuhan', () => {
-    test.use({ viewport: { width: 240, height: 135 } }); // 60 lukisan penuh; hanya purata warnanya yang dibandingkan
+    test.use({ viewport: { width: 240, height: 135 } });
     for (const kualiti of ['tinggi', 'sederhana']) {
-      test(`kabus tidak bertimbun apabila AO hidup, ${kualiti}`, async ({ p }) => {
+      // Pandang ke hadapan, pusing ke arah balai, kemudian pandang semula ke hadapan. Jika lukisan lama tidak dibersihkan, kabus bertimbun atau balai kekal pada skrin.
+      test(`kabus dan gambar lama tidak bertimbun apabila AO hidup, ${kualiti}`, async ({ p }) => {
         await p.buka({ akar: PERCUBAAN, kualiti });
         await p.mula('darurat');
         const h = await p.keadaan(() => {
-          const G = window.__uji.G(), k = document.getElementById('kanvasPermainan'), c = document.createElement('canvas'); c.width = 64; c.height = 36;
-          const g = c.getContext('2d'), warna = [];
+          const G = window.__uji.G(), k = document.getElementById('kanvasPermainan'), c = document.createElement('canvas'), hadapan = G.camera.rotation.y; c.width = 64; c.height = 36;
+          const g = c.getContext('2d'), gambar = {};
           G.jeda = true; G.renderer.render = window.__lukisAsal;
-          for (let i = 1; i <= 60; i++) {
+          for (let i = 1; i <= 20; i++) {
+            G.camera.rotation.y = hadapan + (i > 5 && i <= 10 ? Math.PI : 0); G.camera.updateMatrixWorld();
             window.__maju(17);
-            if (i !== 5 && i !== 60) continue;
+            if (i === 2) G.renderer.shadowMap.autoUpdate = false; // bayang tidak berubah semasa jeda, dan melukisnya semula mengambil sepertiga masa ujian
+            if (![5, 10, 20].includes(i)) continue;
             g.drawImage(k, 0, 0, 64, 36);
-            const d = g.getImageData(0, 0, 64, 36).data, t = [0, 0, 0]; for (let j = 0; j < d.length; j++) if (j % 4 < 3) t[j % 4] += d[j] / (64 * 36);
-            warna.push(t);
+            gambar[i] = [...g.getImageData(0, 0, 64, 36).data];
           }
-          return { warna, ao: G.pasca.comp.passes.filter((x) => x.configuration && x.configuration.aoRadius).map((x) => [x.configuration.aoRadius, x.configuration.intensity, x.configuration.halfRes, x.configuration.transparencyAware]) };
+          const beza = (a, b) => Math.max(...a.map((v, n) => Math.abs(v - b[n])));
+          return {
+            kembali: beza(gambar[5], gambar[20]), pusing: beza(gambar[5], gambar[10]), terang: Math.max(...gambar[5].filter((v, n) => n % 4 < 3)),
+            ao: G.pasca.comp.passes.filter((x) => x.configuration && x.configuration.aoRadius).map((x) => [x.configuration.aoRadius, x.configuration.intensity, x.configuration.halfRes, x.configuration.transparencyAware])
+          };
         });
         expect(h.ao).toEqual([[1.2, 3, kualiti === 'sederhana', false]]);
-        expect(Math.max(...h.warna[0])).toBeGreaterThan(3); // gambar tidak hitam
-        for (let i = 0; i < 3; i++) expect(Math.abs(h.warna[0][i] - h.warna[1][i]), JSON.stringify(h)).toBeLessThanOrEqual(3);
+        expect(h.terang).toBeGreaterThan(30); // gambar tidak hitam
+        expect(h.pusing).toBeGreaterThan(30); // kamera benar-benar berpusing
+        expect(h.kembali).toBeLessThanOrEqual(3);
       });
     }
   });

@@ -16,7 +16,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        bahagian: [1, 2, 3, 4]
+        bahagian: [1, 2, 3, 4, 5, 6, 7, 8]
     steps:
       - uses: actions/checkout@v4
 
@@ -31,4 +31,4 @@ jobs:
           npx playwright install --with-deps --only-shell chromium
 
       - name: Play every mission
-        run: npm test -- --shard=${{ matrix.bahagian }}/4
+        run: npm test -- --shard=${{ matrix.bahagian }}/8

@@ -64,7 +64,7 @@ The [build plan](2026-12-26-trial-scene-bukit-kepong.md) did not settle everythi
 
 ## Site and pictures (task 10)
 
-43. GitHub's tests are split over four machines. *Why:* one machine was too slow and 8 tests ran out of time. No test or limit changed. *If wrong:* more machine time, which is free for public projects.
+43. GitHub's tests are split over eight machines, each running one game at a time. *Why:* one machine was too slow and 8 tests ran out of time, and with four machines the slowest test still did now and then. No time limit changed. *If wrong:* more machine time, which is free for public projects.
 44. Lamp shadows start exactly at the object. *Why:* the usual offset left a 15 cm lit gap. *If wrong:* speckles are possible on models with open backs.
 45. Constables stand with lowered rifles from the first frame in Jelajah.
 46. **In the "before" pictures the old constable was moved to the new one's place.** *Why:* a fair comparison. *If wrong:* he does not normally stand there.
@@ -83,6 +83,7 @@ The [build plan](2026-12-26-trial-scene-bukit-kepong.md) did not settle everythi
 56. The publishing step has not run yet, because it runs only after a merge. *If wrong:* the first publish could fail, and the old site would stay up.
 57. Phones and graphics crashes are not covered, and memory grows about 1 MB per replay (0.7 MB with the old look). *If wrong:* a very long session may need a page reload.
 58. A failing trial test also stops the live game from being published. *Why:* they share one site. *If wrong:* an urgent fix to the live game would have to wait.
+59. The test for fog building up was rewritten. *Why:* it was the slowest test, and it no longer noticed the fault it was written for. It now turns the camera away and back, and compares every point of the picture. *If wrong:* nothing known, it was tried against the fault and caught it.
 
 ## Small things left for later
 
