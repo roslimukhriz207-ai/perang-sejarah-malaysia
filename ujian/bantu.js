@@ -130,6 +130,17 @@ class Permainan {
       siap(t);
     })));
   }
+  // Lukis tepat satu bingkai selepas hentiLukis(), kemudian ukur purata warnanya. Dengan jam palsu, hasilnya tidak bergantung pada kelajuan komputer.
+  warnaSebingkai() {
+    return this.page.evaluate(() => {
+      const r = window.__uji.G().renderer, kosong = r.render, c = document.createElement('canvas'); c.width = 64; c.height = 36;
+      r.render = window.__lukisAsal; window.__maju(17); r.render = kosong;
+      const g = c.getContext('2d'); g.drawImage(document.getElementById('kanvasPermainan'), 0, 0, 64, 36);
+      const d = g.getImageData(0, 0, 64, 36).data, t = [0, 0, 0];
+      for (let i = 0; i < d.length; i++) if (i % 4 < 3) t[i % 4] += d[i] / (64 * 36);
+      return t;
+    });
+  }
   apiMenyala() { return this.page.evaluate(() => window.__uji.G().api.filter((a) => a.v > 0).map((a) => a.id)); }
 }
 

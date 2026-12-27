@@ -21,15 +21,14 @@ test.describe('lukisan', () => {
 
   test('enjin baharu: warna sama dengan versi sekarang', async ({ p, context }) => {
     const q = new Permainan(await context.newPage());
-    await p.buka({ kualiti: 'tinggi', jamPalsu: false });
-    await q.buka({ kualiti: 'tinggi', jamPalsu: false, akar: PERCUBAAN, laluan: '/?asal=1' });
+    await p.buka({ kualiti: 'tinggi' });
+    await q.buka({ kualiti: 'tinggi', akar: PERCUBAAN, laluan: '/?asal=1' });
     const warna = [];
     for (const x of [p, q]) {
       await x.page.bringToFront();
-      await x.mula('darurat', 'tempur', { lukis: true });
-      await x.maju(3000);
-      warna.push(await x.purataWarna());
-      await x.hentiLukis(); // warnanya sudah diukur; jangan melambatkan permainan kedua pada pelayan ujian
+      await x.mula('darurat');
+      await x.maju(3000); // enjin memalapkan pelita pada setiap bingkai, jadi kedua-duanya mesti melalui bilangan bingkai yang sama
+      warna.push(await x.warnaSebingkai());
     }
     expect(q.ralat).toEqual([]);
     for (let i = 0; i < 3; i++) expect(Math.abs(warna[0][i] - warna[1][i]), JSON.stringify(warna)).toBeLessThanOrEqual(6);
@@ -522,28 +521,31 @@ test.describe('malam tanpa bulan', () => {
     }
   });
 
-  for (const kualiti of ['tinggi', 'sederhana']) {
-    test(`kabus tidak bertimbun apabila AO hidup, ${kualiti}`, async ({ p }) => {
-      await p.buka({ akar: PERCUBAAN, kualiti });
-      await p.mula('darurat');
-      const h = await p.keadaan(() => {
-        const G = window.__uji.G(), k = document.getElementById('kanvasPermainan'), c = document.createElement('canvas'); c.width = 64; c.height = 36;
-        const g = c.getContext('2d'), warna = [];
-        G.jeda = true; G.renderer.render = window.__lukisAsal;
-        for (let i = 1; i <= 60; i++) {
-          window.__maju(17);
-          if (i !== 5 && i !== 60) continue;
-          g.drawImage(k, 0, 0, 64, 36);
-          const d = g.getImageData(0, 0, 64, 36).data, t = [0, 0, 0]; for (let j = 0; j < d.length; j++) if (j % 4 < 3) t[j % 4] += d[j] / (64 * 36);
-          warna.push(t);
-        }
-        return { warna, ao: G.pasca.comp.passes.filter((x) => x.configuration && x.configuration.aoRadius).map((x) => [x.configuration.aoRadius, x.configuration.intensity, x.configuration.halfRes, x.configuration.transparencyAware]) };
+  test.describe('kabus dan bayang sentuhan', () => {
+    test.use({ viewport: { width: 240, height: 135 } }); // 60 lukisan penuh; hanya purata warnanya yang dibandingkan
+    for (const kualiti of ['tinggi', 'sederhana']) {
+      test(`kabus tidak bertimbun apabila AO hidup, ${kualiti}`, async ({ p }) => {
+        await p.buka({ akar: PERCUBAAN, kualiti });
+        await p.mula('darurat');
+        const h = await p.keadaan(() => {
+          const G = window.__uji.G(), k = document.getElementById('kanvasPermainan'), c = document.createElement('canvas'); c.width = 64; c.height = 36;
+          const g = c.getContext('2d'), warna = [];
+          G.jeda = true; G.renderer.render = window.__lukisAsal;
+          for (let i = 1; i <= 60; i++) {
+            window.__maju(17);
+            if (i !== 5 && i !== 60) continue;
+            g.drawImage(k, 0, 0, 64, 36);
+            const d = g.getImageData(0, 0, 64, 36).data, t = [0, 0, 0]; for (let j = 0; j < d.length; j++) if (j % 4 < 3) t[j % 4] += d[j] / (64 * 36);
+            warna.push(t);
+          }
+          return { warna, ao: G.pasca.comp.passes.filter((x) => x.configuration && x.configuration.aoRadius).map((x) => [x.configuration.aoRadius, x.configuration.intensity, x.configuration.halfRes, x.configuration.transparencyAware]) };
+        });
+        expect(h.ao).toEqual([[1.2, 3, kualiti === 'sederhana', false]]);
+        expect(Math.max(...h.warna[0])).toBeGreaterThan(3); // gambar tidak hitam
+        for (let i = 0; i < 3; i++) expect(Math.abs(h.warna[0][i] - h.warna[1][i]), JSON.stringify(h)).toBeLessThanOrEqual(3);
       });
-      expect(h.ao).toEqual([[1.2, 3, kualiti === 'sederhana', false]]);
-      expect(Math.max(...h.warna[0])).toBeGreaterThan(3); // gambar tidak hitam
-      for (let i = 0; i < 3; i++) expect(Math.abs(h.warna[0][i] - h.warna[1][i]), JSON.stringify(h)).toBeLessThanOrEqual(3);
-    });
-  }
+    }
+  });
 
   test('Jelajah kekal siang', async ({ p, context }) => {
     const q = new Permainan(await context.newPage()), cerah = [];
@@ -553,12 +555,8 @@ test.describe('malam tanpa bulan', () => {
       await x.page.bringToFront();
       await x.mula('darurat', 'jelajah');
       await x.maju(1000);
-      cerah.push(await x.keadaan(() => {
-        const G = window.__uji.G(), k = document.getElementById('kanvasPermainan'), c = document.createElement('canvas'); c.width = 64; c.height = 36;
-        const g = c.getContext('2d'); G.renderer.render = window.__lukisAsal; window.__maju(17); g.drawImage(k, 0, 0, 64, 36);
-        const d = g.getImageData(0, 0, 64, 36).data; let s = 0; for (let i = 0; i < d.length; i += 4) s += (0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2]) / (64 * 36);
-        return s;
-      }));
+      const [r, g, b] = await x.warnaSebingkai();
+      cerah.push(0.2126 * r + 0.7152 * g + 0.0722 * b);
     }
     expect(q.ralat).toEqual([]);
     expect(Math.abs(cerah[0] / cerah[1] - 1), JSON.stringify(cerah)).toBeLessThanOrEqual(0.1);
