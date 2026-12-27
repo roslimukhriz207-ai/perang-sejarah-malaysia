@@ -305,15 +305,19 @@ def lukis_ringkas(o, n):
     return np.concatenate(titik), np.concatenate(koord)
 
 
+def nada_kulit(sumber, u, v):
+    """Warna kulit konstabel (linear) daripada gambar kulit CC0."""
+    w = linear(np.clip(ambil(sumber, u, v, order=3), 0, 1)) * np.array([0.60, 0.47, 0.38])
+    lum = (w @ LUM)[..., None]
+    return (lum + (w - lum) * 0.90) * 0.90                      # kurang jingga, sedikit lebih gelap
+
+
 def tekstur_kulit(kulit, kening, bulu_mata, rambut, n=2048):
     p = lukis([kulit], n)
     isi, pos = p['isi'], p['kedudukan']
     u, v = p['asal'][..., 0], p['asal'][..., 1]
     sumber = baca_gambar(MH / 'skins/young_asian_male/young_lightskinned_male_diffuse3.png')
-    w = linear(np.clip(ambil(sumber, u, v, order=3), 0, 1))
-    w *= np.array([0.60, 0.47, 0.38])
-    lum = (w @ LUM)[..., None]
-    w = (lum + (w - lum) * 0.90) * 0.90                         # kurang jingga, sedikit lebih gelap
+    w = nada_kulit(sumber, u, v)
     x, y, z = pos[..., 0], pos[..., 1], pos[..., 2]
     kepala = isi & (z > 1.40)
     # bibir: kurangkan merah
@@ -397,7 +401,11 @@ def _tanpa(o, panel_kekal=None):
     return k
 
 
-def bakar(nama, objek_, n, jenis, tinggi=None, sampel=48):
+def bakar(nama, objek_, n, jenis, tinggi=None, sampel=48, petak=None):
+    """Bakar objek ke dalam satu gambar. `petak` ialah semua objek yang berkongsi gambar itu (biasanya sama dengan objek_)."""
+    petak = petak or objek_
+    p = lukis(petak, n)
+    milik = np.where(p['isi'], p['objek'], -1)
     sc = bpy.context.scene
     sc.render.engine = 'CYCLES'
     sc.cycles.samples, sc.cycles.use_denoising = sampel, False
@@ -407,7 +415,9 @@ def bakar(nama, objek_, n, jenis, tinggi=None, sampel=48):
     img = bpy.data.images.new(nama, n, n, float_buffer=True, is_data=True)
     img.generated_color = (0.5, 0.5, 1, 1) if jenis == 'NORMAL' else (1, 1, 1, 1)
     sembunyi = {o: o.hide_render for o in bpy.data.objects}
+    a, dulu = np.empty(n * n * 4, np.float32), np.empty(n * n * 4, np.float32)
     for o in objek_:
+        img.pixels.foreach_get(dulu)
         k = _tanpa(o, B.KAIN if tinggi else None)
         _bahan_bakar(k, img)
         o.hide_render = True
@@ -421,11 +431,15 @@ def bakar(nama, objek_, n, jenis, tinggi=None, sampel=48):
         bpy.context.view_layer.objects.active = k
         pilihan = dict(use_selected_to_active=True, cage_extrusion=0.006, max_ray_distance=0.03) if tinggi else {}
         bpy.ops.object.bake(type=jenis, margin=6, use_clear=False, **pilihan)
+        # sempadan 6 piksel objek ini tidak boleh menindih petak objek lain
+        img.pixels.foreach_get(a)
+        lain = ((milik >= 0) & (milik != petak.index(o))).ravel()
+        a.reshape(-1, 4)[lain] = dulu.reshape(-1, 4)[lain]
+        img.pixels.foreach_set(a)
         o.hide_render = sembunyi[o]
         bpy.data.objects.remove(k)
         if tinggi:
             bpy.data.objects.remove(s)
-    a = np.empty(n * n * 4, np.float32)
     img.pixels.foreach_get(a)
     KERJA.mkdir(parents=True, exist_ok=True)
     np.save(KERJA / (nama + '.npy'), a.reshape(n, n, 4)[..., :3])

@@ -1,8 +1,8 @@
 {
  "konstabel": {
   "fail": "konstabel.glb",
-  "bait": 7451936,
-  "sha": "ac109aac39b0caa0638235d1906184605c0f2d70789039a617aa8ef23f1d6900",
+  "bait": 7451640,
+  "sha": "2582f29c1b705c74cfe47ff43770c03f52b7e648652887e615740c3526c2075b",
   "jenis": "glb"
  },
  "laterit-arm": {
@@ -25,8 +25,14 @@
  },
  "raifel-no4": {
   "fail": "raifel-no4.glb",
-  "bait": 3051968,
-  "sha": "de1e05165d24683f61a6fa30c9f0dc5949be3f5b13b22879978df7130d0d4790",
+  "bait": 3051160,
+  "sha": "81e02903052530749c7062fa43f36e348c14e052e642475fabb26a2a0eae2a38",
+  "jenis": "glb"
+ },
+ "tangan": {
+  "fail": "tangan.glb",
+  "bait": 2225456,
+  "sha": "320b739250abc81581675402613822b525a7cb0a1decedcb24537efe10fceb7d",
   "jenis": "glb"
  }
 }

@@ -132,7 +132,7 @@ test('konstabel: warna baju neutral supaya boleh ditukar', async () => {
 test('raifel: nod, panjang dan had segi tiga', async () => {
   const akar = await bacaModel('raifel-no4');
   const nod = Object.fromEntries(akar.listNodes().map((n) => [n.getName(), n]));
-  const badan = ['kayu', 'besi', 'bolt', 'kelopak', 'picu', 'tali'], kosong = ['hujung', 'pejera', 'pembidik', 'genggam_kanan', 'genggam_kiri'];
+  const badan = ['kayu', 'besi', 'bolt', 'kelopak', 'picu', 'tali', 'pembidik_plat'], kosong = ['hujung', 'pejera', 'pembidik', 'genggam_kanan', 'genggam_kiri'];
   expect(Object.keys(nod)).toEqual(expect.arrayContaining([...badan, ...kosong]));
   for (const n of badan) expect(nod[n].getMesh(), n).toBeTruthy();
   for (const n of kosong) expect(nod[n].getMesh(), n).toBeFalsy();
@@ -152,4 +152,27 @@ test('raifel: nod, panjang dan had segi tiga', async () => {
   expect(Math.abs(pj[1] - pb[1])).toBeLessThan(0.002);
   expect(pb[2]).toBeGreaterThan(-0.02); expect(pj[2]).toBeLessThan(-0.68);
   expect(segiTiga(akar)).toBeLessThanOrEqual(15000);
+});
+
+test('tangan: dua lengan sahaja, dan kedua-duanya menyentuh raifel', async () => {
+  const akar = await bacaModel('tangan'), raifel = await bacaModel('raifel-no4');
+  expect(jala(akar).map((n) => n.getName()).sort()).toEqual(['kanan', 'kiri']);
+  expect(segiTiga(akar)).toBeLessThanOrEqual(30000);
+  const { Triangle, Vector3 } = await import('three');
+  const segi = [];
+  for (const nama of ['kayu', 'besi']) {
+    const n = jala(raifel).find((x) => x.getName() === nama), b = bucu(raifel, n).map((v) => new Vector3(v.x, v.y, v.z)), i = n.getMesh().listPrimitives()[0].getIndices();
+    for (let k = 0; k < i.getCount(); k += 3) segi.push(new Triangle(b[i.getScalar(k)], b[i.getScalar(k + 1)], b[i.getScalar(k + 2)]));
+  }
+  const t = new Vector3();
+  for (const nama of ['kanan', 'kiri']) {
+    const b = bucu(akar, jala(akar).find((n) => n.getName() === nama));
+    // hanya lengan bawah dan tangan: tiada bahagian badan lain
+    const panjang = Math.hypot(...['x', 'y', 'z'].map((k) => Math.max(...b.map((v) => v[k])) - Math.min(...b.map((v) => v[k]))));
+    expect(panjang).toBeLessThan(0.62);
+    const sentuh = b.filter((_, k) => k % 12 === 0).map((v) => new Vector3(v.x, v.y, v.z)).filter((v) => segi.some((s) => s.closestPointToPoint(v, t).distanceTo(v) < 0.0025)).length;
+    expect(sentuh, nama).toBeGreaterThan(15);
+    // jari tidak menghalang garis bidik (0.0945 m di atas picu) apabila dilihat melalui lubang pembidik
+    expect(b.filter((v) => v.z < 0.02 && Math.hypot(v.x, v.y - 0.0945) < 0.016), nama + ' menghalang bidikan').toEqual([]);
+  }
 });

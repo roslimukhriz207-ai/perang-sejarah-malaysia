@@ -11,6 +11,7 @@ from mathutils import Matrix, Quaternion, Vector
 
 FPS = 30
 JARI = ('index', 'middle', 'ring', 'pinky')
+PANGKAL_IBU = 0.4
 V = Vector
 
 
@@ -122,8 +123,8 @@ class Rangka:
                 jum += lengkung[j][k]
                 self.letak(f'{j}_0{k + 1}_{s}', Matrix.Rotation(math.radians(jum), 3, paksi_jari) @ asas)
         a = Dt @ F0
-        w = Matrix.Rotation(math.radians(ibu[0]) * (1 if s == 'l' else -1), 3, a) @ Dt
-        for k in range(3):
+        for k in range(3):      # pangkal ibu jari berpusing kurang daripada hujungnya, supaya kulit tidak menembusi tapak tangan
+            w = Matrix.Rotation(math.radians(ibu[0]) * (PANGKAL_IBU if k == 0 else 1) * (1 if s == 'l' else -1), 3, a) @ Dt
             self.letak(f'thumb_0{k + 1}_{s}', Matrix.Rotation(math.radians(ibu[1] * (k + 0.5)), 3, paksi_jari) @ w)
 
     def kunci(self, f):
@@ -151,9 +152,9 @@ GARIS = 0.045             # garis genggaman kayu di atas picu Lee-Enfield No. 4
 PEMBIDIK = 0.0945         # garis bidik di atas picu
 # Genggaman dalam bingkai raifel: x ke kanan, y ke muncung, z ke atas, asalan di picu. Sudut jari dipadankan dengan
 # permukaan model raifel: setiap ruas dilentur sehingga kulitnya menyentuh kayu.
-KANAN = dict(pergelangan=(0.045, -0.150, 0.066), F=(-0.12, 0.80, -0.58), I=(0.10, 0.58, 0.80), kembang=27, ibu=(42, 0),
+KANAN = dict(pergelangan=(0.045, -0.150, 0.066), F=(-0.12, 0.80, -0.58), I=(0.10, 0.58, 0.80), kembang=27, ibu=(75, 10),
              jari=dict(index=(-9, 9, 9), middle=(21, 72, 44), ring=(47, 53, 32), pinky=(37, 42, 25)))
-KIRI = dict(pergelangan=(-0.060, -0.030, 0.026), F=(0.90, 0.42, 0.05), I=(-0.42, 1.0, 0.0), kembang=0, ibu=(16, 0),
+KIRI = dict(pergelangan=(-0.060, -0.030, 0.026), F=(0.90, 0.42, 0.05), I=(-0.42, 1.0, 0.0), kembang=0, ibu=(-25, 0),
             jari=dict(index=(7, 26, 42), middle=(7, 69, 42), ring=(37, 42, 25), pinky=(31, 35, 21)))
 
 

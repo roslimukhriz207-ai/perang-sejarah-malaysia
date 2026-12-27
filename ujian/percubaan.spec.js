@@ -245,3 +245,113 @@ test.describe('konstabel nyata', () => {
     expect(kedua.n).toBeGreaterThan(300); expect(Math.abs(kedua.terang - pertama.terang)).toBeLessThan(12);
   });
 });
+
+test.describe('raifel dan tangan pemain', () => {
+  test.use({ viewport: { width: 480, height: 270 } });
+
+  test('bidikan tepat: pejera dan pembidik di tengah skrin', async ({ p }) => {
+    await p.buka({ akar: PERCUBAAN });
+    await p.mula('darurat');
+    await p.keadaan(() => { window.__uji.input.bidik = true; });
+    await p.maju(2000);
+    const h = await p.keadaan(() => {
+      const g = window.__uji.G(), T = window.THREE;
+      g.sceneModel.updateMatrixWorld(true); g.kameraModel.updateMatrixWorld(true);
+      return ['pejera', 'pembidik'].map((n) => { const v = g.model.raifel.getObjectByName(n).getWorldPosition(new T.Vector3()).project(g.kameraModel); return [v.x, v.y, v.z]; });
+    });
+    for (const [x, y, z] of h) { expect(Math.abs(x)).toBeLessThan(0.01); expect(Math.abs(y)).toBeLessThan(0.01); expect(Math.abs(z)).toBeLessThan(1); }
+    // plat pembidik menjadi lut ketika membidik, dan pejal semula selepas itu
+    const lut = () => p.keadaan(() => window.__uji.G().model.raifel.getObjectByName('pembidik_plat').material.opacity);
+    expect(await lut()).toBeLessThan(0.9);
+    await p.keadaan(() => { window.__uji.input.bidik = false; });
+    await p.maju(2000);
+    expect(await lut()).toBeGreaterThan(0.99);
+  });
+
+  test('peluru keluar dari muncung dan bolt ditarik selepas menembak', async ({ p }) => {
+    await p.buka({ akar: PERCUBAAN });
+    await p.mula('darurat');
+    await p.maju(300);
+    const tembak = await p.keadaan(() => {
+      const g = window.__uji.G(), T = window.THREE, m = g.model.raifel, ud = m.userData;
+      window.__uji.tembakPemain();
+      m.updateMatrixWorld(true);
+      const v = m.worldToLocal(ud.kilat.getWorldPosition(new T.Vector3())), h = m.worldToLocal(m.getObjectByName('hujung').getWorldPosition(new T.Vector3()));
+      return { sama: ud.hujung === m.getObjectByName('hujung'), kilat: ud.kilat.visible, jarak: v.distanceTo(h), z: h.z, y: h.y };
+    });
+    expect(tembak.sama).toBe(true); expect(tembak.kilat).toBe(true);
+    expect(tembak.jarak).toBeLessThan(0.001);
+    expect(tembak.z).toBeCloseTo(-0.772, 2); expect(tembak.y).toBeCloseTo(0.070, 2);
+    // bolt dan tangan kanan bergerak bersama, kemudian kembali ke tempat asal
+    await p.maju(1500);
+    const kitar = await p.keadaan(() => {
+      const g = window.__uji.G(), T = window.THREE, m = g.model.raifel, bolt = m.getObjectByName('bolt'), kanan = m.getObjectByName('kanan'), rekod = [];
+      const z0 = bolt.position.z;
+      const tempat = () => { m.updateMatrixWorld(true); return m.worldToLocal(kanan.getWorldPosition(new T.Vector3())); };
+      const asal = tempat();
+      // bahagian separuh atas skrin yang dilindungi oleh tangan kanan, ketika membidik (paling dekat dengan mata)
+      window.__uji.input.bidik = true; for (let i = 0; i < 60; i++) window.__maju(17);
+      window.__uji.tembakPemain();
+      const tutup = () => {
+        const petak = new Set(), a = kanan.geometry.attributes.position, b = kanan.geometry.morphAttributes.position[0], w = kanan.morphTargetInfluences[0], v = new T.Vector3(), q = new T.Vector3();
+        g.sceneModel.updateMatrixWorld(true);
+        for (let i = 0; i < a.count; i++) {
+          v.fromBufferAttribute(a, i); q.fromBufferAttribute(b, i); if (!kanan.geometry.morphTargetsRelative) q.sub(v);
+          v.addScaledVector(q, w).applyMatrix4(kanan.matrixWorld); if (v.z > -0.01) continue;
+          v.project(g.kameraModel); if (Math.abs(v.x) < 1 && v.y > 0 && v.y < 1) petak.add(Math.floor((v.x + 1) * 10) + ',' + Math.floor(v.y * 5));
+        }
+        return petak.size / 100;
+      };
+      let pandangan = 0;
+      for (let i = 0; i < 90; i++) { window.__maju(17); rekod.push([bolt.position.z - z0, tempat().distanceTo(asal)]); pandangan = Math.max(pandangan, tutup()); }
+      return { tarik: Math.max(...rekod.map((r) => r[0])), tangan: Math.max(...rekod.map((r) => r[1])), akhir: rekod[rekod.length - 1], pandangan };
+    });
+    expect(kitar.tarik).toBeGreaterThan(0.07); expect(kitar.tarik).toBeLessThan(0.11);
+    expect(kitar.tangan).toBeGreaterThan(0.05);
+    expect(kitar.pandangan).toBeLessThan(0.3); // tangan tidak menutup pandangan
+    expect(kitar.akhir[0]).toBeCloseTo(0, 4); expect(kitar.akhir[1]).toBeCloseTo(0, 4);
+  });
+
+  test('isi semula menggerakkan tangan kiri, kemudian mengembalikannya', async ({ p }) => {
+    await p.buka({ akar: PERCUBAAN });
+    await p.mula('darurat');
+    await p.maju(300);
+    await p.keadaan(() => window.__uji.tembakPemain());
+    await p.maju(1500);
+    await p.page.keyboard.press('KeyR');
+    const h = await p.keadaan(() => {
+      const g = window.__uji.G(), T = window.THREE, m = g.model.raifel, kiri = m.getObjectByName('kiri'), rekod = [];
+      let anak = false; kiri.traverseAncestors((x) => { if (x === m.userData.tanganKiri) anak = true; });
+      const kayu = m.getObjectByName('kayu'), tempat = () => { m.updateMatrixWorld(true); return kayu.worldToLocal(kiri.getWorldPosition(new T.Vector3())); };
+      const asal = tempat(), isi = g.isi;
+      for (let i = 0; i < 200; i++) { window.__maju(17); rekod.push(tempat().distanceTo(asal)); }
+      return { anak, isi, jauh: Math.max(...rekod), akhir: rekod[rekod.length - 1], peluru: g.peluru.raifel.kelopak };
+    });
+    expect(h.isi).toBeGreaterThan(0); expect(h.anak).toBe(true);
+    expect(h.jauh).toBeGreaterThan(0.03); expect(h.akhir).toBeCloseTo(0, 4);
+    expect(h.peluru).toBe(10);
+  });
+
+  const bahagianSten = (p) => p.keadaan(() => { const h = []; window.__uji.G().model.sten.traverse((o) => { if (o.isMesh) h.push([o.geometry.type, o.visible, ...o.position.toArray().map((v) => +v.toFixed(4))].join()); }); return h; });
+  test('Sten tidak berubah', async ({ p, browser }) => {
+    await p.buka({ akar: PERCUBAAN });
+    await p.mula('darurat');
+    const konteks = await browser.newContext({ viewport: { width: 480, height: 270 }, baseURL: 'http://localhost/' }), lama = new Permainan(await konteks.newPage());
+    await lama.buka({ akar: PERCUBAAN, laluan: '/?asal=1' });
+    await lama.mula('darurat');
+    const sten = await bahagianSten(p);
+    expect(sten.length).toBeGreaterThan(20);
+    expect(sten).toEqual(await bahagianSten(lama));
+    await konteks.close();
+  });
+
+  test('raifel lama disorok, dan raifel baharu masih ada selepas main semula', async ({ p }) => {
+    await p.buka({ akar: PERCUBAAN });
+    for (let i = 0; i < 2; i++) {
+      await p.mula('darurat');
+      const h = await p.keadaan(() => { const m = window.__uji.G().model.raifel, h = {}; m.traverse((o) => { if (!o.isMesh) return; let n = true; for (let x = o; x !== m; x = x.parent) n = n && x.visible; if (n) h[o.name] = true; }); return Object.keys(h).sort(); });
+      expect(h).toEqual(['besi', 'bolt', 'kanan', 'kayu', 'kelopak', 'kiri', 'pembidik_plat', 'picu', 'tali']);
+      await p.jeda(); await p.keluar();
+    }
+  });
+});

@@ -25,7 +25,7 @@ import tekstur as T
 KERJA = badan.KERJA
 B0 = 0.070                                  # tinggi paksi laras di atas picu
 KAYU, BESI, LOYANG, WEB, LUBANG, KELOPAK = range(1, 7)
-BAHAGIAN = ['kayu', 'besi', 'bolt', 'kelopak', 'picu', 'tali']
+BAHAGIAN = ['kayu', 'besi', 'bolt', 'kelopak', 'picu', 'tali', 'pembidik_plat']
 ASAL = {'bolt': (0, 0, B0), 'kelopak': (0, 0.078, B0 - 0.045), 'picu': (0, 0.002, B0 - 0.048)}     # titik putaran atau gelongsor
 KOSONG = {'hujung': (0, 0.772, B0), 'pejera': (0, 0.718, B0 + 0.0245), 'pembidik': (0, -0.0104, B0 + 0.0245),
           'genggam_kanan': (0, -0.066, B0 - 0.040), 'genggam_kiri': (0, 0.330, B0 - 0.033)}
@@ -257,7 +257,6 @@ def besi():
     for s in (-1, 1):       # telinga pembidik
         a(prisma('telinga_pembidik', [(-0.0165, 0.0110), (0.0065, 0.0110), (0.0065, 0.0165), (0.0040, 0.0215), (0.0005, 0.0225), (-0.0145, 0.0225), (-0.0165, 0.0205)], *sorted((s * 0.0098, s * 0.0140)), BESI, 0.0009))
     a(larik('paksi_pembidik', [(-0.0150, 0.0), (-0.0150, 0.0022), (0.0150, 0.0022), (0.0150, 0.0)], (0, -0.0085, B0 + 0.0172), BESI, (1, 0, 0), 12))
-    a(plat_lubang('pembidik_300', -0.0115, -0.0093, 0.0078, 0.0135, 0.0338, 0.0245, 0.0026, BESI))
     a(kotak('pembidik_600', (-0.0068, 0.0068), (-0.0095, 0.0060), (0.0176, 0.0196), BESI, 0.0005))
     # soket buntut, kunci keselamatan
     a(lof('soket', [condong(p, q, w, 3.0, 0, 28) for p, q, w in (((-0.0330, 0.0070), (-0.0310, -0.0540), 0.0172), ((-0.0318, 0.0086), (-0.0295, -0.0560), 0.0186), ((-0.0175, 0.0092), (-0.0095, -0.0560), 0.0190), ((-0.0160, 0.0080), (-0.0080, -0.0545), 0.0178))], BESI))
@@ -294,6 +293,11 @@ def bolt():
     r = 0.0098
     o.append(larik('tombol', [(-r * math.cos(math.pi * i / 10), r * math.sin(math.pi * i / 10)) for i in range(11)], tombol, BESI, arah, 18))
     return jala.gabung('bolt', o)
+
+
+def pembidik_plat():
+    """Plat berlubang yang berdiri. Berasingan, supaya boleh dikaburkan apabila mata pemain sangat dekat."""
+    return plat_lubang('pembidik_plat', -0.0115, -0.0093, 0.0078, 0.0135, 0.0338, 0.0245, 0.0026, BESI)
 
 
 def kelopak():
@@ -336,7 +340,7 @@ def licin_objek(o):
 
 def peringkat_bentuk():
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    o = [kayu(), besi(), bolt(), kelopak(), picu(), tali()]
+    o = [kayu(), besi(), bolt(), kelopak(), picu(), tali(), pembidik_plat()]
     for x in o:
         if x.name != 'kayu':
             for p in [x.data.uv_layers.active]:

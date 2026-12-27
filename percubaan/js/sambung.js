@@ -4,9 +4,10 @@ import { Aset } from './aset.js';
 import { Pemuat } from './pemuat.js';
 import { Pantulan } from './pantulan.js';
 import { Orang } from './orang.js';
+import { Senjata } from './senjata.js';
 
 const asal = new URLSearchParams(location.search).get('asal') === '1';
-const perlu = ['laterit-warna', 'laterit-normal', 'laterit-arm', 'konstabel', 'raifel-no4'];
+const perlu = ['laterit-warna', 'laterit-normal', 'laterit-arm', 'konstabel', 'raifel-no4', 'tangan'];
 window.Percubaan = { asal, perlu };
 
 const P = window.Permainan, mulaAsal = P.mula, hentiAsal = P.henti;
@@ -51,7 +52,8 @@ const KONSTABEL = [
 
 function pasangNyata() {
   const D = window.Dunia, misi = window.MISI['bukit-kepong'], pasangMisi = misi.pasang, animAsal = D.animOrang;
-  let G = null;
+  const kemaskiniMisi = misi.kemaskini, rakanMisi = misi.rakan;
+  let G = null, raifel = null;
   misi.pasang = (api) => {
     let n = 0;
     G = api.G;
@@ -65,6 +67,9 @@ function pasangNyata() {
     };
     pasangMisi(Object.create(api, { binaRakan: { value: binaRakan } }));
   };
+  // enjin membina model senjata sebelum memanggil rakan()
+  misi.rakan = () => { rakanMisi(); raifel = Senjata.gantiRaifel(G.model.raifel); };
+  misi.kemaskini = (dt) => { kemaskiniMisi(dt); raifel.kemaskini(G); };
   // dalam mod jelajah tiada musuh, jadi raifel diturunkan
   D.animOrang = (o, dt, laju, tunduk, bidik) => (o.nyata ? Orang.anim(o, dt, laju, tunduk, bidik && !G.jelajah) : animAsal(o, dt, laju, tunduk, bidik));
 }
