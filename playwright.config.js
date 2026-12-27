@@ -6,7 +6,7 @@ module.exports = defineConfig({
   testDir: 'ujian',
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
-  workers: 4,
+  workers: process.env.CI ? 2 : 4, // pelayan GitHub tidak mampu melukis empat permainan serentak
   timeout: 180000, // pelayan ujian GitHub jauh lebih perlahan daripada komputer biasa
   reporter: process.env.CI ? [['list'], ['github']] : 'list',
   use: {

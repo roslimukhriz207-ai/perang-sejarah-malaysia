@@ -71,7 +71,7 @@ function pegang(o) {
 
 function kosong(induk, x, y, z) { const g = new THREE.Group(); g.position.set(x, y, z); induk.add(g); return g; }
 
-function bina(nama, { warnaBaju = '#a8956a', lencana = 'polos', kantung = true, songkok = true, raifel = 'raifel-no4', warnaKulit = null, bayang = false } = {}) {
+function bina(nama, { warnaBaju = '#a8956a', lencana = 'polos', kantung = true, songkok = true, raifel = 'raifel-no4', warnaKulit = null, bayang = false, bidik = true } = {}) {
   const { akar, klip } = Aset.klon(nama);
   const g = new THREE.Group(), badan = new THREE.Group();
   g.add(badan); badan.add(akar);
@@ -114,7 +114,7 @@ function bina(nama, { warnaBaju = '#a8956a', lencana = 'polos', kantung = true, 
     lengan: ['upperarm_l', 'lowerarm_l', 'hand_l'].map((n) => akar.getObjectByName(n)), berat: null
   };
   o.genggam = kiraGenggaman(nama, o);
-  anim(o, 0, 0, 0, true);
+  anim(o, 0, 0, 0, bidik);
   return o;
 }
 

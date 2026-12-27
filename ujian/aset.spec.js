@@ -3,6 +3,7 @@
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
+const { execFileSync } = require('child_process');
 const { test, expect } = require('@playwright/test');
 
 const AKAR = path.join(__dirname, '..');
@@ -39,6 +40,20 @@ test('senarai.json sepadan dengan saiz dan SHA-256 setiap fail', () => {
 test('muat turun percubaan tidak melebihi 40 MB', () => {
   const jumlah = semuaFail(BINAAN).reduce((n, f) => n + fs.statSync(f).size, 0);
   expect(jumlah).toBeLessThanOrEqual(40 * 1024 * 1024);
+});
+
+// ---------- laman ----------
+test('laman: permainan sekarang tidak berubah', () => {
+  execFileSync(process.execPath, [path.join(AKAR, 'alat/bina.mjs'), '--laman']);
+  const LAMAN = path.join(AKAR, 'binaan/laman'), WEB = path.join(AKAR, 'web');
+  const fail = semuaFail(WEB).map((f) => path.relative(WEB, f)).sort();
+  expect(fail.length).toBeGreaterThan(20);
+  for (const f of fail) expect(fs.readFileSync(path.join(LAMAN, f)).equals(fs.readFileSync(path.join(WEB, f))), f).toBe(true);
+  // tiada apa-apa lain di atas selain folder percubaan, dan percubaan itu lengkap
+  expect(semuaFail(LAMAN).map((f) => path.relative(LAMAN, f)).filter((f) => !f.startsWith('percubaan' + path.sep)).sort()).toEqual(fail);
+  const isi = (d) => semuaFail(d).map((f) => path.relative(d, f)).sort();
+  expect(isi(path.join(LAMAN, 'percubaan'))).toEqual(isi(BINAAN));
+  expect(isi(BINAAN)).toContain('index.html');
 });
 
 // ---------- model ----------

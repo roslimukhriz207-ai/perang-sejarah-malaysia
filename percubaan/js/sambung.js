@@ -72,7 +72,7 @@ function pasangNyata() {
       const k = nama === 'Konstabel' && KONSTABEL[n++];
       if (!k) return api.binaRakan(jenis, x, z, y, nama);
       const binaAsal = D.binaOrang;
-      D.binaOrang = (_, opsyen) => Orang.bina('konstabel', { ...k.rupa, bayang: opsyen.bayang });
+      D.binaOrang = (_, opsyen) => Orang.bina('konstabel', { ...k.rupa, bayang: opsyen.bayang, bidik: !G.jelajah });
       try { return api.binaRakan(jenis, k.x ?? x, k.z ?? z, k.y ?? y, nama); } finally { D.binaOrang = binaAsal; }
     };
     pasangMisi(Object.create(api, { binaRakan: { value: binaRakan } }));
@@ -89,8 +89,8 @@ function pasangNyata() {
   // enjin membina model senjata sebelum memanggil rakan()
   misi.rakan = () => { rakanMisi(); raifel = Senjata.gantiRaifel(G.model.raifel); };
   misi.kemaskini = (dt) => { kemaskiniMisi(dt); raifel.kemaskini(G); Malam.kemaskini(); };
-  // dalam mod jelajah tiada musuh, jadi raifel diturunkan
-  D.animOrang = (o, dt, laju, tunduk, bidik) => (o.nyata ? Orang.anim(o, dt, laju, tunduk, bidik && !G.jelajah) : animAsal(o, dt, laju, tunduk, bidik));
+  // dalam mod jelajah tiada musuh, jadi konstabel berdiri dengan raifel diturunkan
+  D.animOrang = (o, dt, laju, tunduk, bidik) => (o.nyata ? Orang.anim(o, dt, laju, G.jelajah ? 0 : tunduk, bidik && !G.jelajah) : animAsal(o, dt, laju, tunduk, bidik));
 }
 if (!asal) pasangNyata();
 

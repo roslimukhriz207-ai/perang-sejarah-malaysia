@@ -86,7 +86,7 @@ function pasang() {
     l.decay = 2; l.distance = JARAK;
     if (!saiz[i]) return;
     l.castShadow = true; l.shadow.mapSize.set(saiz[i], saiz[i]); l.shadow.camera.near = 0.3; l.shadow.camera.far = JARAK;
-    l.shadow.radius = 3; l.shadow.bias = -0.004; l.shadow.normalBias = 0.03;
+    l.shadow.radius = 3; // tanpa bias: three.js melukis sisi belakang objek ke dalam peta bayang, dan bias memisahkan bayang daripada kakinya
   });
   if (!saiz.length) return;
   // Pokok jauh dari pelita, tetapi setiap jenis ialah satu InstancedMesh besar yang akan dilukis pada setiap muka bayang.

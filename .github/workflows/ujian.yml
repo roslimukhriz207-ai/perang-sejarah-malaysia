@@ -12,6 +12,11 @@ jobs:
   uji:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    # every test draws the game without a graphics card, so one machine cannot run them all in time
+    strategy:
+      fail-fast: false
+      matrix:
+        bahagian: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@v4
 
@@ -26,4 +31,4 @@ jobs:
           npx playwright install --with-deps --only-shell chromium
 
       - name: Play every mission
-        run: npm test
+        run: npm test -- --shard=${{ matrix.bahagian }}/4

@@ -1,4 +1,5 @@
 // Membina salinan percubaan ke binaan/percubaan. Jalankan dengan: npm run bina
+// Dengan --laman: membina seluruh laman ke binaan/laman, iaitu web/ tanpa perubahan di atas dan percubaan di dalam percubaan/.
 import { build } from 'esbuild';
 import { cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
@@ -6,7 +7,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const AKAR = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
-const KELUAR = path.join(AKAR, 'binaan/percubaan');
+const LAMAN = process.argv.includes('--laman') && path.join(AKAR, 'binaan/laman');
+const KELUAR = LAMAN ? path.join(LAMAN, 'percubaan') : path.join(AKAR, 'binaan/percubaan');
 const dari = (...p) => path.join(AKAR, ...p);
 const ke = (...p) => path.join(KELUAR, ...p);
 
@@ -21,7 +23,8 @@ async function halaman() {
   return html;
 }
 
-await rm(KELUAR, { recursive: true, force: true });
+await rm(LAMAN || KELUAR, { recursive: true, force: true });
+if (LAMAN) await cp(dari('web'), LAMAN, { recursive: true });
 await mkdir(KELUAR, { recursive: true });
 await build({
   entryPoints: [dari('percubaan/js/masuk.js')], outfile: ke('permainan.js'),
@@ -32,4 +35,4 @@ await writeFile(ke('index.html'), await halaman());
 for (const f of ['fonts', 'icons', 'manifest.webmanifest']) await cp(dari('web', f), ke(f), { recursive: true });
 for (const f of ['css', 'aset']) if (existsSync(dari('percubaan', f))) await cp(dari('percubaan', f), ke(f), { recursive: true });
 await cp(dari('node_modules/three/examples/jsm/libs/basis'), ke('basis'), { recursive: true });
-console.log('Siap: binaan/percubaan');
+console.log('Siap: ' + path.relative(AKAR, LAMAN || KELUAR));

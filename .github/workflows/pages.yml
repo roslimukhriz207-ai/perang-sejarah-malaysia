@@ -3,7 +3,7 @@ name: Put the web version online
 on:
   push:
     branches: [main]
-    paths: ['web/**', '.github/workflows/pages.yml']
+    paths: ['web/**', 'percubaan/**', 'alat/bina.mjs', 'package-lock.json', '.github/workflows/pages.yml']
   workflow_dispatch:
 
 permissions:
@@ -28,9 +28,18 @@ jobs:
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      # the current game stays at the top; the realistic trial goes in percubaan/
+      - name: Build the site
+        run: |
+          npm ci
+          node alat/bina.mjs --laman
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: web
+          path: binaan/laman
       - id: deploy
         uses: actions/deploy-pages@v4

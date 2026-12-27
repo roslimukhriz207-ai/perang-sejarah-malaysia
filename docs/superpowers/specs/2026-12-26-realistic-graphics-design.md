@@ -1,6 +1,6 @@
 # Realistic graphics: Bukit Kepong first
 
-Status: approved by the owner on 26 December 2026. Step 1, the [reference sheet](../../rujukan/bukit-kepong.md), is approved too. Step 2, the trial scene, has a [build plan](../plans/2026-12-26-trial-scene-bukit-kepong.md), approved and being built in a separate preview copy. Building pauses after the constable model until the owner has judged it.
+Status: approved by the owner on 26 December 2026. Step 1, the [reference sheet](../../rujukan/bukit-kepong.md), is approved too. Step 2, the trial scene, has a [build plan](../plans/2026-12-26-trial-scene-bukit-kepong.md), approved and built in a separate preview copy. The owner judged the constable good enough on 27 December 2026. Step 3 waits until the owner has played the trial and measured its speed on a real computer.
 
 Items marked **(my call)** were proposed by Claude, not asked for by the owner. Change any of them.
 

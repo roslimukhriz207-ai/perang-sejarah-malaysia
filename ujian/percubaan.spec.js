@@ -499,6 +499,28 @@ test.describe('malam tanpa bulan', () => {
     });
   }
 
+  test.describe('bayang pelita di tanah', () => {
+    test.use({ viewport: { width: 960, height: 540 } });
+    for (const kualiti of ['tinggi', 'sederhana']) {
+      test(`bayang peti bermula tepat di tepi peti, ${kualiti}`, async ({ p }) => {
+        await p.buka({ akar: PERCUBAAN, kualiti });
+        await p.mula('darurat');
+        await p.maju(500);
+        const h = await p.keadaan(() => {
+          const G = window.__uji.G(), T = window.THREE, k = document.getElementById('kanvasPermainan'), c = document.createElement('canvas'); c.width = k.width; c.height = k.height;
+          Object.assign(G.pemain, { x: 0.2, z: -9.6 }); G.yaw = 5.6; G.pitch = -0.5; G.sceneModel.visible = false; G.renderer.render = window.__lukisAsal;
+          for (let i = 0; i < 3; i++) window.__maju(17);
+          const g = c.getContext('2d'); g.drawImage(k, 0, 0);
+          // purata kecerahan tanah di sekeliling satu titik dunia
+          const cerah = (x, z) => { const v = new T.Vector3(x, 0, z).project(G.camera), d = g.getImageData(Math.round((v.x + 1) / 2 * k.width) - 2, Math.round((1 - v.y) / 2 * k.height) - 1, 5, 3).data; let t = 0; for (let i = 0; i < d.length; i += 4) t += d[i] + d[i + 1] + d[i + 2]; return t / (d.length / 4); };
+          return { tepi: cerah(1.09, -11.5), bayang: cerah(0.95, -11.45), terang: cerah(0.3, -11.9) }; // sisi peti di x = 1.15; pelita di sebelah kanannya
+        });
+        expect(h.terang, JSON.stringify(h)).toBeGreaterThan(h.bayang * 1.4);
+        expect(h.tepi, JSON.stringify(h)).toBeLessThan(h.bayang * 1.2);
+      });
+    }
+  });
+
   test.describe('membidik dalam gelap', () => {
     test.use({ viewport: { width: 1280, height: 720 } });
     for (const kualiti of ['tinggi', 'rendah']) {
@@ -545,6 +567,15 @@ test.describe('malam tanpa bulan', () => {
         for (let i = 0; i < 3; i++) expect(Math.abs(h.warna[0][i] - h.warna[1][i]), JSON.stringify(h)).toBeLessThanOrEqual(3);
       });
     }
+  });
+
+  test('Jelajah: raifel konstabel diturunkan sejak bingkai pertama', async ({ p }) => {
+    await p.buka({ akar: PERCUBAAN });
+    await p.mula('darurat', 'jelajah');
+    const gaya = () => p.keadaan(() => window.__uji.G().rakan.filter((r) => r.o.nyata).map((r) => Object.keys(r.o.berat).filter((k) => r.o.berat[k] > 0.01).join()));
+    expect(await gaya()).toEqual(['diri', 'diri']);
+    await p.maju(100);
+    expect(await gaya()).toEqual(['diri', 'diri']);
   });
 
   test('Jelajah kekal siang', async ({ p, context }) => {
