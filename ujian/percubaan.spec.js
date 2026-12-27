@@ -603,7 +603,8 @@ test.describe('malam tanpa bulan', () => {
     });
     for (const [width, height] of [[960, 540], [2560, 1080]]) {
       await p.page.setViewportSize({ width, height });
-      await p.page.waitForFunction((w) => window.__uji.G().renderer.domElement.width === w, width);
+      // tunggu dari Node: waitForFunction memakai pemasa pelayar, yang dibekukan oleh jam palsu
+      await expect.poll(() => p.keadaan(() => window.__uji.G().renderer.domElement.width)).toBe(width);
       expect(await saiz()).toEqual({ komposer: [width, height], ao: [width, height], gred: [width, height], nisbah: width / height });
     }
   });
