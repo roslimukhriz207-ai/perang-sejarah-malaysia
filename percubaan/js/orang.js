@@ -51,7 +51,14 @@ function pegang(o) {
   _m.compose(_t.divideScalar(jumlah), _q2, _s.set(1, 1, 1)).premultiply(o.soket.matrixWorld).decompose(_t, _q2, _s);
   const [atas, bawah, tangan] = o.lengan;
   _a.setFromMatrixPosition(atas.matrixWorld); _b.setFromMatrixPosition(bawah.matrixWorld); _c.setFromMatrixPosition(tangan.matrixWorld);
-  const l1 = _a.distanceTo(_b), l2 = _b.distanceTo(_c), d = Math.min(_a.distanceTo(_t), (l1 + l2) * 0.998);
+  const l1 = _a.distanceTo(_b), l2 = _b.distanceTo(_c), jangkau = (l1 + l2) * 0.985;
+  // sasaran di luar jangkauan: tangan menggelongsor sepanjang kayu ke titik terdekat yang sampai
+  _u.subVectors(_t, _a);
+  if (_u.length() > jangkau) {
+    const kayu = _s.setFromMatrixColumn(o.soket.matrixWorld, 2).normalize(), b = _u.dot(kayu), akar = Math.sqrt(Math.max(b * b - _u.lengthSq() + jangkau * jangkau, 0));
+    _t.addScaledVector(kayu, b < 0 ? -b - akar : akar - b);
+  }
+  const d = Math.min(_a.distanceTo(_t), jangkau);
   const sudut = (x) => Math.acos(Math.min(Math.max((l1 * l1 + l2 * l2 - x * x) / (2 * l1 * l2), -1), 1)); // sudut siku bagi jarak bahu ke tangan
   const paksi = _u.subVectors(_a, _b).cross(_c.clone().sub(_b)).normalize();
   if (paksi.lengthSq() > 0.5) putar(bawah, _q.setFromAxisAngle(paksi, sudut(d) - sudut(_a.distanceTo(_c))));

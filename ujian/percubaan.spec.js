@@ -175,16 +175,16 @@ test.describe('konstabel nyata', () => {
     // jarak tangan dari paksi raifel (x ke kanan, y ke atas), dibandingkan dengan gaya membidik; tangan boleh menggelongsor sepanjang kayu
     const jarak = await p.keadaan((cari) => {
       const T = window.THREE, o = eval(cari)()[0], soket = o.g.getObjectByName('soket_raifel'), tangan = o.g.getObjectByName('hand_l');
-      const ukur = (laju, tunduk) => {
-        for (let i = 0; i < 20; i++) window.Dunia.animOrang(o, 0.1, laju, tunduk, true);
+      const ukur = (laju, tunduk, bidik = true) => {
+        for (let i = 0; i < 20; i++) window.Dunia.animOrang(o, 0.1, laju, tunduk, bidik);
         o.g.updateWorldMatrix(true, true);
         return soket.worldToLocal(tangan.getWorldPosition(new T.Vector3()));
       };
       const asas = ukur(0, 0), h = {};
-      for (const [l, t] of [[0, 0.25], [0, 1], [0.1, 0], [0.15, 0], [0.2, 0.3], [0.5, 0], [0.9, 0]]) { const v = ukur(l, t); h[l + '/' + t] = Math.hypot(v.x - asas.x, v.y - asas.y); }
+      for (const bidik of [true, false]) for (const [l, t] of [[0, 0], [0, 0.25], [0, 1], [0.1, 0], [0.15, 0], [0.2, 0.3], [0.5, 0], [0.9, 0]]) { const v = ukur(l, t, bidik); h[(bidik ? 'bidik ' : 'santai ') + l + '/' + t] = Math.hypot(v.x - asas.x, v.y - asas.y); }
       return h;
     }, konstabel.toString());
-    for (const [gaya, d] of Object.entries(jarak)) expect(d, gaya).toBeLessThan(0.006);
+    expect(Object.entries(jarak).filter(([, d]) => d >= 0.006)).toEqual([]);
   });
 
   test('warna baju, lencana, kantung dan raifel boleh ditukar', async ({ p }) => {

@@ -103,6 +103,9 @@ class Rangka:
         F0, I0, N0 = self.tangan[s]
         Dt = bingkai(F, I) @ bingkai(F0, I0).transposed()
         up, lo, h = 'upperarm_' + s, 'lowerarm_' + s, 'hand_' + s
+        lengan = (self.asal[lo] - self.asal[up]).length + (self.asal[h] - self.asal[lo]).length
+        if (pergelangan - self.P[up]).length > lengan * 0.985:
+            raise ValueError(f'tangan {s} tidak sampai ke raifel: {(pergelangan - self.P[up]).length / lengan:.3f} panjang lengan')
         self.dua_tulang(up, lo, h, pergelangan, kutub)
         # agihkan separuh pusingan pergelangan ke lengan bawah supaya kulit tidak terpulas
         paksi = (self.P[h] - self.P[lo]).normalized()
@@ -154,7 +157,7 @@ KIRI = dict(pergelangan=(-0.060, -0.030, 0.026), F=(0.90, 0.42, 0.05), I=(-0.42,
             jari=dict(index=(7, 26, 42), middle=(7, 69, 42), ring=(37, 42, 25), pinky=(31, 35, 21)))
 
 
-def raifel(r, T, m, k=V((0, 0, 1)), siku_kanan=V((-0.75, 0.15, -0.65)), siku_kiri=V((0.25, 0.1, -1)), depan=0.36):
+def raifel(r, T, m, k=V((0, 0, 1)), siku_kanan=V((-0.75, 0.15, -0.65)), siku_kiri=V((0.25, 0.1, -1)), depan=0.30):
     """Letak kedua-dua tangan pada raifel. T: garis genggaman tepat di atas picu, m: arah muncung, k: arah atas raifel, depan: jarak tangan kiri."""
     m = m.normalized()
     k = (k - m * k.dot(m)).normalized()
@@ -203,17 +206,17 @@ def diri(r, t):
     kaki(r, 'l', 0.155, -0.085, hala=8)
     kaki(r, 'r', -0.165, 0.055, hala=-22)
     T = r.titik('spine_03', (-0.150, -0.195, 1.085)) + V((0, 0, 0.003 * n))
-    raifel(r, T, rz(1.2 * g) @ V((0.40, -0.80, -0.44)), V((0.1, -0.35, 1)), siku_kanan=V((-0.7, 0.7, -0.4)))
+    raifel(r, T, rz(1.2 * g) @ V((0.68, -0.58, -0.40)), V((0.1, -0.35, 1)), siku_kanan=V((-0.7, 0.7, -0.4)), depan=0.30)
 
 
 def _bidik(r, n, g, T_naik=0.0):
     """Bahagian atas badan ketika membidik: popor di bahu, pipi pada kayu, mata kanan di garis bidik."""
-    badan(r, [rz(-20) @ rx(3), rz(-25) @ rx(6) @ ry(-1), rz(-30) @ rx(8 - 0.5 * n) @ ry(-3)],
+    badan(r, [rz(-23) @ rx(3), rz(-32) @ rx(6) @ ry(-1), rz(-41) @ rx(8 - 0.5 * n) @ ry(-3)],
           rz(-13) @ rx(15) @ ry(-19), rz(-4) @ rx(9) @ ry(-23), (24, 10))
     mata = r.titik('head', MATA)
     poket = r.titik('spine_03', (-0.108, -0.108, 1.335))
     T = V((mata.x - 0.004, poket.y - 0.325, mata.z - (PEMBIDIK - GARIS) + T_naik))
-    raifel(r, T + V((0.0010 * g, 0, 0.0016 * n)), V((0.004 * g, -1, 0.004 * n)), siku_kanan=V((-0.9, 0.05, -0.42)), siku_kiri=V((0.30, 0.0, -1)), depan=0.33)
+    raifel(r, T + V((0.0010 * g, 0, 0.0016 * n)), V((0.004 * g, -1, 0.004 * n)), siku_kanan=V((-0.9, 0.05, -0.42)), siku_kiri=V((0.30, 0.0, -1)), depan=0.28)
     return mata, poket
 
 
@@ -266,7 +269,7 @@ def _merentang(r, ayun, naik):
     """Raifel dibawa merentang dada, muncung ke atas sebelah kiri."""
     T = r.titik('spine_03', (-0.140, -0.215, 1.095)) + V((0, 0, naik))
     m = r.D['spine_03'] @ V((0.66, -0.30, 0.66))
-    raifel(r, T, rz(ayun) @ m, r.D['spine_03'] @ V((-0.5, -0.55, 0.66)), siku_kanan=V((-0.8, 0.6, -0.4)), siku_kiri=V((0.75, 0.2, -0.75)), depan=0.34)
+    raifel(r, T, rz(ayun) @ m, r.D['spine_03'] @ V((-0.5, -0.55, 0.66)), siku_kanan=V((-0.8, 0.6, -0.4)), siku_kiri=V((0.75, 0.2, -0.75)), depan=0.30)
 
 
 def jalan(r, t):
