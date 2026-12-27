@@ -105,6 +105,105 @@ test('keluar semasa memuat, kemudian mula misi Melaka: Melaka kekal', async ({ p
   expect(await p.keadaan(() => window.__uji.G().misi.id)).toBe('melaka-1511');
 });
 
+// kira permintaan bagi setiap fail dalam aset/, dan yang sudah diterima sepenuhnya
+function kiraAset(p) {
+  const kira = { diminta: {}, siap: 0 }, nama = (r) => (/\/aset\/(.+?)(\?|$)/.exec(r.url()) || [])[1];
+  p.page.on('request', (r) => { const n = nama(r); if (n) kira.diminta[n] = (kira.diminta[n] || 0) + 1; });
+  p.page.on('requestfinished', (r) => { if (nama(r)) kira.siap++; });
+  return kira;
+}
+
+test('pembuka tekstur gagal dimuatkan: model yang sudah diterima tidak dimuat turun semula', async ({ p }) => {
+  await p.buka({ akar: PERCUBAAN });
+  const kira = kiraAset(p);
+  let putus = true;
+  await p.page.route('**/basis/basis_transcoder.wasm', async (route) => {
+    if (!putus) return route.fallback();
+    putus = false;
+    await expect.poll(() => kira.siap).toBeGreaterThanOrEqual(4);
+    return route.abort();
+  });
+  await mulaTanpaTunggu(p);
+  await expect(p.page.locator('#pemuatRalat')).toBeVisible({ timeout: 20000 });
+  p.ralat = p.ralat.filter((r) => !r.includes('net::ERR_FAILED'));
+  await p.page.getByRole('button', { name: 'Cuba lagi' }).click();
+  await p.tungguMula();
+  for (const [f, n] of Object.entries(kira.diminta)) expect(n, f).toBe(1);
+});
+
+test('pembuka tekstur perlahan tetapi masih bergerak: tiada mesej ralat', async ({ p }) => {
+  await p.page.addInitScript(() => {
+    const asal = window.fetch;
+    window.fetch = async (alamat, ...lain) => {
+      const r = await asal.call(window, alamat, ...lain);
+      if (!/basis_transcoder\.wasm/.test(alamat.url || alamat)) return r;
+      // enam bahagian, satu setiap 10 saat
+      const isi = new Uint8Array(await r.arrayBuffer()), saiz = Math.ceil(isi.length / 6);
+      let n = 0;
+      window.__bahagian = () => n;
+      return new Response(new ReadableStream({
+        async pull(c) {
+          await new Promise((ok) => setTimeout(ok, 10000));
+          c.enqueue(isi.slice(n * saiz, ++n * saiz));
+          if (n === 6) c.close();
+        }
+      }), { headers: { 'Content-Type': 'application/wasm' } });
+    };
+  });
+  await p.buka({ akar: PERCUBAAN });
+  const kira = kiraAset(p);
+  await mulaTanpaTunggu(p);
+  await expect.poll(() => kira.siap).toBeGreaterThanOrEqual(4);
+  await expect.poll(() => p.keadaan(() => !!window.__bahagian)).toBe(true);
+  for (let i = 1; i <= 6; i++) {
+    await p.maju(10000);
+    await expect(p.page.locator('#pemuatRalat')).toBeHidden();
+    await expect.poll(() => p.keadaan(() => window.__bahagian())).toBe(i);
+  }
+  await p.tungguMula();
+});
+
+test('tiada WebGL 2: mesej tentang kad grafik, bukan internet, dan tiada muat turun', async ({ p }) => {
+  await p.page.addInitScript(() => {
+    const asal = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (jenis, ...lain) { return /webgl/.test(jenis) ? null : asal.call(this, jenis, ...lain); };
+  });
+  await p.buka({ akar: PERCUBAAN });
+  const kira = kiraAset(p);
+  await mulaTanpaTunggu(p);
+  await expect(p.page.locator('#notisMenu, #notis').filter({ hasText: 'WebGL 2' })).toBeVisible();
+  await expect(p.page.locator('#skrinUtama')).toHaveClass(/aktif/);
+  await expect(p.page.locator('#pemuat')).toBeHidden();
+  expect(kira.diminta).toEqual({});
+  p.ralat = p.ralat.filter((r) => !r.includes('WebGL')); // three.js sendiri melaporkannya
+});
+
+test('pemain menukar tab semasa memuat: permainan bermula dalam keadaan jeda', async ({ p }) => {
+  await p.buka({ akar: PERCUBAAN });
+  let lepas; const tahan = new Promise((r) => { lepas = r; });
+  await p.page.route('**/aset/laterit-warna*', async (route) => { await tahan; return route.fallback(); });
+  await mulaTanpaTunggu(p);
+  await expect(p.page.locator('#pemuat')).toBeVisible();
+  const tab = (sorok) => p.keadaan((s) => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => s }); document.dispatchEvent(new Event('visibilitychange')); }, sorok);
+  await tab(true);
+  lepas();
+  await p.tungguMula();
+  expect(await p.keadaan(() => window.__uji.G().jeda)).toBe(true);
+  await tab(false);
+  await expect(p.page.locator('#btnJedaKeluar')).toBeVisible();
+});
+
+test('kemajuan dan tetapan percubaan berasingan daripada permainan sekarang', async ({ p }) => {
+  await p.buka({ akar: PERCUBAAN, kualiti: 'tinggi' });
+  const simpanan = () => p.keadaan(() => localStorage.getItem('perangSejarah.v1'));
+  await p.keadaan(() => localStorage.setItem('perangSejarah.v1', JSON.stringify({ kualiti: 'tinggi', catatan: ['sten'], selesai: ['melaka-1511'] })));
+  const sebelum = await simpanan();
+  await p.tekan('#pilihKualiti [data-k="rendah"]');
+  await p.tekan('#btnPadamKemajuan'); await p.tekan('#btnPadamKemajuan');
+  expect(await simpanan()).toBe(sebelum);
+  expect(await p.keadaan(() => JSON.parse(localStorage.getItem('perangSejarah.percubaan.v1')).kualiti)).toBe('rendah');
+});
+
 test('kad grafik tanpa tekstur mampat masih berfungsi', async ({ p }) => {
   await p.page.addInitScript(() => {
     const asal = WebGL2RenderingContext.prototype.getExtension;
@@ -629,6 +728,26 @@ test.describe('malam tanpa bulan', () => {
       expect(h.env).toEqual([true, true]);
     });
   }
+
+  test('cahaya tepi malam pada musuh tidak terbawa ke misi lain', async ({ p }) => {
+    await p.buka({ akar: PERCUBAAN });
+    // kekuatan cahaya tepi tambahan pada bahan musuh, seperti yang akan diterima oleh kad grafik
+    const jauh = () => p.keadaan(() => {
+      const nilai = [];
+      window.Dunia.binaOrang('pengganas', { senjata: true, senjataJenis: 'moden' }).g.traverse((o) => {
+        if (!o.isMesh || !o.material.userData.jauh) return;
+        const { vertexShader, fragmentShader } = window.THREE.ShaderLib.standard, sh = { uniforms: {}, vertexShader, fragmentShader };
+        o.material.onBeforeCompile(sh);
+        nilai.push(sh.uniforms.uJauh.value);
+      });
+      return Math.max(...nilai);
+    });
+    await p.mula('darurat'); await p.maju(500);
+    expect(await jauh()).toBeGreaterThan(1);
+    await p.jeda(); await p.keluar();
+    await p.mula('konfrontasi'); await p.maju(500);
+    expect(await jauh()).toBe(0);
+  });
 
   test('misi lain tidak terjejas', async ({ p }) => {
     await p.buka({ akar: PERCUBAAN, kualiti: 'tinggi' });

@@ -59,7 +59,8 @@ class Permainan {
     });
     await page.addInitScript((k) => {
       window.__UJI = true;
-      localStorage.setItem('perangSejarah.v1', JSON.stringify({ kualiti: k, catatan: [], selesai: [], suara: false }));
+      // permainan sekarang dan salinan percubaan menyimpan kemajuan secara berasingan
+      for (const kunci of ['perangSejarah.v1', 'perangSejarah.percubaan.v1']) localStorage.setItem(kunci, JSON.stringify({ kualiti: k, catatan: [], selesai: [], suara: false }));
     }, kualiti);
     if (jamPalsu) await page.addInitScript(pasangJamPalsu);
     await page.goto(laluan);

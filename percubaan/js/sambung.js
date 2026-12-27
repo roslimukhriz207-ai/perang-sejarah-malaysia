@@ -1,6 +1,6 @@
 // Menyambungkan grafik nyata kepada permainan dari luar. Tiada fail di bawah web/ yang diubah.
 // /?asal=1 mematikan semua grafik baharu, supaya gambar sebelum dan selepas boleh dibandingkan.
-import { Aset } from './aset.js';
+import { Aset, RalatGrafik } from './aset.js';
 import { Pemuat } from './pemuat.js';
 import { Pantulan } from './pantulan.js';
 import { Orang } from './orang.js';
@@ -40,8 +40,15 @@ P.mula = (opsyen, cb) => {
     if (muatan !== ini) return;
     muatan = null;
     Pemuat.tutup();
-    if (mulaAsal(opsyen, cb) && !opsyen.sentuhan) ulangPanduan();
-  }, () => { if (muatan === ini) Pemuat.ralat(cuba); }).catch((e) => window.reportError(e));
+    if (!mulaAsal(opsyen, cb)) return;
+    if (!opsyen.sentuhan) ulangPanduan();
+    if (document.hidden) P.mintaJeda(); // pemain menukar tab semasa memuat; enjin hanya menjeda apabila tab ditukar kemudian
+  }, (e) => {
+    if (muatan !== ini) return;
+    if (!(e instanceof RalatGrafik)) return Pemuat.ralat(cuba);
+    batal();
+    cb.ralat('Versi percubaan ini memerlukan WebGL 2, yang tidak disokong oleh pelayar atau kad grafik ini.');
+  }).catch((e) => window.reportError(e));
   cuba();
   return true;
 };
@@ -97,5 +104,5 @@ if (!asal) pasangNyata();
 // pembilang F3 berfungsi dalam semua misi, dan juga dengan grafik asal supaya kelajuannya boleh dibandingkan
 for (const misi of Object.values(window.MISI)) {
   const { pasang } = misi;
-  misi.pasang = (api) => { Ukur.sedia(api); return pasang(api); };
+  misi.pasang = (api) => { Malam.padamJauh(); Ukur.sedia(api); return pasang(api); };
 }

@@ -30,7 +30,8 @@ function kuatPantulan() {
   G.sceneModel.environmentIntensity = G.jelajah ? 1 : 0.6;
 }
 
-// Tanpa bulan, musuh yang jauh hilang dalam gelap. Cahaya tepi enjin dikuatkan mengikut jarak, pada bahan pakaian musuh sahaja.
+// Tanpa bulan, musuh yang jauh hilang dalam gelap. Cahaya tepi enjin dikuatkan mengikut jarak pada bahan musuh.
+// Bahan dalam dunia.js dikongsi mengikut warna, juga oleh watak lama lain dan misi lain, jadi nilainya disifarkan pada permulaan setiap misi.
 const uJauh = { value: 0 }, KUAT_JAUH = 3;
 function terangJauh(m) {
   if (m.userData.jauh || !m.customProgramCacheKey().startsWith('rim')) return;
@@ -51,7 +52,7 @@ let G = null, lampu = [], pokok = [], bingkai = 0;
 // Dipanggil selepas peta misi dibina dan sebelum enjin membina cahaya: susun pelita supaya yang menyala mendapat lampu.
 function sediaPelita(permainan) {
   G = permainan; lampu = []; pokok = []; bingkai = 0;
-  kuatPantulan(); uJauh.value = 0;
+  kuatPantulan();
   if (G.jelajah) return;
   const nyala = NYALA.map(([x, z]) => G.pelita.find((p) => p.x === x && p.z === z)), gelap = new THREE.MeshStandardMaterial({ color: 0x2b2620, roughness: 0.35 });
   const padam = G.pelita.filter((p) => !nyala.includes(p));
@@ -76,7 +77,7 @@ function pasang() {
   // cahaya langit: dari atas pada waktu malam, kemudian turun ke arah matahari terbit tanpa melompat
   G.bulan.position.set = function () { this.x = 70; this.y = 110 - 70 * landai(G.subuh, 0, 0.6); this.z = 30; return this; };
 
-  // bahan pakaian dikongsi oleh semua musuh, jadi seorang contoh sudah cukup
+  // bahan dikongsi oleh semua musuh, jadi seorang contoh sudah cukup
   D.binaOrang('pengganas', { senjata: true, senjataJenis: 'moden' }).g.traverse((o) => { if (o.isMesh) terangJauh(o.material); });
 
   const saiz = BAYANG[G.kualiti];
@@ -126,4 +127,6 @@ function kemaskini() {
   pokok.forEach((o) => { o.castShadow = !giliran; });
 }
 
-export const Malam = { suasana, persekitaran, sediaPelita, pasang, kemaskini };
+const padamJauh = () => { uJauh.value = 0; };
+
+export const Malam = { suasana, persekitaran, sediaPelita, pasang, kemaskini, padamJauh };

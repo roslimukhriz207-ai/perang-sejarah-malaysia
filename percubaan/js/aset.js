@@ -10,10 +10,16 @@ const HAD_SENYAP = 30000; // ms tanpa data baharu sebelum muat turun dianggap ga
 const SERENTAK = 4;
 
 const siap = new Map();   // nama -> Texture atau GLTF
+const mentah = new Map(); // nama -> bait yang sudah diterima tetapi masih menunggu pembuka tekstur
 const sedang = new Map(); // nama -> { janji, diterima, isyarat, berubah }
 
 export class RalatAset extends Error {
   constructor(fail, sebab) { super('Gagal memuatkan ' + fail + ': ' + sebab); this.name = 'RalatAset'; this.fail = fail; }
+}
+
+// Kad grafik atau pelayar tidak dapat menjalankan enjin 3D. Mencuba lagi tidak membantu.
+export class RalatGrafik extends Error {
+  constructor(sebab) { super(sebab); this.name = 'RalatGrafik'; }
 }
 
 function rekod(nama) {
@@ -21,8 +27,7 @@ function rekod(nama) {
   return senarai[nama];
 }
 
-async function muatTurun(nama, kerja) {
-  const { fail, bait, sha } = rekod(nama);
+async function muatTurun(alamat, bait, kerja) {
   const pemutus = new AbortController(), putus = () => pemutus.abort();
   if (kerja.isyarat.aborted) putus();
   kerja.isyarat.addEventListener('abort', putus);
@@ -30,7 +35,7 @@ async function muatTurun(nama, kerja) {
   const undur = () => { clearTimeout(jam); jam = setTimeout(putus, HAD_SENYAP); };
   try {
     undur();
-    const r = await fetch('aset/' + fail + '?v=' + sha.slice(0, 8), { signal: pemutus.signal });
+    const r = await fetch(alamat, { signal: pemutus.signal });
     if (!r.ok) throw new Error('HTTP ' + r.status);
     const isi = new Uint8Array(bait), aliran = r.body.getReader();
     for (;;) {
@@ -49,24 +54,30 @@ async function muatTurun(nama, kerja) {
   }
 }
 
-let ktx2 = null;
-async function pentafsir() {
-  if (!ktx2) {
-    const lukis = new THREE.WebGLRenderer({ canvas: document.createElement('canvas') });
-    ktx2 = new KTX2Loader().setTranscoderPath('basis/').detectSupport(lukis);
-    lukis.dispose(); lukis.forceContextLoss();
-  }
-  // KTX2Loader mengingati kegagalan memuatkan basis/, jadi pentafsir baharu diperlukan untuk cubaan seterusnya
-  const ini = ktx2;
-  let jam = 0;
-  try {
-    await Promise.race([ini.init(), new Promise((_, gagal) => { jam = setTimeout(() => gagal(new Error('basis/ tidak menjawab')), HAD_SENYAP); })]);
-  } catch (e) { if (ktx2 === ini) ktx2 = null; throw e; } finally { clearTimeout(jam); }
-  return ini;
+// Pembuka tekstur mampat. Failnya dimuat turun seperti fail lain, kemudian diberikan kepada KTX2Loader sebagai Blob.
+const pembuka = new Map(); // alamat -> alamat Blob
+let penafsir = null;       // { janji, siap, isyarat }
+
+function sediaPenafsir(isyarat) {
+  if (penafsir && (penafsir.siap || !penafsir.isyarat.aborted)) return penafsir.janji;
+  const ini = penafsir = { isyarat, siap: false };
+  let lukis;
+  try { lukis = new THREE.WebGLRenderer({ canvas: document.createElement('canvas') }); } catch (e) { penafsir = null; throw new RalatGrafik(e.message); }
+  const urus = new THREE.LoadingManager().setURLModifier((alamat) => pembuka.get(alamat) || alamat);
+  const ktx2 = new KTX2Loader(urus).setTranscoderPath('basis/').detectSupport(lukis);
+  lukis.dispose(); lukis.forceContextLoss();
+  ini.janji = Promise.all(Object.entries(SAIZ_BASIS).map(async ([fail, bait]) => {
+    const alamat = 'basis/' + fail;
+    if (pembuka.has(alamat)) return;
+    try {
+      pembuka.set(alamat, URL.createObjectURL(new Blob([await muatTurun(alamat, bait, { diterima: 0, isyarat, berubah() {} })])));
+    } catch (e) { throw new RalatAset(fail, e.message); }
+  })).then(() => ktx2.init()).then(() => { ini.siap = true; return ktx2; });
+  ini.janji.catch(() => { if (penafsir === ini) penafsir = null; });
+  return ini.janji;
 }
 
-async function tafsir(nama, isi) {
-  const k = await pentafsir();
+async function tafsir(k, nama, isi) {
   if (rekod(nama).jenis === 'ktx2') {
     const t = await new Promise((ok, gagal) => k.parse(isi, ok, gagal));
     t.name = nama;
@@ -85,28 +96,35 @@ async function tafsir(nama, isi) {
 function ambil(nama, isyarat, berubah) {
   let kerja = sedang.get(nama);
   if (kerja && !kerja.isyarat.aborted) { kerja.berubah = berubah; return kerja.janji; }
+  const { fail, bait, sha } = rekod(nama);
   kerja = { diterima: 0, isyarat, berubah };
-  kerja.janji = muatTurun(nama, kerja).then((isi) => tafsir(nama, isi)).then(
-    (hasil) => { siap.set(nama, hasil); },
-    (e) => { throw new RalatAset(rekod(nama).fail, e.message); }
-  ).finally(() => { if (sedang.get(nama) === kerja) sedang.delete(nama); });
+  kerja.janji = (async () => {
+    if (!mentah.has(nama)) mentah.set(nama, await muatTurun('aset/' + fail + '?v=' + sha.slice(0, 8), bait, kerja));
+    const k = await sediaPenafsir(isyarat), isi = mentah.get(nama);
+    mentah.delete(nama); // pentafsiran mengosongkan bait ini, jadi ia tidak boleh dicuba dua kali
+    siap.set(nama, await tafsir(k, nama, isi));
+  })().catch((e) => { throw e instanceof RalatAset || e instanceof RalatGrafik ? e : new RalatAset(fail, e.message); })
+    .finally(() => { if (sedang.get(nama) === kerja) sedang.delete(nama); });
   kerja.janji.catch(() => {}); // fail lain mungkin gagal selepas ralat pertama sudah dilaporkan
   sedang.set(nama, kerja);
   return kerja.janji;
 }
 
-// Fail yang sudah siap atau masih dimuat turun tidak diminta semula. Gagal pada ralat pertama.
+// Fail yang sudah diterima atau masih dimuat turun tidak diminta semula. Gagal pada ralat pertama.
 async function muat(nama, { kemajuan = () => {}, isyarat = new AbortController().signal } = {}) {
   const jumlah = nama.reduce((n, x) => n + rekod(x).bait, 0);
   let gagal = false; // selepas gagal, fail yang masih dimuat turun tidak boleh menutup mesej ralat
-  const lapor = () => gagal || kemajuan(nama.reduce((n, x) => n + (siap.has(x) ? rekod(x).bait : sedang.has(x) ? sedang.get(x).diterima : 0), 0), jumlah);
+  const lapor = () => gagal || kemajuan(nama.reduce((n, x) => n + (siap.has(x) || mentah.has(x) ? rekod(x).bait : sedang.has(x) ? sedang.get(x).diterima : 0), 0), jumlah);
   const giliran = nama.filter((x) => !siap.has(x));
+  const berhenti = (e) => { gagal = true; throw e; };
+  const penafsirSiap = giliran.length && sediaPenafsir(isyarat).catch(berhenti); // dahulu, supaya komputer tanpa WebGL 2 tidak memuat turun apa-apa
   lapor();
-  await Promise.all(Array.from({ length: SERENTAK }, async () => {
+  await Promise.all([penafsirSiap, ...Array.from({ length: SERENTAK }, async () => {
     while (giliran.length && !gagal) {
-      try { await ambil(giliran.shift(), isyarat, lapor); lapor(); } catch (e) { gagal = true; throw e; }
+      await ambil(giliran.shift(), isyarat, lapor).catch(berhenti);
+      lapor();
     }
-  }));
+  })]);
 }
 
 function dapat(nama) {
