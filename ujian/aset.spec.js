@@ -78,7 +78,7 @@ function bucu(akar, nod) {
 }
 const segiTiga = (akar) => jala(akar).reduce((n, o) => n + o.getMesh().listPrimitives().reduce((m, p) => m + (p.getIndices() || p.getAttribute('POSITION')).getCount() / 3, 0), 0);
 
-const BAHAGIAN = ['kulit', 'mata', 'kening', 'bulu_mata', 'rambut', 'songkok', 'lencana', 'baju', 'seluar', 'tali_pinggang', 'kantung_peluru', 'stoking', 'pembalut', 'but'];
+const BAHAGIAN = ['kulit', 'mata', 'kening', 'bulu_mata', 'rambut', 'rambut_atas', 'songkok', 'lencana', 'baju', 'seluar', 'tali_pinggang', 'kantung_peluru', 'stoking', 'pembalut', 'but'];
 
 test('konstabel: semua bahagian, tulang dan klip ada', async () => {
   const akar = await bacaModel('konstabel');

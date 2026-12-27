@@ -22,7 +22,7 @@ import tekstur
 
 KERJA = badan.KERJA
 PAKAIAN = ['songkok', 'lencana', 'baju', 'seluar', 'tali_pinggang', 'kantung_peluru', 'stoking', 'pembalut', 'but']
-BAHAGIAN = ['kulit', 'mata', 'kening', 'bulu_mata', 'rambut'] + PAKAIAN
+BAHAGIAN = ['kulit', 'mata', 'kening', 'bulu_mata', 'rambut', 'rambut_atas'] + PAKAIAN
 LAIN = [n for n in PAKAIAN if n != 'baju']      # berkongsi satu helaian tekstur
 
 
@@ -86,6 +86,9 @@ def peringkat_seragam():
     badan_licin_kepala = jala.bvh(o['kulit_penuh'])
     songkok = butiran.Songkok([o['rambut']])
     butiran.pangkas_rambut(o['rambut'], songkok, badan_licin_kepala)
+    butiran.kulit_kepala(o['rambut_atas'], o['kulit_penuh'], songkok, tekstur.titik_legap(badan.MH / 'hair/short04/short04_diffuse.png'))
+    tekstur.ringkas(o['kulit_kepala'], 0.45, lambda c: True)
+    jala.gabung('rambut_atas', [o['rambut_atas'], o['kulit_kepala']])
     bpy.data.objects.remove(o['kulit_penuh'])
     for x in (songkok.jala(), songkok.lencana()):
         jala.tetap_berat(x, [{'head': 1.0}] * len(x.data.vertices))
@@ -108,7 +111,7 @@ def peringkat_seragam():
     bmesh.ops.delete(b, geom=[f for f in b.faces if buang(f)], context='FACES')
     b.to_mesh(o['mata'].data)
     b.free()
-    for nama in ('mata', 'kening', 'bulu_mata', 'rambut', 'kulit'):
+    for nama in ('mata', 'kening', 'bulu_mata', 'rambut', 'rambut_atas', 'kulit'):
         if nama != 'kulit':
             jala.tetap_berat(o[nama], [{'head': 1.0}] * len(o[nama].data.vertices))
         for p in o[nama].data.polygons:
@@ -132,7 +135,7 @@ def peringkat_bakar():
     }
     for x in bpy.data.objects:
         if x.type == 'MESH':
-            x.hide_render = x.name not in BAHAGIAN or x.name in ('kening', 'bulu_mata', 'rambut')      # kad lut sinar tidak boleh membayangi kulit
+            x.hide_render = x.name not in BAHAGIAN or x.name in ('kening', 'bulu_mata', 'rambut', 'rambut_atas')      # kad lut sinar tidak boleh membayangi kulit
     tekstur.bakar('baju-n', [o['baju']], 2048, 'NORMAL', o['baju_tinggi'], 4)
     tekstur.bakar('lain-n', [o['seluar']], 2048, 'NORMAL', o['seluar_tinggi'], 4)
     tekstur.bakar('baju-ao', [o['baju']], 1024, 'AO')
@@ -181,6 +184,7 @@ def peringkat_cat():
         'bulu_mata': b('bulu_mata', tekstur.gambar_kecil(MH / 'eyelashes/eyelashes01/eyelashes01.png', 'bulu_mata', 256, hitam), kasar=1.0, alfa='BLEND'),
         'rambut': b('rambut', tekstur.gambar_kecil(MH / 'hair/short04/short04_diffuse.png', 'rambut', 1024, rambut), kasar=0.62, alfa='MASK'),
     }
+    bahan['rambut_atas'] = bahan['rambut']
     for x in LAIN:
         if x != 'seluar':
             bahan[x] = b(x, G / 'lain-warna.png', None, G / 'lain-orm.png', G / 'lain-normal.png')

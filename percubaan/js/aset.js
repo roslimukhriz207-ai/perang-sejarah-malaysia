@@ -74,7 +74,11 @@ async function tafsir(nama, isi) {
   }
   const g = await new GLTFLoader().setKTX2Loader(k).setMeshoptDecoder(MeshoptDecoder).parseAsync(isi, '');
   // warna dalam glTF sudah linear, jadi Dunia.linearkan tidak boleh menukarnya sekali lagi
-  g.scene.traverse((o) => { if (o.material) [].concat(o.material).forEach((m) => window.Dunia.tandaLinear(m)); });
+  g.scene.traverse((o) => {
+    if (!o.material) return;
+    window.Dunia.tandaLinear(o.material);
+    for (const t of Object.values(o.material)) if (t && t.isTexture) t.anisotropy = 4;
+  });
   return g;
 }
 
@@ -110,8 +114,20 @@ function dapat(nama) {
   return siap.get(nama);
 }
 
+// Buang salinan dalam kad grafik selepas permainan tamat. Data asal kekal, jadi permainan seterusnya menghantarnya semula.
+function lepas() {
+  for (const a of siap.values()) {
+    if (a.isTexture) { a.dispose(); continue; }
+    a.scene.traverse((m) => {
+      if (!m.isMesh) return;
+      m.geometry.dispose();
+      for (const t of Object.values(m.material)) if (t && t.isTexture) t.dispose();
+    });
+  }
+}
+
 export const Aset = {
-  muat,
+  muat, lepas,
   ada: (nama) => siap.has(nama),
   tekstur: dapat,
   klon: (nama) => { const g = dapat(nama); return { akar: clone(g.scene), klip: g.animations }; }

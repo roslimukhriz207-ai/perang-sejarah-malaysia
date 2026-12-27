@@ -583,12 +583,37 @@ class Songkok:
 
 
 def pangkas_rambut(o, songkok, kepala):
-    """Rambut pendek: garis lurus di tengkuk dan pelipis; yang berada di dalam songkok dibuang."""
+    """Rambut pendek: garis lurus di tengkuk dan pelipis. Yang berada di dalam songkok dipisahkan menjadi `rambut_atas`."""
     b = jala.baca(o)
     jala.potong(b, (0, 0, 1.522), (0, 0, -1), lambda f: f.calc_center_median().y > 0.0)
     jala.potong(b, (0, 0, 1.548), (0, 0, -1), lambda f: f.calc_center_median().y <= 0.0)
     dalam = lambda c: c.z > songkok.bawah(c.y) + 0.016
     terjulur = lambda c: c.z < 1.575 and kepala.find_nearest(c)[3] > 0.018
-    bmesh.ops.delete(b, geom=[f for f in b.faces if all(dalam(v.co) for v in f.verts) or any(terjulur(v.co) for v in f.verts)], context='FACES')
-    b.to_mesh(o.data)
-    b.free()
+    bmesh.ops.delete(b, geom=[f for f in b.faces if any(terjulur(v.co) for v in f.verts)], context='FACES')
+    atas = b.copy()
+    for x, simpan_dalam in ((b, False), (atas, True)):
+        bmesh.ops.delete(x, geom=[f for f in x.faces if all(dalam(v.co) for v in f.verts) != simpan_dalam], context='FACES')
+    p = o.copy()
+    p.name, p.data = 'rambut_atas', o.data.copy()
+    o.users_collection[0].objects.link(p)
+    for x, y in ((b, o), (atas, p)):
+        x.to_mesh(y.data)
+        x.free()
+
+
+def kulit_kepala(rambut, kulit, songkok, uv):
+    """Kulit kepala gelap di bawah `rambut_atas`, supaya celah antara kad rambut tidak lut. uv: titik legap pada tekstur rambut."""
+    dekat = jala.bvh(rambut)
+    b = jala.baca(kulit)
+    simpan = lambda c: c.z > songkok.bawah(c.y) + 0.004 and dekat.find_nearest(c)[3] < 0.014
+    bmesh.ops.delete(b, geom=[f for f in b.faces if not all(simpan(v.co) for v in f.verts)], context='FACES')
+    b.normal_update()
+    for v in b.verts:
+        v.co += v.normal * 0.0008
+    for lapis in list(b.loops.layers.uv):
+        b.loops.layers.uv.remove(lapis)
+    lapis = b.loops.layers.uv.new(rambut.data.uv_layers.active.name)
+    for f in b.faces:
+        for l in f.loops:
+            l[lapis].uv = uv
+    return jala.objek('kulit_kepala', b)

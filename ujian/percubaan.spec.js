@@ -125,3 +125,123 @@ test('percubaan tidak dipautkan dan tidak diindeks', () => {
   expect(fs.readFileSync(path.join(AKAR, 'web/index.html'), 'utf8')).not.toContain('percubaan');
   expect(fs.readFileSync(path.join(AKAR, PERCUBAAN, 'index.html'), 'utf8')).toContain('<meta name="robots" content="noindex">');
 });
+
+// ---------- konstabel ----------
+const konstabel = () => window.__uji.G().rakan.filter((r) => r.nama === 'Konstabel').map((r) => r.o);
+
+test.describe('konstabel nyata', () => {
+  test.use({ viewport: { width: 480, height: 270 } });
+
+  for (const kualiti of ['tinggi', 'sederhana', 'rendah']) {
+    test(`konstabel nyata muncul: ${kualiti}`, async ({ p }) => {
+      await p.buka({ akar: PERCUBAAN, kualiti });
+      await p.mula('darurat');
+      expect(await p.keadaan(() => window.__uji.G().rakan.filter((r) => r.o.nyata).map((r) => r.nama))).toEqual(['Konstabel', 'Konstabel']);
+      expect(await p.keadaan(() => window.__uji.G().rakan.map((r) => r.nama))).toEqual(['Sarjan Jamil', 'Konstabel', 'Konstabel', 'Koperal Mohd Yassin', 'Polis Tambahan', 'Polis Tambahan']);
+    });
+  }
+
+  // Ukur badan dan muncung selepas dua saat dalam satu gaya. putar: arah badan.
+  const ukur = (p, tunduk, putar = 0) => p.keadaan(([tunduk, putar, cari]) => {
+    const o = eval(cari)()[0], T = window.THREE;
+    o.g.position.set(3, 0, 4); o.g.rotation.y = putar;
+    for (let i = 0; i < 20; i++) window.Dunia.animOrang(o, 0.1, 0, tunduk, true);
+    o.g.updateWorldMatrix(true, true);
+    const tempat = (n) => { const v = (typeof n === 'string' ? o.g.getObjectByName(n) : n).getWorldPosition(new T.Vector3()); return { x: v.x - 3, y: v.y, z: v.z - 4 }; };
+    return { dada: tempat('spine_03'), kepala: tempat('head'), muncung: tempat(o.hujung) };
+  }, [tunduk, putar, konstabel.toString()]);
+
+  test('konstabel menghadap sasaran dan muncung di hadapan', async ({ p }) => {
+    await p.buka({ akar: PERCUBAAN });
+    await p.mula('darurat');
+    const a = await ukur(p, 0);
+    expect(a.muncung.z - a.dada.z).toBeGreaterThanOrEqual(0.5);
+    expect(Math.abs(a.muncung.x)).toBeLessThan(0.25);
+    expect(a.muncung.y).toBeGreaterThan(1.2); expect(a.muncung.y).toBeLessThan(1.6);
+    const b = await ukur(p, 0, Math.PI / 2); // berpusing ke +x
+    expect(b.muncung.x - b.dada.x).toBeGreaterThanOrEqual(0.5);
+  });
+
+  test('tunduk 1 berada di belakang kubu', async ({ p }) => {
+    await p.buka({ akar: PERCUBAAN });
+    await p.mula('darurat');
+    const a = await ukur(p, 0), b = await ukur(p, 1);
+    expect(a.kepala.y - b.kepala.y).toBeGreaterThanOrEqual(0.35);
+  });
+
+  test('tangan kiri kekal pada raifel dalam semua gaya dan campurannya', async ({ p }) => {
+    await p.buka({ akar: PERCUBAAN });
+    await p.mula('darurat');
+    // jarak tangan dari paksi raifel (x ke kanan, y ke atas), dibandingkan dengan gaya membidik; tangan boleh menggelongsor sepanjang kayu
+    const jarak = await p.keadaan((cari) => {
+      const T = window.THREE, o = eval(cari)()[0], soket = o.g.getObjectByName('soket_raifel'), tangan = o.g.getObjectByName('hand_l');
+      const ukur = (laju, tunduk) => {
+        for (let i = 0; i < 20; i++) window.Dunia.animOrang(o, 0.1, laju, tunduk, true);
+        o.g.updateWorldMatrix(true, true);
+        return soket.worldToLocal(tangan.getWorldPosition(new T.Vector3()));
+      };
+      const asas = ukur(0, 0), h = {};
+      for (const [l, t] of [[0, 0.25], [0, 1], [0.1, 0], [0.15, 0], [0.2, 0.3], [0.5, 0], [0.9, 0]]) { const v = ukur(l, t); h[l + '/' + t] = Math.hypot(v.x - asas.x, v.y - asas.y); }
+      return h;
+    }, konstabel.toString());
+    for (const [gaya, d] of Object.entries(jarak)) expect(d, gaya).toBeLessThan(0.006);
+  });
+
+  test('warna baju, lencana, kantung dan raifel boleh ditukar', async ({ p }) => {
+    await p.buka({ akar: PERCUBAAN });
+    await p.mula('darurat');
+    const diminta = [];
+    p.page.on('request', (r) => diminta.push(r.url()));
+    const h = await p.keadaan((asal) => {
+      const T = window.THREE, o = window.Orang.bina('konstabel', { warnaBaju: '#3a5f3a', lencana: null, kantung: false, songkok: false, raifel: null });
+      const nampak = (n) => { const m = o.g.getObjectByName(n); return !!m && m.visible; };
+      const w = o.g.getObjectByName('baju').material.color, harap = new T.Color('#3a5f3a').convertSRGBToLinear();
+      const lain = eval(asal)()[0].g.getObjectByName('baju').material.color;
+      return { beza: Math.max(Math.abs(w.r - harap.r), Math.abs(w.g - harap.g), Math.abs(w.b - harap.b)), lain: lain.g > lain.r, lencana: nampak('lencana'), kantung: nampak('kantung_peluru'), songkok: nampak('songkok'), rambut: nampak('rambut') && nampak('rambut_atas'), kayu: nampak('kayu') };
+    }, konstabel.toString());
+    expect(h).toEqual({ beza: expect.closeTo(0, 3), lain: false, lencana: false, kantung: false, songkok: false, rambut: true, kayu: false });
+    expect(diminta).toEqual([]);
+  });
+
+  test('kedua-dua konstabel tidak kembar', async ({ p }) => {
+    await p.buka({ akar: PERCUBAAN });
+    await p.mula('darurat');
+    const h = await p.keadaan((cari) => eval(cari)().map((o) => ({ songkok: o.g.getObjectByName('songkok').visible, rambutAtas: o.g.getObjectByName('rambut_atas').visible, kulit: o.g.getObjectByName('kulit').material.color.g })), konstabel.toString());
+    expect(h.map((x) => x.songkok)).toEqual([true, false]);
+    expect(h.map((x) => x.rambutAtas)).toEqual([false, true]);
+    expect(h[1].kulit).toBeLessThan(h[0].kulit);
+  });
+
+  // Lukis seorang konstabel sahaja di hadapan warna magenta, kemudian ukur pikselnya.
+  const lukisanBadan = (p) => p.keadaan((cari) => {
+    const T = window.THREE, G = window.__uji.G(), o = eval(cari)()[0], r = G.renderer;
+    const lama = G.scene.background, nampak = new Map();
+    G.scene.children.forEach((c) => { nampak.set(c, c.visible); if (c !== o.g && !c.isLight) c.visible = false; });
+    G.scene.background = new T.Color(1, 0, 1); const kabus = G.scene.fog; G.scene.fog = null;
+    const lampu = new T.HemisphereLight(0xffffff, 0xffffff, 1); G.scene.add(lampu);
+    const v = o.g.position, k = new T.PerspectiveCamera(40, 16 / 9, 0.1, 20); k.position.set(v.x, v.y + 1.2, v.z + 3); k.lookAt(v.x, v.y + 0.9, v.z);
+    r.setRenderTarget(null); r.clear(); r.render(G.scene, k);
+    const c = document.createElement('canvas'); c.width = 160; c.height = 90;
+    const g = c.getContext('2d'); g.drawImage(r.domElement, 0, 0, 160, 90);
+    const d = g.getImageData(0, 0, 160, 90).data; let n = 0, terang = 0;
+    for (let i = 0; i < d.length; i += 4) if (d[i + 1] > 12 || d[i] < 150) { n++; terang += (d[i] + d[i + 1] + d[i + 2]) / 3; }
+    G.scene.remove(lampu); G.scene.background = lama; G.scene.fog = kabus; nampak.forEach((x, c2) => { c2.visible = x; });
+    return { baju: !!o.g.getObjectByName('baju'), n, terang: terang / Math.max(n, 1) };
+  }, konstabel.toString());
+
+  test('main dua kali dan ulang titik semak: konstabel masih dilukis', async ({ p }) => {
+    await p.buka({ akar: PERCUBAAN });
+    await p.mula('darurat', 'tempur', { lukis: true });
+    await p.maju(200);
+    const pertama = await lukisanBadan(p);
+    expect(pertama.baju).toBe(true);
+    expect(pertama.n).toBeGreaterThan(300); expect(pertama.terang).toBeGreaterThan(25);
+    await p.jeda(); await p.keluar();
+    await p.mula('darurat', 'tempur', { lukis: true });
+    await p.keadaan(() => window.__uji.ulang());
+    await p.maju(200);
+    const kedua = await lukisanBadan(p);
+    expect(kedua.baju).toBe(true);
+    expect(kedua.n).toBeGreaterThan(300); expect(Math.abs(kedua.terang - pertama.terang)).toBeLessThan(12);
+  });
+});

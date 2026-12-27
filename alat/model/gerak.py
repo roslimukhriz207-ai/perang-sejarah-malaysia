@@ -97,8 +97,9 @@ class Rangka:
         self.P[hujung] = H
         return H
 
-    def pegang(self, s, pergelangan, F, I, kutub, lengkung, ibu):
-        """Tangan di kedudukan tertentu dengan arah jari F dan arah telunjuk I. lengkung: darjah bagi setiap ruas jari."""
+    def pegang(self, s, pergelangan, F, I, kutub, lengkung, ibu, kembang=0):
+        """Tangan di kedudukan tertentu dengan arah jari F dan arah telunjuk I. lengkung: darjah bagi setiap ruas jari,
+        ibu: darjah (melintang tapak tangan, melentur), kembang: darjah telunjuk menjauhi jari lain."""
         F0, I0, N0 = self.tangan[s]
         Dt = bingkai(F, I) @ bingkai(F0, I0).transposed()
         up, lo, h = 'upperarm_' + s, 'lowerarm_' + s, 'hand_' + s
@@ -111,11 +112,12 @@ class Rangka:
         self.D[lo] = Matrix.Rotation(pulas * 0.55, 3, paksi) @ self.D[lo]
         self.D[h] = Dt
         paksi_jari = Dt @ F0.cross(N0)
+        buka = Matrix.Rotation(math.radians(kembang) * (1 if s == 'l' else -1), 3, Dt @ N0)
         for j in JARI:
-            jum = 0
+            jum, asas = 0, buka @ Dt if j == 'index' else Dt
             for k in range(3):
                 jum += lengkung[j][k]
-                self.letak(f'{j}_0{k + 1}_{s}', Matrix.Rotation(math.radians(jum), 3, paksi_jari) @ Dt)
+                self.letak(f'{j}_0{k + 1}_{s}', Matrix.Rotation(math.radians(jum), 3, paksi_jari) @ asas)
         a = Dt @ F0
         w = Matrix.Rotation(math.radians(ibu[0]) * (1 if s == 'l' else -1), 3, a) @ Dt
         for k in range(3):
@@ -142,21 +144,27 @@ class Rangka:
 
 
 # ---------- raifel ----------
-KANAN = dict(index=(18, 34, 18), middle=(58, 62, 30), ring=(62, 66, 32), pinky=(60, 68, 34))
-KIRI = dict(index=(38, 48, 26), middle=(42, 50, 28), ring=(44, 52, 28), pinky=(44, 54, 30))
+GARIS = 0.045             # garis genggaman kayu di atas picu Lee-Enfield No. 4
+PEMBIDIK = 0.0945         # garis bidik di atas picu
+# Genggaman dalam bingkai raifel: x ke kanan, y ke muncung, z ke atas, asalan di picu. Sudut jari dipadankan dengan
+# permukaan model raifel: setiap ruas dilentur sehingga kulitnya menyentuh kayu.
+KANAN = dict(pergelangan=(0.045, -0.150, 0.066), F=(-0.12, 0.80, -0.58), I=(0.10, 0.58, 0.80), kembang=27, ibu=(42, 0),
+             jari=dict(index=(-9, 9, 9), middle=(21, 72, 44), ring=(47, 53, 32), pinky=(37, 42, 25)))
+KIRI = dict(pergelangan=(-0.060, -0.030, 0.026), F=(0.90, 0.42, 0.05), I=(-0.42, 1.0, 0.0), kembang=0, ibu=(16, 0),
+            jari=dict(index=(7, 26, 42), middle=(7, 69, 42), ring=(37, 42, 25), pinky=(31, 35, 21)))
 
 
 def raifel(r, T, m, k=V((0, 0, 1)), siku_kanan=V((-0.75, 0.15, -0.65)), siku_kiri=V((0.25, 0.1, -1)), depan=0.36):
-    """Letak kedua-dua tangan pada raifel. T: picu, m: arah muncung, k: arah atas raifel."""
+    """Letak kedua-dua tangan pada raifel. T: garis genggaman tepat di atas picu, m: arah muncung, k: arah atas raifel, depan: jarak tangan kiri."""
     m = m.normalized()
     k = (k - m * k.dot(m)).normalized()
-    kn = m.cross(k)
-    F = (m * 0.90 - k * 0.30 - kn * 0.30).normalized()
-    r.pegang('r', T - m * 0.128 + kn * 0.046 - k * 0.012, F, k + m * 0.35, siku_kanan, KANAN, (38, 14))
-    F = (m * 0.42 + kn * 0.90).normalized()
-    C = T + m * depan + k * 0.012
-    r.pegang('l', C - k * 0.052 - F * 0.078, F, m - kn * 0.42, siku_kiri, KIRI, (30, 12))
-    r.raifel = (T, m, k)
+    R = Matrix((m.cross(k), m, k)).transposed()
+    picu = T - k * GARIS
+    for s, g, siku in (('r', KANAN, siku_kanan), ('l', KIRI, siku_kiri)):
+        F = V(g['F']).normalized()
+        w = V(g['pergelangan']) + (V((0, depan, 0)) if s == 'l' else V())
+        r.pegang(s, picu + R @ w, R @ F, R @ V(g['I']), siku, g['jari'], g['ibu'], g['kembang'])
+    r.raifel = (picu, m, k)
 
 
 # ---------- kaki ----------
@@ -204,7 +212,7 @@ def _bidik(r, n, g, T_naik=0.0):
           rz(-13) @ rx(15) @ ry(-19), rz(-4) @ rx(9) @ ry(-23), (24, 10))
     mata = r.titik('head', MATA)
     poket = r.titik('spine_03', (-0.108, -0.108, 1.335))
-    T = V((mata.x - 0.004, poket.y - 0.325, mata.z - 0.082 + T_naik))
+    T = V((mata.x - 0.004, poket.y - 0.325, mata.z - (PEMBIDIK - GARIS) + T_naik))
     raifel(r, T + V((0.0010 * g, 0, 0.0016 * n)), V((0.004 * g, -1, 0.004 * n)), siku_kanan=V((-0.9, 0.05, -0.42)), siku_kiri=V((0.30, 0.0, -1)), depan=0.33)
     return mata, poket
 

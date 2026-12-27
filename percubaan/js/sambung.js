@@ -2,9 +2,11 @@
 // /?asal=1 mematikan semua grafik baharu, supaya gambar sebelum dan selepas boleh dibandingkan.
 import { Aset } from './aset.js';
 import { Pemuat } from './pemuat.js';
+import { Pantulan } from './pantulan.js';
+import { Orang } from './orang.js';
 
 const asal = new URLSearchParams(location.search).get('asal') === '1';
-const perlu = ['laterit-warna', 'laterit-normal', 'laterit-arm'];
+const perlu = ['laterit-warna', 'laterit-normal', 'laterit-arm', 'konstabel', 'raifel-no4'];
 window.Percubaan = { asal, perlu };
 
 const P = window.Permainan, mulaAsal = P.mula, hentiAsal = P.henti;
@@ -38,4 +40,32 @@ P.mula = (opsyen, cb) => {
   cuba();
   return true;
 };
-P.henti = () => { batal(); hentiAsal(); };
+P.henti = () => { batal(); hentiAsal(); Aset.lepas(); };
+
+// ---------- grafik nyata dalam misi Bukit Kepong ----------
+// Hanya dua konstabel tanpa nama berwajah nyata. Yang kedua berdiri di kubu hadapan, dekat dengan pemain.
+const KONSTABEL = [
+  { rupa: {} },
+  { x: 1.6, z: -9.0, y: 0, rupa: { songkok: false, warnaKulit: '#dcc8ba' } }
+];
+
+function pasangNyata() {
+  const D = window.Dunia, misi = window.MISI['bukit-kepong'], pasangMisi = misi.pasang, animAsal = D.animOrang;
+  let G = null;
+  misi.pasang = (api) => {
+    let n = 0;
+    G = api.G;
+    Pantulan.kosongkan();
+    const binaRakan = (jenis, x, z, y, nama) => {
+      const k = nama === 'Konstabel' && KONSTABEL[n++];
+      if (!k) return api.binaRakan(jenis, x, z, y, nama);
+      const binaAsal = D.binaOrang;
+      D.binaOrang = (_, opsyen) => Orang.bina('konstabel', { ...k.rupa, bayang: opsyen.bayang });
+      try { return api.binaRakan(jenis, k.x ?? x, k.z ?? z, k.y ?? y, nama); } finally { D.binaOrang = binaAsal; }
+    };
+    pasangMisi(Object.create(api, { binaRakan: { value: binaRakan } }));
+  };
+  // dalam mod jelajah tiada musuh, jadi raifel diturunkan
+  D.animOrang = (o, dt, laju, tunduk, bidik) => (o.nyata ? Orang.anim(o, dt, laju, tunduk, bidik && !G.jelajah) : animAsal(o, dt, laju, tunduk, bidik));
+}
+if (!asal) pasangNyata();

@@ -39,6 +39,13 @@ def baca_gambar(fail, mod='RGB'):
     return np.asarray(Image.open(fail).convert(mod), dtype=np.float32)[::-1] / 255
 
 
+def titik_legap(fail):
+    """UV di tengah kawasan paling legap pada gambar lut sinar."""
+    a = ndimage.uniform_filter(baca_gambar(fail, 'RGBA')[..., 3], 41, mode='constant')
+    y, x = np.unravel_index(a.argmax(), a.shape)
+    return (x + 0.5) / a.shape[1], (y + 0.5) / a.shape[0]
+
+
 def tulis(nama, a):
     GAMBAR.mkdir(parents=True, exist_ok=True)
     a = np.clip(np.nan_to_num(a), 0, 1)
