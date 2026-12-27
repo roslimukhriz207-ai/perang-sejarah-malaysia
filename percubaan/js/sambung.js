@@ -8,6 +8,7 @@ import { Senjata } from './senjata.js';
 import { Latar } from './latar.js';
 import { Malam } from './malam.js';
 import { Pasca } from './pasca.js';
+import { Ukur } from './ukur.js';
 
 const asal = new URLSearchParams(location.search).get('asal') === '1';
 const perlu = ['konstabel', 'raifel-no4', 'tangan', 'karung', 'rumput', ...['laterit', 'rumput', 'daun'].flatMap((n) => [n + '-warna', n + '-normal', n + '-arm'])];
@@ -92,3 +93,9 @@ function pasangNyata() {
   D.animOrang = (o, dt, laju, tunduk, bidik) => (o.nyata ? Orang.anim(o, dt, laju, tunduk, bidik && !G.jelajah) : animAsal(o, dt, laju, tunduk, bidik));
 }
 if (!asal) pasangNyata();
+
+// pembilang F3 berfungsi dalam semua misi, dan juga dengan grafik asal supaya kelajuannya boleh dibandingkan
+for (const misi of Object.values(window.MISI)) {
+  const { pasang } = misi;
+  misi.pasang = (api) => { Ukur.sedia(api); return pasang(api); };
+}

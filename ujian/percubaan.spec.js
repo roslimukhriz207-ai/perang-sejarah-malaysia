@@ -607,3 +607,102 @@ test.describe('malam tanpa bulan', () => {
     expect(h).toEqual({ ao: false, env: false, bulan: true });
   });
 });
+
+test.describe('pembilang dan ujian kelajuan', () => {
+  test.use({ viewport: { width: 480, height: 270 } });
+  // tekan F3 dan pulangkan sama ada pelayar dihalang daripada membuka kotak cariannya
+  const f3 = (p) => p.keadaan(() => { const e = new KeyboardEvent('keydown', { code: 'F3', key: 'F3', bubbles: true, cancelable: true }); window.dispatchEvent(e); return e.defaultPrevented; });
+  const panel = (p) => p.page.locator('#ukur');
+
+  test('F3 membuka dan menutup pembilang', async ({ p }) => {
+    await p.buka({ akar: PERCUBAAN });
+    expect(await f3(p)).toBe(true);
+    await expect(panel(p)).toBeHidden(); // tiada permainan, tiada apa untuk dikira
+    await p.mula('darurat', 'tempur', { lukis: true });
+    await expect(panel(p)).toBeHidden();
+    expect(await f3(p)).toBe(true);
+    await p.maju(1000);
+    await expect(panel(p)).toBeVisible();
+    const teks = await panel(p).innerText(), nombor = (re) => Number((re.exec(teks) || [])[1]?.replaceAll(',', ''));
+    expect(nombor(/([\d.]+) bingkai sesaat/), teks).toBeGreaterThan(50); // jam palsu: tepat 60
+    expect(nombor(/([\d.]+) ms/), teks).toBeCloseTo(16.7, 0);
+    expect(nombor(/([\d,]+) lukisan/), teks).toBeGreaterThan(50); // keseluruhan bingkai, bukan laluan terakhir sahaja
+    expect(nombor(/([\d,]+) segi tiga/), teks).toBeGreaterThan(50000);
+    expect(await f3(p)).toBe(true);
+    await expect(panel(p)).toBeHidden();
+    expect(await p.keadaan(() => window.__uji.G().renderer.info.autoReset)).toBe(true);
+  });
+
+  test('ujian kelajuan 60 saat memberi keputusan yang boleh disalin', async ({ p }) => {
+    test.setTimeout(150000);
+    await p.buka({ akar: PERCUBAAN });
+    await p.mula('darurat');
+    // 3600 bingkai tanpa kad grafik terlalu lama, jadi lukisan diganti dengan kiraan yang diketahui: 2 panggilan render setiap bingkai
+    await p.keadaan(() => { const r = window.__uji.G().renderer; r.render = () => { r.info.render.calls += 3; r.info.render.triangles += 700; }; });
+    const potret = () => p.keadaan(() => { const G = window.__uji.G(); return { x: G.pemain.x, z: G.pemain.z, nyawa: G.pemain.nyawa, yaw: G.yaw, pitch: G.pitch, peringkat: G.peringkat, titikSemak: G.titikSemak, musuhSama: G.musuh === window.__musuh && G.gelombang === window.__gelombang, senjata: G.senjata, isi: G.isi, objektif: G.objektif.teks, adaKedua: G.adaKedua, peluru: JSON.stringify(G.peluru), kad: !!G.kad, jeda: G.jeda, gelombang: !!G.gelombang }; });
+    // ujian dimulakan di tengah-tengah pertempuran
+    await p.keadaan(() => { const G = window.__uji.G(); G.peringkat = G.titikSemak = 1; G.adaKedua = true; G.misi.peringkat[1].mula(); G.pemain.kebal = 99; });
+    await p.maju(4000);
+    await p.keadaan(() => { const G = window.__uji.G(); Object.assign(G.pemain, { x: 2, z: -13, nyawa: 55, masaCedera: 0 }); G.yaw = 1; G.pitch = 0.1; G.peluru.raifel.kelopak = 4; window.__musuh = G.musuh; window.__gelombang = G.gelombang; });
+    await p.maju(100);
+    expect(await p.keadaan(() => window.__musuh.length)).toBeGreaterThan(0);
+    const dahulu = await potret();
+    const luar = []; p.page.on('request', (r) => luar.push(r.url()));
+    await f3(p);
+    await panel(p).getByRole('button', { name: 'Ujian kelajuan 60 saat' }).click();
+    await p.maju(1000);
+    const arah = [], tengah = [];
+    for (let i = 0; i < 12; i++) {
+      await p.keadaan(() => { window.__uji.API.cederakanPemain(1000); for (const code of ['KeyR', 'Digit2', 'KeyW']) document.body.dispatchEvent(new KeyboardEvent('keydown', { code, bubbles: true })); });
+      await p.maju(5000);
+      const h = await p.keadaan(() => { const G = window.__uji.G(); return { yaw: G.yaw, x: G.pemain.x, z: G.pemain.z, kalah: G.kalah, peringkat: G.peringkat, musuh: G.musuh.length }; });
+      if (i < 11) { arah.push(h.yaw); tengah.push(h); }
+    }
+    expect(tengah.every((h) => h.peringkat === 1 && !h.kalah && Math.hypot(h.x, h.z + 8.5) < 1.6), JSON.stringify(tengah)).toBe(true);
+    expect(Math.max(...tengah.map((h) => h.musuh))).toBeGreaterThan(2);
+    expect(Math.abs(arah[10] - arah[0])).toBeCloseTo(4 * Math.PI * 50 / 60, 0); // dua pusingan penuh dalam 60 saat
+    const k = await p.keadaan(() => window.Ukur.keputusan);
+    expect(Object.keys(k).sort()).toEqual(['kadGrafik', 'kualiti', 'lebar', 'lukisan', 'purata', 'segiTiga', 'terendah1', 'tinggi']);
+    for (const [n, v] of Object.entries(k)) expect(v, n).toBeTruthy();
+    expect(k.purata).toBeCloseTo(60, 0); expect(k.terendah1).toBeLessThanOrEqual(k.purata + 0.1);
+    expect([k.lukisan, k.segiTiga]).toEqual([6, 1400]);
+    expect(k.kualiti).toBe('rendah'); expect([k.lebar, k.tinggi]).toEqual([384, 216]); // kualiti rendah melukis pada 0.8
+    const teks = await panel(p).getByRole('textbox').inputValue();
+    for (const v of ['bingkai sesaat', '384 × 216', 'Rendah', k.kadGrafik]) expect(teks).toContain(v);
+    await p.keadaan(() => { window.__salin = null; Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async (t) => { window.__salin = t; } } }); });
+    await panel(p).getByRole('button', { name: 'Salin' }).click();
+    expect(await p.keadaan(() => window.__salin)).toBe(teks);
+    expect(luar).toEqual([]); // tiada apa dihantar ke mana-mana
+    expect(await potret()).toEqual(dahulu);
+    expect(await p.keadaan(() => window.__musuh.filter((m) => m.keadaan !== 'hilang').every((m) => m.o.g.visible && m.o.g.parent))).toBe(true);
+    // selepas balai terbakar keputusannya tidak boleh dibandingkan lagi
+    await p.keadaan(() => { window.__uji.G().peringkat = 3; }); await f3(p); await f3(p);
+    await expect(panel(p).getByRole('button', { name: 'Ujian kelajuan 60 saat' })).toBeHidden();
+  });
+
+  test('ujian kelajuan dihentikan jika pemain menjeda atau keluar', async ({ p }) => {
+    await p.buka({ akar: PERCUBAAN });
+    await p.mula('darurat');
+    await f3(p);
+    const mula = () => panel(p).getByRole('button', { name: 'Ujian kelajuan 60 saat' }).click();
+    await mula(); await p.maju(5000);
+    await p.jeda(); await p.maju(200);
+    await expect(panel(p)).toContainText('Ujian dihentikan');
+    expect(await p.keadaan(() => window.__uji.G().peringkat)).toBe(0);
+    await mula(); // butang itu menyambung permainan yang dijeda
+    await p.maju(2000);
+    expect(await p.keadaan(() => [window.__uji.G().jeda, window.__uji.G().peringkat, document.getElementById('lapisJeda').classList.contains('aktif')])).toEqual([false, 1, false]);
+    await p.jeda(); await p.keluar(); await p.maju(500);
+    await expect(panel(p)).toBeHidden();
+    await p.mula('darurat'); await p.maju(2000); // permainan baharu tidak mewarisi ujian lama
+    expect(await p.keadaan(() => window.__uji.G().peringkat)).toBe(0);
+  });
+
+  test('tiada ujian kelajuan dalam mod Jelajah', async ({ p }) => {
+    await p.buka({ akar: PERCUBAAN });
+    await p.mula('darurat', 'jelajah');
+    await f3(p); await p.maju(500);
+    await expect(panel(p)).toBeVisible();
+    await expect(panel(p).getByRole('button', { name: 'Ujian kelajuan 60 saat' })).toBeHidden();
+  });
+});

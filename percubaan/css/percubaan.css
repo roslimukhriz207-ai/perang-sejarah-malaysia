@@ -12,3 +12,10 @@
 #pemuatBar::-webkit-progress-bar{background:var(--garis)}
 #pemuatBar::-webkit-progress-value{background:var(--bara2)}
 #pemuatBar::-moz-progress-bar{background:var(--bara2)}
+/* pembilang F3: di atas menu jeda, supaya butangnya boleh ditekan ketika permainan dijeda */
+#ukur{position:fixed;z-index:80;right:16px;top:50%;transform:translateY(-50%);width:min(340px,calc(100vw - 32px));max-height:calc(100vh - 16px);overflow:auto;display:grid;gap:10px;padding:14px 16px;border:1px solid var(--garis);border-radius:4px;background:rgba(14,20,16,.94);color:var(--kertas);font-size:15px}
+#ukur[hidden],#ukur [hidden]{display:none}
+#ukur p{margin:0;font-variant-numeric:tabular-nums}
+#ukurNota{color:var(--kertas2)}
+#ukurNota:empty{display:none}
+#ukur textarea{width:100%;resize:none;padding:8px;border:1px solid var(--garis);border-radius:3px;background:var(--hitam);color:var(--kertas);font:14px/1.45 ui-monospace,Consolas,monospace}
