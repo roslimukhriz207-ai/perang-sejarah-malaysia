@@ -14,7 +14,7 @@ Muat turun asal dipin dalam `alat/model/sumber.json` (alamat dan SHA-256). `alat
 
 ## Model
 
-Seragam, but, songkok, tali pinggang, kantung, lencana dan semua animasi dibuat sendiri dalam `alat/model/konstabel.py`. Wajah konstabel ialah rekaan dan tidak meniru sesiapa. Fail itu tidak mengandungi permukaan atau gambar badan di bawah pakaian.
+Seragam, but, songkok, tali pinggang, kantung, lencana dan semua animasi dibuat sendiri dalam `alat/model/konstabel.py`. Raifel dibuat sendiri dalam `alat/model/raifel.py`; bentuknya dibandingkan dengan gambar REL/16298 dan REL/04420 di Australian War Memorial, tetapi gambar itu tidak digunakan dalam permainan. Wajah konstabel ialah rekaan dan tidak meniru sesiapa. Fail itu tidak mengandungi permukaan atau gambar badan di bawah pakaian.
 
 | Fail | Kegunaan | Sumber | Pencipta | Lesen |
 |---|---|---|---|---|
@@ -22,6 +22,7 @@ Seragam, but, songkok, tali pinggang, kantung, lencana dan semua animasi dibuat 
 | `konstabel.glb` | Kulit, mata, kening, bulu mata dan rambut | https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html | Data Collection AB, Joel Palmius, Jonas Hauquier (MakeHuman Team) | CC0 |
 | `konstabel.glb` | Tenunan baju, seluar dan pembalut kaki | https://polyhaven.com/a/denim_fabric_03 | colormass, Rico Cilliers | CC0 |
 | `konstabel.glb` | Kulit but, tali pinggang dan kantung | https://polyhaven.com/a/brown_leather | Rob Tuytel | CC0 |
+| `raifel-no4.glb` | Ira kayu raifel Lee-Enfield No. 4 | https://polyhaven.com/a/natural_walnut_veneer | Jenelle van Heerden | CC0 |
 
 ## Kod pihak ketiga dalam permainan
 

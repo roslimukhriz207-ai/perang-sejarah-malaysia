@@ -28,11 +28,14 @@ const TEKSTUR = {
   'laterit-arm': ['red_laterite_soil_stones_arm', 'data', 1024]
 };
 
-async function ktx(masuk, keluar, jenis, lebar, alfa = false) {
+// Model yang dipegang pemain dilihat dari sangat dekat, jadi warnanya juga UASTC supaya tidak berpetak-petak.
+const DEKAT = new Set(['raifel-no4', 'tangan']);
+
+async function ktx(masuk, keluar, jenis, lebar, alfa = false, dekat = false) {
   const warna = jenis === 'warna', saluran = alfa ? 'R8G8B8A8' : 'R8G8B8';
   await jalan('ktx', ['create', '--format', saluran + (warna ? '_SRGB' : '_UNORM'), '--assign-tf', warna ? 'srgb' : 'linear',
     ...(lebar ? ['--width', String(lebar), '--height', String(lebar)] : []), '--generate-mipmap',
-    ...(warna ? ['--encode', 'basis-lz', '--clevel', '2', '--qlevel', '160'] : ['--encode', 'uastc', '--uastc-quality', '2', '--uastc-rdo', '--uastc-rdo-l', '1', '--zstd', '18']),
+    ...(warna && !dekat ? ['--encode', 'basis-lz', '--clevel', '2', '--qlevel', '160'] : ['--encode', 'uastc', '--uastc-quality', '2', '--uastc-rdo', '--uastc-rdo-l', '1', '--zstd', '18']),
     ...(jenis === 'normal' ? ['--normalize'] : []),
     masuk, keluar], { env });
 }
@@ -55,7 +58,7 @@ async function model(nama) {
       const alfa = jenis === 'warna' && akar.getRoot().listMaterials().some((m) => m.getBaseColorTexture() === t && m.getAlphaMode() !== 'OPAQUE');
       const png = path.join(tmp, i + (t.getMimeType() === 'image/jpeg' ? '.jpg' : '.png')), k = path.join(tmp, i + '.ktx2');
       await writeFile(png, t.getImage());
-      await ktx(png, k, jenis, 0, alfa);
+      await ktx(png, k, jenis, 0, alfa, DEKAT.has(nama));
       t.setImage(new Uint8Array(await readFile(k))).setMimeType('image/ktx2').setURI('');
     };
     await Promise.all([0, 1].map(async () => { while (gambar.length) await satu(gambar.shift()); }));

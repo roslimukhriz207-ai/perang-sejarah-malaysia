@@ -22,5 +22,11 @@
   "bait": 754726,
   "sha": "118b1a198a0fe2dd30da062700d6e9736fc2f5312e4d198f79d15e554dc405c6",
   "jenis": "ktx2"
+ },
+ "raifel-no4": {
+  "fail": "raifel-no4.glb",
+  "bait": 3051968,
+  "sha": "de1e05165d24683f61a6fa30c9f0dc5949be3f5b13b22879978df7130d0d4790",
+  "jenis": "glb"
  }
 }

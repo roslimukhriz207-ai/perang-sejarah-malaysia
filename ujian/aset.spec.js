@@ -128,3 +128,28 @@ test('konstabel: warna baju neutral supaya boleh ditukar', async () => {
   k.close(); k.delete();
   expect(beza).toBeLessThanOrEqual(6);
 });
+
+test('raifel: nod, panjang dan had segi tiga', async () => {
+  const akar = await bacaModel('raifel-no4');
+  const nod = Object.fromEntries(akar.listNodes().map((n) => [n.getName(), n]));
+  const badan = ['kayu', 'besi', 'bolt', 'kelopak', 'picu', 'tali'], kosong = ['hujung', 'pejera', 'pembidik', 'genggam_kanan', 'genggam_kiri'];
+  expect(Object.keys(nod)).toEqual(expect.arrayContaining([...badan, ...kosong]));
+  for (const n of badan) expect(nod[n].getMesh(), n).toBeTruthy();
+  for (const n of kosong) expect(nod[n].getMesh(), n).toBeFalsy();
+  const titik = Object.fromEntries(badan.map((n) => [n, bucu(akar, nod[n])])), semua = Object.values(titik).flat();
+  // muncung ke arah -Z, buntut ke arah +Z
+  const z = semua.map((v) => v.z), depan = Math.min(...z), belakang = Math.max(...z);
+  expect(Math.abs(belakang - depan - 1.128)).toBeLessThanOrEqual(0.010);
+  expect(depan).toBeLessThan(-0.6);
+  const h = nod.hujung.getWorldTranslation();
+  expect(Math.abs(h[2] - depan)).toBeLessThanOrEqual(0.005);
+  // asalan pada picu; pemegang bolt di sebelah kanan (+X)
+  const tengah = (a, k) => (Math.min(...a.map((v) => v[k])) + Math.max(...a.map((v) => v[k]))) / 2;
+  for (const k of ['x', 'y', 'z']) expect(Math.abs(tengah(titik.picu, k)), 'picu ' + k).toBeLessThan(0.012);
+  expect(Math.max(...titik.bolt.map((v) => v.x))).toBeGreaterThan(0.03);
+  // garis bidik: lubang pembidik dan pejera sama tinggi, pembidik di belakang (No. 4), bukan di tengah laras (No. 1 Mk III)
+  const pj = nod.pejera.getWorldTranslation(), pb = nod.pembidik.getWorldTranslation();
+  expect(Math.abs(pj[1] - pb[1])).toBeLessThan(0.002);
+  expect(pb[2]).toBeGreaterThan(-0.02); expect(pj[2]).toBeLessThan(-0.68);
+  expect(segiTiga(akar)).toBeLessThanOrEqual(15000);
+});
