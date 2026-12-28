@@ -14,7 +14,7 @@ from scipy.spatial import cKDTree
 
 import butiran as B
 import jala
-from badan import KERJA, MH, SUMBER
+from badan import KERJA, MH, RAMBUT, SUMBER
 
 PH = SUMBER / 'polyhaven'
 GAMBAR = KERJA / 'tekstur'
@@ -115,7 +115,7 @@ def susun(objek_, berat=lambda o, muka: 1.0, jarak=0.006):
 
 def lukis(objek_, n, kelim=False):
     """Raster jala ke dalam petak UV: untuk setiap piksel, nombor objek, panel, kedudukan 3D, UV asal dan putaran."""
-    p = dict(objek=np.full((n, n), -1, np.int16), panel=np.full((n, n), -1, np.int16), putar=np.zeros((n, n), bool), kedudukan=np.zeros((n, n, 3), np.float32), asal=np.zeros((n, n, 2), np.float32), normal=np.zeros((n, n, 3), np.float32))
+    p = dict(objek=np.full((n, n), -1, np.int16), panel=np.full((n, n), -1, np.int16), putar=np.zeros((n, n), bool), kedudukan=np.zeros((n, n, 3), np.float32), asal=np.zeros((n, n, 2), np.float32), normal=np.zeros((n, n, 3), np.float32), asas=np.zeros((n, n, 3), np.float32))
     for nombor, o in enumerate(objek_):
         me = o.data
         me.calc_loop_triangles()
@@ -134,6 +134,11 @@ def lukis(objek_, n, kelim=False):
         me.vertices.foreach_get('co', co)
         co = co.reshape(-1, 3)
         vn = np.array([v.normal for v in me.vertices], np.float32)
+        rujuk = co
+        if 'asas' in me.attributes:
+            rujuk = np.empty(len(me.vertices) * 3, np.float32)
+            me.attributes['asas'].data.foreach_get('vector', rujuk)
+            rujuk = rujuk.reshape(-1, 3)
         pn = np.zeros(len(me.polygons), np.int32)
         if 'panel' in me.attributes:
             me.attributes['panel'].data.foreach_get('value', pn)
@@ -160,6 +165,7 @@ def lukis(objek_, n, kelim=False):
             w = np.stack([w0[di], w1[di], w2[di]], 1).astype(np.float32)
             p['objek'][y, x], p['panel'][y, x], p['putar'][y, x] = nombor, pn[m[k]], pt[m[k]] > 0
             p['kedudukan'][y, x], p['asal'][y, x], p['normal'][y, x] = w @ co[lv[t[k]]], w @ a[t[k]], w @ vn[lv[t[k]]]
+            p['asas'][y, x] = w @ rujuk[lv[t[k]]]
     p['isi'] = p['objek'] >= 0
     return p
 
@@ -312,14 +318,32 @@ def nada_kulit(sumber, u, v):
     return (lum + (w - lum) * 0.90) * 0.90                      # kurang jingga, sedikit lebih gelap
 
 
-def tekstur_kulit(kulit, kening, bulu_mata, rambut, n=2048):
+KONSTABEL = dict(kulit='young_asian_male', nada=(1, 1, 1), janggut=1.0, tebal=1.0, kening='eyebrow006', rambut='short04')
+
+
+def gambar_kulit(nama):
+    return next((MH / 'skins' / nama).glob('*.png'))
+
+
+def nada_kepala(p, w, kepala):
+    """Nada tengah kulit muka, tanpa bibir dan bulu."""
+    m = kepala & (p['asas'][..., 1] < -0.05)
+    return np.median(w[m], 0)
+
+
+def tekstur_kulit(kulit, kening, bulu_mata, rambut, n=2048, wajah=KONSTABEL, nama='kulit', nada_rujukan=None):
+    """Warna dan normal kulit satu orang. Ukuran pada muka dibaca pada titik yang sama di muka konstabel ('asas').
+    nada_rujukan: nada muka konstabel; semua gambar kulit disamakan kepadanya dahulu, kemudian didarab dengan wajah['nada']."""
     p = lukis([kulit], n)
-    isi, pos = p['isi'], p['kedudukan']
+    isi, pos, asas = p['isi'], p['kedudukan'], p['asas']
     u, v = p['asal'][..., 0], p['asal'][..., 1]
-    sumber = baca_gambar(MH / 'skins/young_asian_male/young_lightskinned_male_diffuse3.png')
+    sumber = baca_gambar(gambar_kulit(wajah['kulit']))
     w = nada_kulit(sumber, u, v)
-    x, y, z = pos[..., 0], pos[..., 1], pos[..., 2]
+    x, y, z = asas[..., 0], asas[..., 1], asas[..., 2]
     kepala = isi & (z > 1.40)
+    if nada_rujukan is not None:
+        w = w * (nada_rujukan / nada_kepala(p, w, kepala))
+    w = w * np.array(wajah['nada'])
     # bibir: kurangkan merah
     nisbah = w[..., 0] / np.maximum(w[..., 1], 1e-4)
     biasa = np.median(nisbah[kepala])
@@ -328,16 +352,18 @@ def tekstur_kulit(kulit, kening, bulu_mata, rambut, n=2048):
     w = w * (1 - merah[..., None] * 0.70) + (kulit_purata * np.array([0.66, 0.50, 0.46])) * merah[..., None] * 0.70
     # bayang janggut yang dicukur, warna tidak sekata dan bintik halus
     b1, b2 = bising(n, 0.030, 5)(pos), bising(n, 0.004, 6, 3)(pos)
-    janggut = np.exp(-(((z - 1.462) / 0.020) ** 2)) * (y < -0.055) * kepala
+    janggut = np.exp(-(((z - 1.462) / 0.020) ** 2)) * (y < -0.055) * kepala * wajah['janggut']
     w *= (1 + 0.045 * b1 + 0.030 * b2)[..., None]
     w *= 1 - janggut[..., None] * np.array([0.10, 0.075, 0.05])
     # kening dan garis rambut: warna lembut di bawah kad supaya tepinya tidak keras
-    fail = {'kening': MH / 'eyebrows/eyebrow006/eyebrow006.png', 'bulu_mata': MH / 'eyelashes/eyelashes01/eyelashes01.png', 'rambut': MH / 'hair/short04/short04_diffuse.png'}
-    for o, nama, had, jejari, kuat in ((bulu_mata, 'bulu_mata', 0.4, 0.0010, 0.45), (rambut, 'rambut', 0.5, 0.0050, 0.85)):
-        t = titik_kad(o, baca_gambar(fail[nama], 'RGBA')[..., 3], had)
+    fail = {'kening': MH / f"eyebrows/{wajah['kening']}/{wajah['kening']}.png", 'bulu_mata': MH / 'eyelashes/eyelashes01/eyelashes01.png', 'rambut': MH / 'hair/{0}/{0}_diffuse.png'.format(RAMBUT[wajah['rambut']])}
+    for o, jenis, had, jejari, kuat in ((bulu_mata, 'bulu_mata', 0.4, 0.0010, 0.45), (rambut, 'rambut', 0.5, 0.0050, 0.85)):
+        t = titik_kad(o, baca_gambar(fail[jenis], 'RGBA')[..., 3], had)
+        if jenis == 'rambut':       # helai yang jatuh jauh dari kulit tidak menggelapkannya
+            t = t[cKDTree(pos[kepala][::7]).query(t)[0] < 0.012]
         d = np.full((n, n), 9.0, np.float32)
         d[kepala] = cKDTree(t).query(pos[kepala], distance_upper_bound=0.02)[0]
-        r = np.where((y > 0.0) & (z < 1.56), jejari * 1.9, jejari) if nama == 'rambut' else jejari     # tengkuk yang dicukur nipis
+        r = np.where((y > 0.0) & (z < 1.56), jejari * 1.9, jejari) if jenis == 'rambut' else jejari     # tengkuk yang dicukur nipis
         k = np.exp(-(np.minimum(d, 0.05) / r) ** 2) * kuat
         w = w * (1 - k[..., None]) + np.array([0.012, 0.009, 0.008]) * k[..., None]
     # kening penuh: lengkung mengikut kad, tebal di pangkal dan menirus ke hujung, dilukis helai demi helai
@@ -345,11 +371,12 @@ def tekstur_kulit(kulit, kening, bulu_mata, rambut, n=2048):
     ax = np.abs(t[:, 0])
     x0, x1 = np.percentile(ax, 1), np.percentile(ax, 99)
     lengkung = np.polyfit(ax, t[:, 2], 3)
-    s = np.clip((np.abs(x) - x0) / (x1 - x0), -0.2, 1.2)
-    tengah = np.polyval(lengkung, np.clip(np.abs(x), x0, x1)) - 0.0022 * (1 - 0.6 * s)
-    tebal = 0.0054 * (1 - 0.60 * np.clip(s, 0, 1) ** 1.5)
-    dy = (z - tengah) / tebal
-    condong = np.abs(x) * (0.35 + 0.65 * np.clip(s, 0, 1)) * 2600 - z * 2300 * (1.15 - np.clip(s, 0, 1))
+    mx, mz = np.abs(pos[..., 0]), pos[..., 2]
+    s = np.clip((mx - x0) / (x1 - x0), -0.2, 1.2)
+    tengah = np.polyval(lengkung, np.clip(mx, x0, x1)) - 0.0022 * (1 - 0.6 * s)
+    tebal = 0.0054 * (1 - 0.60 * np.clip(s, 0, 1) ** 1.5) * wajah['tebal']
+    dy = (mz - tengah) / tebal
+    condong = mx * (0.35 + 0.65 * np.clip(s, 0, 1)) * 2600 - mz * 2300 * (1.15 - np.clip(s, 0, 1))
     helai = 0.80 + 0.30 * np.sin(condong + 1.6 * b2) * np.cos(condong * 0.37 + b2)
     k = np.exp(-np.abs(dy) ** 2.6) * np.clip((s + 0.03) / 0.10, 0, 1) * np.clip((1.05 - s) / 0.12, 0, 1) * helai * kepala * (y < -0.05)
     k = np.clip(k * 1.1, 0, 0.92)
@@ -360,17 +387,17 @@ def tekstur_kulit(kulit, kening, bulu_mata, rambut, n=2048):
     dalam = ndimage.label(isi)[0]       # tisu di belakang kelopak mata: satu warna gelap rata
     for i in range(1, dalam.max() + 1):
         m = dalam == i
-        if pos[m][:, 2].min() > 1.50 and pos[m][:, 2].max() < 1.60 and np.abs(pos[m][:, 0]).max() < 0.06:
+        if asas[m][:, 2].min() > 1.50 and asas[m][:, 2].max() < 1.60 and np.abs(asas[m][:, 0]).max() < 0.06:
             w[m] = np.array([0.10, 0.045, 0.035])
     warna = sebar(w, isi, 10, rata)
-    tulis('kulit-warna', srgb(warna))
+    tulis(nama + '-warna', srgb(warna))
     # normal: liang dan garis halus daripada gambar kulit
     k = ambil(sumber, u, v, order=1) @ LUM
     k = sebar(k, isi)
     tinggi = (k - ndimage.gaussian_filter(k, 5)) * 9 + 0.10 * sebar(b2, isi)
     xy = normal_drpd_tinggi(ndimage.gaussian_filter(tinggi, 0.7), 1.0)
     xy[~isi] = 0
-    tulis('kulit-normal', cantum(xy))
+    tulis(nama + '-normal', cantum(xy))
     # kasar: dahi, hidung dan bibir lebih berminyak
     kilat = kepala * np.exp(-(x / 0.030) ** 2) * (y < -0.09)
     kasar = 0.66 - 0.12 * kilat - 0.05 * merah + 0.05 * b2 - 0.05 * b1

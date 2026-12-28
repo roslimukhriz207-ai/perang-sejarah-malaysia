@@ -91,6 +91,22 @@ function bucu(akar, nod) {
   }
   return keluar;
 }
+// Piksel RGBA satu tekstur KTX2 pada tahap mip tertentu.
+let Basis;
+async function piksel32(gambar, tahap = 1) {
+  if (!Basis) {
+    const basis = path.join(AKAR, 'node_modules/three/examples/jsm/libs/basis/basis_transcoder');
+    // pakej three ialah modul ES, jadi fail skrip biasa ini tidak boleh dimuatkan dengan require
+    Basis = await require('vm').runInThisContext(`(function (require, __filename, __dirname) { ${fs.readFileSync(basis + '.js', 'utf8')}\n; return BASIS; })`)(require, basis + '.js', path.dirname(basis))({ wasmBinary: fs.readFileSync(basis + '.wasm') });
+    Basis.initializeBasis();
+  }
+  const k = new Basis.KTX2File(new Uint8Array(gambar)), RGBA32 = 13;
+  expect(k.isValid()).toBe(true); k.startTranscoding();
+  const piksel = new Uint8Array(k.getImageTranscodedSizeInBytes(tahap, 0, 0, RGBA32));
+  expect(k.transcodeImage(piksel, tahap, 0, 0, RGBA32, 0, -1, -1)).toBeTruthy();
+  k.close(); k.delete();
+  return piksel;
+}
 const segiTiga = (akar) => jala(akar).reduce((n, o) => n + o.getMesh().listPrimitives().reduce((m, p) => m + (p.getIndices() || p.getAttribute('POSITION')).getCount() / 3, 0), 0);
 
 const BAHAGIAN = ['kulit', 'mata', 'kening', 'bulu_mata', 'rambut', 'rambut_atas', 'songkok', 'lencana', 'baju', 'seluar', 'tali_pinggang', 'kantung_peluru', 'stoking', 'pembalut', 'but'];
@@ -130,18 +146,52 @@ test('konstabel: tiada permukaan badan di bawah pakaian', async () => {
 test('konstabel: warna baju neutral supaya boleh ditukar', async () => {
   const akar = await bacaModel('konstabel');
   const gambar = jala(akar).find((n) => n.getName() === 'baju').getMesh().listPrimitives()[0].getMaterial().getBaseColorTexture().getImage();
-  const basis = path.join(AKAR, 'node_modules/three/examples/jsm/libs/basis/basis_transcoder');
-  // pakej three ialah modul ES, jadi fail skrip biasa ini tidak boleh dimuatkan dengan require
-  const B = await require('vm').runInThisContext(`(function (require, __filename, __dirname) { ${fs.readFileSync(basis + '.js', 'utf8')}\n; return BASIS; })`)(require, basis + '.js', path.dirname(basis))({ wasmBinary: fs.readFileSync(basis + '.wasm') });
-  B.initializeBasis();
-  const k = new B.KTX2File(new Uint8Array(gambar));
-  expect(k.isValid()).toBe(true); k.startTranscoding();
-  const RGBA32 = 13, piksel = new Uint8Array(k.getImageTranscodedSizeInBytes(1, 0, 0, RGBA32));
-  expect(k.transcodeImage(piksel, 1, 0, 0, RGBA32, 0, -1, -1)).toBeTruthy();
+  const piksel = await piksel32(gambar);
   let beza = 0;
   for (let i = 0; i < piksel.length; i += 4) beza = Math.max(beza, Math.max(piksel[i], piksel[i + 1], piksel[i + 2]) - Math.min(piksel[i], piksel[i + 1], piksel[i + 2]));
-  k.close(); k.delete();
   expect(beza).toBeLessThanOrEqual(6);
+});
+
+// ---------- pelakon: enam belas orang dalam tujuh fail ----------
+const PELAKON = {
+  polis: ['jamil', 'yassin', 'konstabel_a', 'konstabel_b'], tambahan: ['tambahan_a', 'tambahan_b'], penyerang: ['penyerang_a', 'penyerang_b', 'penyerang_c', 'penyerang_d'],
+  wanita: ['isteri', 'ibu'], budak_l: ['budak_l'], budak_p: ['budak_p'], kampung: ['kampung_a', 'kampung_b']
+};
+const FAIL_WAJAH = Object.fromEntries(Object.entries(PELAKON).flatMap(([f, w]) => w.map((n) => [n, f])));
+const bahagianWajah = async (nama) => {
+  const nod = jala(await bacaModel(FAIL_WAJAH[nama])).find((n) => n.getName() === 'kulit_' + nama);
+  expect(nod, 'kulit_' + nama).toBeTruthy();
+  return nod;
+};
+
+test('pelakon: setiap wajah ada, dan tiada dua wajah yang kembar', async () => {
+  for (const [fail, wajah] of Object.entries(PELAKON)) {
+    const akar = await bacaModel(fail), nama = jala(akar).map((n) => n.getName());
+    for (const w of wajah) for (const b of ['kulit_', 'mata_', 'kening_', 'rambut_']) expect(nama, fail).toContain(b + w);
+    // semua kepala dalam satu fail berkongsi susunan bucu, jadi bucu yang sama nombor ialah titik yang sama pada wajah
+    const muka = Object.fromEntries(wajah.map((w) => [w, bucu(akar, jala(akar).find((n) => n.getName() === 'kulit_' + w))]));
+    for (const a of wajah) for (const b of wajah) {
+      if (a >= b) continue;
+      expect(muka[a].length).toBe(muka[b].length);
+      const depan = muka[a].map((v, i) => i).filter((i) => muka[a][i].tulang === 'head' && muka[a][i].z > 0.06);
+      expect(depan.length).toBeGreaterThan(500);
+      const beza = depan.reduce((n, i) => n + Math.hypot(...['x', 'y', 'z'].map((k) => muka[a][i][k] - muka[b][i][k])), 0) / depan.length;
+      expect(beza, a + ' dan ' + b).toBeGreaterThan(0.0025); // meter
+    }
+  }
+});
+
+test('pelakon: penyerang Melayu dan Cina setara', async () => {
+  const terang = async (nama) => {
+    const m = (await bahagianWajah(nama)).getMesh().listPrimitives()[0].getMaterial(), f = m.getBaseColorFactor(), p = await piksel32(m.getBaseColorTexture().getImage(), 3);
+    const linear = (x) => (x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4);
+    let jum = 0;
+    for (let i = 0; i < p.length; i += 4) jum += [0.2126, 0.7152, 0.0722].reduce((n, k, c) => n + k * linear(p[i + c] / 255) * f[c], 0);
+    return jum / (p.length / 4);
+  };
+  const purata = async (a, b) => (await terang(a) + await terang(b)) / 2, melayu = await purata('penyerang_a', 'penyerang_b'), cina = await purata('penyerang_c', 'penyerang_d');
+  expect(melayu).toBeGreaterThan(0.02);
+  expect(Math.abs(melayu - cina)).toBeLessThan(0.05);
 });
 
 test('raifel: nod, panjang dan had segi tiga', async () => {
