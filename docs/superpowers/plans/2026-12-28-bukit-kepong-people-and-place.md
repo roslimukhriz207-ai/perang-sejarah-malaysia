@@ -25,7 +25,7 @@ Each part is its own pull request. Work stops at each of the four points until y
 **What I need from you**
 
 1. **A look at the new layout** in [this picture](../../rujukan/susun-atur.png), before Part B. It follows the map you sent on 28 December.
-2. **A letter to the police museum.** I will write it in Malay as the first task. Only you can send it, and replies can take weeks.
+2. ~~A letter to the police museum.~~ **Decided on 28 December: no letter for now.** We build with the information we have. Clothes, badges, pouches and guns stay easy to replace if better information turns up later.
 3. **One speed test on Sederhana** at the end of each part.
 
 **Three things to check in this plan**
@@ -103,6 +103,8 @@ Throwaway checks on 28 December 2026. Do not re-investigate.
 # Part A: People
 
 ### Task 1: Letter to the museum
+
+**Written, but not sent.** The owner decided on 28 December that no letter is needed for now. Nothing in this plan waits for a reply.
 
 **Files:** Create `docs/rujukan/soalan-muzium.md`.
 
@@ -391,9 +393,9 @@ test('pertempuran tidak lebih berat daripada dahulu', …);      // jadual dalam
 ### Task 15: Part C goes to the owner
 
 - [ ] **Step 1:** Pictures of the fire, the burnt station and the sunrise. Check them against the reference sheet. Full suite. Expected: PASS.
-- [ ] **Step 2:** List every item still marked **unknown** or **weak** that can be seen in the game, with its label. This list goes with the museum letter for the outside check.
+- [ ] **Step 2:** List every item still marked **unknown** or **weak** that can be seen in the game, with its label. This list is ready if the owner later wants an outside check.
 - [ ] **Step 3:** Push, pull request, one fresh reviewer.
-- [ ] **Step 4: Owner stop 4.** Play and speed test on Sederhana, and once on Tinggi if a gaming PC can be found. The question is: **is Bukit Kepong ready to show to the museum?**
+- [ ] **Step 4: Owner stop 4.** Play and speed test on Sederhana, and once on Tinggi if a gaming PC can be found. The question is: **is Bukit Kepong ready to replace the live version, and do you want someone outside to check it first?**
 
 ## Not included
 
@@ -401,4 +403,4 @@ test('pertempuran tidak lebih berat daripada dahulu', …);      // jadual dalam
 - Moving lips or changing expressions. Faces stay calm.
 - Matching each attacker's gun sound to the gun in their hands. The engine picks the sound at random.
 - New music, voices or mission events.
-- Release to players. That needs the outside accuracy check first.
+- Release to players. The owner decides then whether someone outside checks the accuracy first.

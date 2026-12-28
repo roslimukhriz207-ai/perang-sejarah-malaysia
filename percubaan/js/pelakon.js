@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { Orang } from './orang.js';
 import { Malam } from './malam.js';
+import { Latar } from './latar.js';
 
 const POLIS = ['songkok', 'lencana', 'baju', 'seluar', 'tali_pinggang', 'kantung_peluru', 'stoking', 'pembalut', 'but'];
 const TAMBAHAN = ['beret', 'baju', 'seluar_panjang', 'tali_pinggang', 'but'];
@@ -122,10 +123,22 @@ function orang(jenis, nama) {
   return rupa && cari(rupa.wajah);
 }
 
+// Orang yang berlari ke arah yang sama tidak bertindih: yang di belakang menunggu sedikit.
+const RENGGANG = 0.65, baki = (r) => (r.tuju ? Math.hypot(r.tuju.x - r.x, r.tuju.z - r.z) : 0) + (r.selepas ? 9 : 0);
+function renggangkan(lari) {
+  for (const r of lari) if (r.tuju) for (const q of lari) {
+    const dx = r.x - q.x, dz = r.z - q.z, d = Math.hypot(dx, dz);
+    if (q === r || d >= RENGGANG || !d || baki(q) > baki(r)) continue;
+    r.x += dx / d * (RENGGANG - d); r.z += dz / d * (RENGGANG - d); r.o.g.position.x = r.x; r.o.g.position.z = r.z;
+  }
+}
+
 // Dipanggil selepas enjin menggerakkan semua orang dan sebelum bingkai dilukis.
 function kemaskini(dt) {
   if (!G) return;
   for (const m of G.musuh) if (m.keadaan === 'mati') Orang.jatuh(m.o, dt);
+  const lari = [...G.rakan, ...(G.keluarga || [])];
+  renggangkan(lari); lari.forEach(Latar.elakKubu);
   for (const o of semua) {
     if (!o.g.parent) continue;
     if (o.tetap) Orang.anim(o, dt, 0, 0, false); // enjin tidak menggerakkan orang di dalam sampan

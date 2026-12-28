@@ -80,6 +80,7 @@ function kongsi(kunci, asal, warna) {
   if (!bahanSama.has(kunci)) {
     const b = window.Dunia.tandaLinear(asal.clone());
     if (warna) b.color.copy(warna);
+    b.aoMapIntensity = 0.7; // lipatan kain yang dalam menjadi gelap, tetapi tidak hitam pekat
     if (b.transparent) b.depthWrite = false; // kening dan bulu mata
     bahanSama.set(kunci, Pantulan.tambah(b));
   }

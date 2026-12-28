@@ -72,7 +72,7 @@ test('fail yang terpotong di tengah jalan dianggap gagal', async ({ p }) => {
   const isi = fs.readFileSync(path.join(AKAR, 'percubaan/aset/laterit-warna.ktx2'));
   await p.page.route('**/aset/laterit-warna*', (route) => route.fulfill({ body: isi.subarray(0, isi.length / 2) }));
   await mulaTanpaTunggu(p);
-  await expect(p.page.locator('#pemuatRalat')).toBeVisible();
+  await expect(p.page.locator('#pemuatRalat')).toBeVisible({ timeout: 30000 }); // empat belas fail lain dibuka dahulu
   expect(await adaPermainan(p)).toBe(false);
 });
 
@@ -81,7 +81,7 @@ test('pembuka tekstur gagal dimuatkan: cuba lagi berjaya', async ({ p }) => {
   let putus = true;
   await p.page.route('**/basis/basis_transcoder.wasm', (route) => { if (putus) { putus = false; return route.abort(); } return route.fallback(); });
   await mulaTanpaTunggu(p);
-  await expect(p.page.locator('#pemuatRalat')).toBeVisible();
+  await expect(p.page.locator('#pemuatRalat')).toBeVisible({ timeout: 30000 });
   p.ralat = p.ralat.filter((r) => !r.includes('net::ERR_FAILED'));
   await p.page.getByRole('button', { name: 'Cuba lagi' }).click();
   await p.tungguMula();
@@ -225,7 +225,7 @@ test('kad grafik tanpa tekstur mampat masih berfungsi', async ({ p }) => {
 
 test('menu percubaan memberitahu bahawa wajah watak ialah rekaan', async ({ p }) => {
   await p.buka({ akar: PERCUBAAN });
-  await expect(p.page.locator('#lencanaPercubaan')).toHaveText('Versi percubaan. Wajah semua watak ialah rekaan.');
+  await expect(p.page.locator('#lencanaPercubaan')).toHaveText('Versi percubaan. Wajah dan dialog semua watak ialah rekaan.');
 });
 
 test('percubaan tidak dipautkan dan tidak diindeks', () => {
@@ -459,6 +459,35 @@ test.describe('pelakon dalam misi', () => {
     for (const [nama, ruang] of Object.entries(h)) expect(ruang, nama).toBeGreaterThan(0.28); // separuh tebal karung, dan tebal lutut
   });
 
+  test('keluarga dan rakan berlari mengelilingi karung pasir di tepi sungai, bukan menembusinya atau satu sama lain', async ({ p }) => {
+    await p.buka({ akar: PERCUBAAN });
+    await p.mula('darurat'); await p.kePeringkat(3);
+    await p.keadaan(() => Object.assign(window.__uji.G().pemain, { x: 18.5, z: -21, kebal: 99 }));
+    await p.maju(600);
+    const h = await p.keadaan(() => {
+      const G = window.__uji.G(), [cx, cz, j, a0, a1] = [11, -33, 2.4, -0.4, Math.PI * 0.85], hasil = {}; // sama seperti dalam misi
+      document.querySelector('#lapisCatatan.aktif button')?.click(); window.__maju(200); window.__uji.guna();
+      const lari = [...G.keluarga, ...G.rakan].filter((r) => r.tuju).map((r) => ({ r, tuju: { ...(r.selepas || r.tuju) } })); // selepas: tujuan sebenar, semasa dia mengelilingi tembok ke bukaan kubu
+      for (let t = 0; t < 14000; t += 50) {
+        G.pemain.kebal = 9; document.querySelector('#lapisCatatan.aktif button')?.click(); window.__maju(50);
+        for (const { r } of lari) {
+          const g = r.o.g, d = Math.hypot(g.position.x - cx, g.position.z - cz); let a = Math.atan2(g.position.z - cz, g.position.x - cx); if (a < a0) a += 2 * Math.PI;
+          const k = hasil[r.o.wajah] ??= { ruang: 9 }; if (a <= a1) k.ruang = Math.min(k.ruang, +Math.abs(d - j).toFixed(2));
+          for (const { r: q } of lari) if (q !== r) k.antara = Math.min(k.antara ?? 9, +Math.hypot(g.position.x - q.o.g.position.x, g.position.z - q.o.g.position.z).toFixed(2));
+        }
+      }
+      for (const { r, tuju } of lari) Object.assign(hasil[r.o.wajah], { sampai: !r.tuju, jarak: +Math.hypot(r.x - tuju.x, r.z - tuju.z).toFixed(2) });
+      return hasil;
+    });
+    expect(Object.keys(h)).toEqual(expect.arrayContaining(['ibu', 'budak_l', 'budak_p', 'isteri']));
+    for (const [nama, k] of Object.entries(h)) {
+      expect(k.ruang, nama + ' ' + JSON.stringify(h)).toBeGreaterThan(0.45); // separuh tebal karung, dan separuh lebar bahu
+      expect(k.antara, nama + ' ' + JSON.stringify(h)).toBeGreaterThan(0.5);
+      expect(k.sampai, nama).toBe(true);
+      expect(k.jarak, nama).toBeLessThan(1.2); // tempat yang terlalu dekat dengan tembok digeser sedikit
+    }
+  });
+
   test('musuh campuran dalam setiap gelombang, dan wajah tidak terikat pada pakaian atau senjata', async ({ p }) => {
     await p.buka({ akar: PERCUBAAN });
     await p.mula('darurat');
@@ -675,6 +704,75 @@ test.describe('pelakon dalam misi', () => {
     await p.mula('darurat'); await p.jeda(); await p.keluar();
     await p.mula('konfrontasi');
     expect(await p.keadaan(() => [window.__uji.G().rakan.some((r) => r.o.nyata), !!window.Dunia.binaOrang('pengganas', { senjata: true, senjataJenis: 'moden' }).nyata])).toEqual([false, false]);
+  });
+});
+
+// ---------- ingatan gambar ----------
+test('ingatan gambar model tidak melebihi 300 MB dalam mana-mana kualiti', async ({ p }) => {
+  await p.buka({ akar: PERCUBAAN, kualiti: 'tinggi' });
+  await p.mula('darurat');
+  const h = await p.keadaan(() => {
+    const G = window.__uji.G(), gambar = new Map();
+    // pada komputer biasa gambar mampat memakai 1 bait setiap titik (BC7), dan gambar biasa 4 bait; tahap yang lebih kecil menambah satu pertiga
+    const kira = (t) => { if (!t || !t.isTexture || gambar.has(t.source.uuid)) return; const i = t.image || {}, titik = (i.width || 0) * (i.height || 0) * (i.depth || 1); gambar.set(t.source.uuid, { nama: t.name, mb: titik * (t.isCompressedTexture ? 1 : 4) * 4 / 3 / 1e6 }); };
+    const lawat = (akar) => akar.traverse((o) => { for (const m of [].concat(o.material || [])) { for (const v of Object.values(m)) kira(v); for (const u of Object.values(m.uniforms || {})) kira(u && u.value); } if (o.skeleton) kira(o.skeleton.boneTexture); });
+    lawat(G.scene); lawat(G.sceneModel); window.Pelakon.semua().forEach((o) => lawat(o.g));
+    const senarai = [...gambar.values()].sort((a, b) => b.mb - a.mb);
+    return { jumlah: senarai.reduce((n, x) => n + x.mb, 0), bilangan: senarai.length, besar: senarai.slice(0, 12).map((x) => x.nama + ' ' + x.mb.toFixed(1)) };
+  });
+  expect(h.bilangan).toBeGreaterThan(60);
+  expect(h.jumlah, JSON.stringify(h)).toBeLessThanOrEqual(300);
+});
+
+// ---------- label dan teks ----------
+test.describe('label dan teks sejarah', () => {
+  const REKAAN = [
+    'Wajah semua watak dalam misi ini ialah rekaan. Tiada wajah yang ditiru daripada gambar sebenar. Nama Sarjan Jamil dan Koperal Mohd Yassin digunakan sebagai penghormatan. Semua dialog juga rekaan.',
+    'Dalam misi ini pemain membawa keluarga ke tepi sungai. Dalam peristiwa sebenar, wanita dan kanak-kanak terkorban dalam kebakaran.',
+    'Perkara berikut belum disahkan oleh sumber: warna baju dan lencana polis, kantung peluru, jenis senapang Sten, letak kubu pasir dan jalan kecil, bilangan pelita, serta pakaian polis tambahan, keluarga dan penyerang.'
+  ];
+  const TIBA = 'Penduduk Kampung Durian Chondong datang dengan sampan selepas pengganas berundur. Sumber tidak sependapat: ada yang menyebut mereka tiba di Bukit Kepong kira-kira jam 10 pagi, dan ada yang menyebut mereka tiba di Lenga pada waktu itu untuk membawa berita.';
+  const baca = async (p, id) => { await p.tekan(`.itemCatatan[data-id="${id}"]`); return p.keadaan(() => [...document.querySelectorAll('#kertasCatatan p')].map((e) => e.textContent)); };
+
+  test('nota Apa yang direka terbuka dari mula, dan kekal terbuka selepas kemajuan dipadam', async ({ p }) => {
+    await p.buka({ akar: PERCUBAAN }); // kemajuan tersimpan tanpa nota itu, seperti pemain lama
+    const terbuka = () => p.keadaan(() => [...document.querySelectorAll('.itemCatatan:not(.terkunci) b')].map((e) => e.textContent));
+    await p.tekan('#btnKeCatatan');
+    expect(await terbuka()).toEqual(['Apa yang direka']);
+    expect((await baca(p, 'rekaan')).slice(0, 3)).toEqual(REKAAN);
+    await p.tekan('#btnPadamKemajuan'); await p.tekan('#btnPadamKemajuan'); await p.tekan('#btnKeCatatan'); // butang itu meminta pengesahan
+    expect(await terbuka()).toEqual(['Apa yang direka']);
+  });
+
+  test('cerita pembukaan menunjukkan apa yang direka', async ({ p }) => {
+    await p.buka({ akar: PERCUBAAN });
+    await p.bukaMisi('darurat');
+    const halaman = [];
+    for (let i = 0; i < 12 && await p.keadaan(() => document.body.classList.contains('naratif')); i++) {
+      await p.maju(1000);
+      halaman.push(await p.keadaan(() => [document.querySelector('#halNaratif .tarikh').textContent, document.querySelector('#halNaratif .teks').textContent]));
+      await p.tekan('#skrinNaratif');
+    }
+    expect(halaman.filter(([t]) => t === 'Apa yang direka').map(([, teks]) => teks)).toEqual(REKAAN);
+    expect(halaman.map(([t]) => t)).toEqual(['Tanah Melayu, 1948', 'Sungai Muar, Johor', 'Dinihari, 23 Februari 1950', 'Apa yang direka', 'Apa yang direka', 'Apa yang direka', 'Anda ialah']);
+  });
+
+  test('catatan keluarga, bantuan dan Sten, dan fakta selepas misi, dibetulkan', async ({ p }) => {
+    await p.buka({ akar: PERCUBAAN });
+    const s = await p.keadaan(() => { const S = window.SEJARAH, c = (id) => S.catatan.find((x) => x.id === id), m = S.misi['bukit-kepong']; return { keluarga: c('keluarga'), bantuan: c('bantuan'), sten: c('sten'), fakta: m.fakta, penutup: m.penutup.map((h) => h.teks) }; });
+    expect(s.keluarga.teks).toContain('Jamilah Abu Bakar, ketika itu masih kecil, terselamat dengan berpura-pura mati. Sinar Harian menyebut umurnya enam tahun, manakala Malay Mail menyebut empat tahun.');
+    expect(s.sten.teks).toContain('Menurut JJ Raj, ketua polis daerah ketika itu, beliau menghantar dua Bren dan dua Sten ke balai ini sehari sebelum serangan (Sinar Harian).');
+    expect(s.bantuan.teks).toContain(TIBA);
+    expect(s.fakta.join(' ')).toContain(TIBA); expect(s.penutup.join(' ')).toContain(TIBA);
+    // tiada teks lama yang tertinggal
+    const semua = JSON.stringify(s);
+    expect(semua).not.toContain('ketika itu berusia enam tahun'); expect(semua).not.toContain('tiba dengan sampan kira-kira jam 10 pagi');
+  });
+
+  test('teks permainan sekarang tidak berubah', async ({ p }) => {
+    await p.buka();
+    const s = await p.keadaan(() => JSON.stringify(window.SEJARAH));
+    expect(s).not.toContain('Apa yang direka'); expect(s).toContain('Jamilah Abu Bakar, ketika itu berusia enam tahun, terselamat dengan berpura-pura mati (Sinar Harian).');
   });
 });
 

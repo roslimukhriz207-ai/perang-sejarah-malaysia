@@ -17,10 +17,12 @@ import bpy
 import bmesh  # selepas bpy
 import numpy as np
 from mathutils import Vector
+from mathutils.interpolate import poly_3d_calc
 from mathutils.kdtree import KDTree
 
 import almari
 import badan
+import busana
 import cat
 import gerak
 import jala
@@ -467,6 +469,33 @@ def samakan_berat(k):
                     (b.vertex_groups.get(n) or b.vertex_groups.new(name=n)).add([v.index], x, 'REPLACE')
 
 
+def rapatkan(luar, dalam, simpan=0.04, masuk=0.02):
+    """Baju labuh: paha yang dihayun meregangkan kain di antara dua kaki, jadi berat yang hampir sama pun tidak mencukupi.
+    Kain di bawahnya mengikut tepat tempat terdekat pada baju itu, dirapatkan ke badan, dan dipotong `simpan` meter di atas kelim baju."""
+    a, b = bpy.data.objects[luar], bpy.data.objects[dalam]
+    kelim = min(v.co.z for v in a.data.vertices)
+    busana.buang_atas([b], kelim + simpan)
+    na, nb = ([g.name for g in o.vertex_groups] for o in (a, b))
+    pokok = jala.bvh(a)
+    arah = [v.normal.copy() for v in b.data.vertices]
+    for v in b.data.vertices:
+        t = min(max((v.co.z - kelim + 0.03) / 0.03, 0), 1)       # penuh dari kelim baju, hilang 3 cm di bawahnya
+        if t == 0:
+            continue
+        w = {nb[e.group]: e.weight * (1 - t) for e in v.groups}
+        titik, _, i, _ = pokok.find_nearest(v.co)
+        muka = a.data.polygons[i].vertices
+        for j, x in zip(muka, poly_3d_calc([a.data.vertices[j].co for j in muka], titik)):
+            for e in a.data.vertices[j].groups:
+                w[na[e.group]] = w.get(na[e.group], 0) + t * e.weight * x
+        for g in b.vertex_groups:
+            g.remove([v.index])
+        for n, x in w.items():
+            if x > 1e-3 and n in jala.TULANG:
+                (b.vertex_groups.get(n) or b.vertex_groups.new(name=n)).add([v.index], x, 'REPLACE')
+        v.co -= arah[v.index] * masuk * min(max((v.co.z - kelim) / 0.04, 0), 1)
+
+
 def berat_duduk(o, lutut):
     """Kampung sentiasa duduk: kain di bawah lutut mengikut betis sepenuhnya supaya kelim depan jatuh ke buku lali, tidak terangkat oleh paha."""
     for v in o.data.vertices:
@@ -483,6 +512,8 @@ def berat_duduk(o, lutut):
 def peringkat_gerak(k):
     buka(k + '-cat')
     samakan_berat(k)
+    if k == 'wanita':
+        rapatkan('baju_kurung', 'sarung')
     if k == 'kampung':
         berat_duduk(bpy.data.objects['sarung'], bpy.data.objects['rangka'].data.bones['calf_l'].head_local.z)
     gerak.bina(bpy.data.objects['rangka'], k, gaya=gaya_badan(k))

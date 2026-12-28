@@ -12,7 +12,7 @@ document.body.appendChild(skrin);
 
 const lencana = document.createElement('p');
 lencana.id = 'lencanaPercubaan';
-lencana.textContent = 'Versi percubaan. Wajah semua watak ialah rekaan.';
+lencana.textContent = 'Versi percubaan. Wajah dan dialog semua watak ialah rekaan.';
 document.getElementById('skrinUtama').appendChild(lencana);
 
 const $ = (id) => document.getElementById(id);

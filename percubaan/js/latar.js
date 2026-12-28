@@ -23,10 +23,10 @@ function bahanKarung(m) {
   return m;
 }
 
-let kubu = []; // [x, z, jejari] setiap kubu dalam peta semasa
+let kubu = []; // [x, z, jejari, sudut mula, sudut akhir] setiap kubu dalam peta semasa
 // Argumen dan nilai pulangan sama seperti Dunia.binaKubuPasir: kotak perlanggaran datang daripada fungsi asal.
 function kubuPasir(scene, cx, cz, jejari, sudutMula, sudutAkhir, bayang) {
-  kubu.push([cx, cz, jejari]);
+  kubu.push([cx, cz, jejari, sudutMula, sudutAkhir]);
   const lama = new THREE.Scene(), kotak = kubuAsal(lama, cx, cz, jejari, sudutMula, sudutAkhir, false), im = lama.children[0];
   const R = D.rawakBenih(Math.round(1000 + cx * 31 + cz * 17)), model = Aset.klon('karung').akar, senarai = [[], [], []];
   const p = new THREE.Vector3(), q = new THREE.Quaternion(), s = new THREE.Vector3(), m = new THREE.Matrix4(), pusing = new THREE.Quaternion(), atas = new THREE.Vector3(0, 1, 0), w = new THREE.Color();
@@ -277,5 +277,29 @@ function dalamKubu(x, z) {
   return { x, z };
 }
 
-export const Latar = { kubuPasir, tanah, rumput, binaPeta, dalamKubu };
+// Misi menggerakkan orang terus ke tujuannya, walaupun ada tembok di tengah jalan. Orang yang berlari digeser ke tepi tembok,
+// dan orang yang menuju ke dalam kubu masuk melalui bukaannya. r: {x, z, tuju, o} seperti rakan dan keluarga dalam enjin.
+const LUANG = 0.75;
+function elakKubu(r) {
+  if (!r.tuju && !r.selepas) return;
+  const { x, z } = r;
+  for (const [cx, cz, jejari, mula, akhir] of kubu) {
+    const jauh = (q) => Math.hypot(q.x - cx, q.z - cz), d = jauh(r);
+    if (r.tuju && !r.selepas && !r.masuk && d > jejari && jauh(r.tuju) < jejari + 0.4) {
+      const a = (mula + akhir) / 2 + Math.PI; // tengah bukaan
+      r.selepas = dalamKubu(r.tuju.x, r.tuju.z); r.tuju = { x: cx + Math.cos(a) * (jejari + 0.4), z: cz + Math.sin(a) * (jejari + 0.4) };
+    }
+    let sudut = Math.atan2(r.z - cz, r.x - cx); if (sudut < mula) sudut += Math.PI * 2;
+    const tepi = 0.5 / jejari;
+    if (!r.masuk && d > jejari - 0.3 && d < jejari + LUANG && (sudut < akhir + tepi || sudut > mula + Math.PI * 2 - tepi)) { r.x = cx + (r.x - cx) / d * (jejari + LUANG); r.z = cz + (r.z - cz) / d * (jejari + LUANG); }
+  }
+  if (r.selepas && (!r.tuju || Math.hypot(r.tuju.x - r.x, r.tuju.z - r.z) < 0.6)) { r.tuju = r.selepas; r.selepas = null; r.masuk = true; }
+  const dx = r.x - (r.lx ?? x), dz = r.z - (r.lz ?? z), g = r.o.g;
+  r.lx = r.x; r.lz = r.z;
+  if ((r.x === x && r.z === z) || !(dx || dz)) return;
+  g.position.x = r.x; g.position.z = r.z;
+  g.rotation.y = Math.atan2(dx, dz); if ('putar' in r) r.putar = g.rotation.y; // menghadap arah larian yang sebenar
+}
+
+export const Latar = { kubuPasir, tanah, rumput, binaPeta, dalamKubu, elakKubu };
 window.Latar = Latar;

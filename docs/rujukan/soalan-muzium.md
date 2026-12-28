@@ -1,5 +1,7 @@
 # Surat kepada Muzium Polis
 
+**Belum dihantar.** Pada 28 Disember 2026, pemilik projek memutuskan bahawa surat ini tidak diperlukan buat masa ini. Permainan dibina dengan maklumat yang ada. Surat ini disimpan jika diperlukan kemudian.
+
 Untuk dihantar oleh pemilik projek. Isikan bahagian dalam [kurungan] dan padam nota ini.
 
 **Lampiran yang dicadangkan:** 3 atau 4 gambar daripada permainan, dan pautan kepada versi percubaan.
