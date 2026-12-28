@@ -227,6 +227,26 @@ test('percubaan tidak dipautkan dan tidak diindeks', () => {
 // ---------- konstabel ----------
 const konstabel = () => window.__uji.G().rakan.filter((r) => r.nama === 'Konstabel').map((r) => r.o);
 
+test('versi jauh disimpan berasingan, tidak dilukis bersama versi dekat', async ({ p }) => {
+  await p.buka({ akar: PERCUBAAN });
+  await p.mula('darurat');
+  const h = await p.keadaan(async () => {
+    const { Aset } = window, nama = ['raifel-no4', 'budak_l'], hasil = {};
+    await Aset.muat(nama);
+    for (const n of nama) {
+      const dekat = [], jauh = Aset.jauh(n);
+      Aset.klon(n).akar.traverse((o) => { if (o.isMesh) dekat.push(o.name); });
+      hasil[n] = { dekat, jauh: Object.fromEntries(Object.entries(jauh).map(([k, m]) => [k, [m.isMesh, m.geometry.index.count / 3]])) };
+    }
+    return hasil;
+  });
+  for (const n in h) expect(h[n].dekat.filter((x) => /jauh/.test(x)), n).toEqual([]);
+  expect(h['raifel-no4'].dekat).toContain('kayu');
+  expect(Object.keys(h['raifel-no4'].jauh)).toEqual(['raifel']);
+  expect(Object.keys(h.budak_l.jauh).sort()).toEqual(['baju', 'kulit_badan', 'kulit_budak_l', 'mata_budak_l', 'rambut_budak_l', 'seluar_pendek']);
+  for (const [ada, segi] of Object.values(h.budak_l.jauh)) { expect(ada).toBe(true); expect(segi).toBeGreaterThan(50); }
+});
+
 test.describe('konstabel nyata', () => {
   test.use({ viewport: { width: 480, height: 270 } });
 

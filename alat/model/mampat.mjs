@@ -10,8 +10,8 @@ import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS, EXTMeshoptCompression, KHRTextureBasisu } from '@gltf-transform/extensions';
-import { listTextureSlots, quantize, reorder } from '@gltf-transform/functions';
-import { MeshoptDecoder, MeshoptEncoder } from 'meshoptimizer';
+import { listTextureSlots, quantize, reorder, simplifyPrimitive } from '@gltf-transform/functions';
+import { MeshoptDecoder, MeshoptEncoder, MeshoptSimplifier } from 'meshoptimizer';
 
 const jalan = promisify(execFile);
 const AKAR = path.join(path.dirname(fileURLToPath(import.meta.url)), '../..');
@@ -56,10 +56,16 @@ async function model(nama) {
   try {
     await jalan(path.join(AKAR, 'node_modules/.bin/gltf-transform'), ['optimize', path.join(MODEL, nama + '.glb'), path.join(tmp, 'a.glb'),
       '--compress', 'false', '--texture-compress', 'false', ...['flatten', 'join', 'instance', 'palette', 'simplify', 'prune'].flatMap((x) => ['--' + x, 'false'])], { env });
-    await MeshoptDecoder.ready; await MeshoptEncoder.ready;
+    await MeshoptDecoder.ready; await MeshoptEncoder.ready; await MeshoptSimplifier.ready;
     const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.decoder': MeshoptDecoder, 'meshopt.encoder': MeshoptEncoder });
     const akar = await io.read(path.join(tmp, 'a.glb'));
     akar.createExtension(KHRTextureBasisu).setRequired(true);
+    // versi jauh: jala yang sama dengan bilangan segi tiga yang ditetapkan oleh jauh.py
+    for (const n of akar.getRoot().listNodes().filter((n) => n.getExtras().segi)) {
+      const { segi, ...lain } = n.getExtras(), p = n.getMesh().listPrimitives()[0], ada = p.getIndices().getCount() / 3;
+      if (ada > segi) simplifyPrimitive(p, { simplifier: MeshoptSimplifier, ratio: segi / ada, error: 1 });
+      n.setExtras(lain);
+    }
     const gambar = [...akar.getRoot().listTextures().entries()];
     const satu = async ([i, t]) => {
       const slot = listTextureSlots(t), jenis = slot.includes('normalTexture') ? 'normal' : slot.includes('baseColorTexture') ? 'warna' : 'data';

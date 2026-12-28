@@ -1,14 +1,14 @@
 {
  "budak_l": {
   "fail": "budak_l.glb",
-  "bait": 2061232,
-  "sha": "25b74812acad11c7b7ddb6cbd8d62b5cd05c763c7befd91d182dcff18e31fe85",
+  "bait": 2285380,
+  "sha": "bd882a4c62bbb6da19cb4c3a8167de08eeec3c807adb85d2ad85e67072cdb885",
   "jenis": "glb"
  },
  "budak_p": {
   "fail": "budak_p.glb",
-  "bait": 2183732,
-  "sha": "66562ab7ca8d5507e2e4de5d0c76cec20131b60d7caf9b0a4d9aa737859d41d3",
+  "bait": 2461724,
+  "sha": "b781deb5e12b2ba265e8852d7346b8a70dea70eff44d95d6e78d6fa741578c2e",
   "jenis": "glb"
  },
  "daun-arm": {
@@ -31,8 +31,8 @@
  },
  "kampung": {
   "fail": "kampung.glb",
-  "bait": 3691872,
-  "sha": "2daf4bf8f34b89d60b106af1c65e7c13d26d9f2baea4185cffeed53acc4b2a9f",
+  "bait": 3945452,
+  "sha": "2ce858b7149845d92ebe3f782bfd52a55fd33c015a6804127dd33f41f3ba4b44",
   "jenis": "glb"
  },
  "karung": {
@@ -67,20 +67,20 @@
  },
  "penyerang": {
   "fail": "penyerang.glb",
-  "bait": 6786936,
-  "sha": "f183dc9b3ad08eb219027e16070ec15a330d5ef3e179e8835a524ea84a986216",
+  "bait": 7423176,
+  "sha": "c7e3d6a5ed86fa0b76a67867198e9c495a24f7eda5786d87c016442004124a86",
   "jenis": "glb"
  },
  "polis": {
   "fail": "polis.glb",
-  "bait": 7098680,
-  "sha": "334d9bb1f5b2072456d6958fe1911083cdafc1a984e5ef984463128eb3ea2944",
+  "bait": 7570696,
+  "sha": "d4841fc33ef5df7f7d38075f2cda466a2f0bba684ea0111d57d9409c4de0b4c7",
   "jenis": "glb"
  },
  "raifel-no4": {
   "fail": "raifel-no4.glb",
-  "bait": 3051160,
-  "sha": "81e02903052530749c7062fa43f36e348c14e052e642475fabb26a2a0eae2a38",
+  "bait": 3080088,
+  "sha": "af4db04d1454d8505b2e142cff86e032aa0065eef05d45ac870ef86feecd6a8f",
   "jenis": "glb"
  },
  "rumput-arm": {
@@ -109,8 +109,8 @@
  },
  "tambahan": {
   "fail": "tambahan.glb",
-  "bait": 3935700,
-  "sha": "0608e7e1447ec53b566a14bc704e6e489e9dc9aaa493dc93ec73635ee9df22c2",
+  "bait": 4289068,
+  "sha": "788eb79b42367ce0832a6eff49ea4d2e72a612a4b7f8d0e2e5f1bccbe68781dd",
   "jenis": "glb"
  },
  "tangan": {
@@ -121,8 +121,8 @@
  },
  "wanita": {
   "fail": "wanita.glb",
-  "bait": 4742464,
-  "sha": "6e3f63382d675dabcf695e1b9c3f7e59ed47f0397ff9611f4bacc5a095a2f7d7",
+  "bait": 5267040,
+  "sha": "7fdcc1d3e6c0e76a5c796056ca9bf13ddfb93d356600814c69e530e7f558c79f",
   "jenis": "glb"
  }
 }

@@ -90,6 +90,11 @@ async function tafsir(k, nama, isi) {
     window.Dunia.tandaLinear(o.material);
     for (const t of Object.values(o.material)) if (t && t.isTexture) t.anisotropy = 4;
   });
+  // versi jauh (jauh_<bahagian> atau <senjata>_jauh) dikeluarkan daripada model, supaya klon hanya melukis versi dekat
+  g.jauh = {};
+  const jauh = [];
+  g.scene.traverse((o) => { if (o.isMesh && /^jauh_|_jauh$/.test(o.name)) jauh.push(o); });
+  for (const o of jauh) { o.removeFromParent(); g.jauh[o.name.replace(/^jauh_|_jauh$/, '')] = o; }
   return g;
 }
 
@@ -136,11 +141,13 @@ function dapat(nama) {
 function lepas() {
   for (const a of siap.values()) {
     if (a.isTexture) { a.dispose(); continue; }
-    a.scene.traverse((m) => {
+    const buang = (m) => {
       if (!m.isMesh) return;
       m.geometry.dispose();
       for (const t of Object.values(m.material)) if (t && t.isTexture) t.dispose();
-    });
+    };
+    a.scene.traverse(buang);
+    Object.values(a.jauh).forEach(buang);
   }
 }
 
@@ -148,6 +155,7 @@ export const Aset = {
   muat, lepas,
   ada: (nama) => siap.has(nama),
   tekstur: dapat,
+  jauh: (nama) => dapat(nama).jauh, // {bahagian: jala}, dikongsi: jangan ubah
   klon: (nama) => { const g = dapat(nama); return { akar: clone(g.scene), klip: g.animations }; }
 };
 window.Aset = Aset;

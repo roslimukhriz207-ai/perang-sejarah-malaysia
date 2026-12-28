@@ -575,7 +575,7 @@ def lapik(o, uk, z, sisi=(0,)):
             if len(jalan) > len(terbaik):
                 terbaik = jalan
         c = sum((v.co for v in terbaik), Vector()) / len(terbaik)
-        bucu = [v.co.lerp(c, 0.004) for v in terbaik]
+        bucu = [v.co + (c - v.co).normalized() * 0.006 for v in terbaik]      # 6 mm ke dalam, supaya tepinya tidak menembusi kain yang bergerak
         nama = {g.index: g.name for g in o.vertex_groups}
         berat = [{nama[i]: w for i, w in v[d].items()} for v in terbaik]
         me = bmesh.new()

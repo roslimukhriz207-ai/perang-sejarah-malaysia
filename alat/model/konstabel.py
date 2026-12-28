@@ -220,7 +220,7 @@ def peringkat_diam():
 
 def peringkat_gerak():
     o = buka('cat')
-    gerak.bina(o['rangka'])
+    gerak.bina(o['rangka'], 'polis')
     simpan('gerak')
     eksport(KERJA.parent / 'konstabel.glb', True)
 

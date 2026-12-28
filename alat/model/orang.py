@@ -8,6 +8,7 @@
     bakar     susun UV, bakar lipatan kain dan bayang sentuhan
     cat       lukis warna, normal dan ORM (cat.py), kemudian pasang bahan
     diam      eksport tanpa gerakan: binaan/model/<kumpulan>.glb
+    gerak     pasang semua klip gerakan (gerak.py) dan eksport binaan/model/<kumpulan>.glb
 """
 import subprocess
 import sys
@@ -21,11 +22,14 @@ from mathutils.kdtree import KDTree
 import almari
 import badan
 import cat
+import gerak
 import jala
+import jauh
 import resipi
 import tekstur
 
 KERJA = badan.KERJA
+TINGGI_KEPALA = 0.152     # lelaki dewasa: pangkal tulang kepala ke puncak rambut
 N_KULIT = 1280      # kepatan sama seperti muka konstabel yang sudah diluluskan
 
 
@@ -421,12 +425,82 @@ def eksport(k, nama, animasi):
                               export_animation_mode='ACTIONS', export_force_sampling=True, export_frame_step=1, export_optimize_animation_size=True, export_def_bones=False)
 
 
+def gaya_badan(k):
+    """Saiz kepala dan tempat mata sebenar kumpulan ini, untuk animasi."""
+    if k in ('polis', 'tambahan', 'penyerang', 'kampung'):
+        return None
+    w = next(iter(resipi.KUMPULAN[k]))
+    titik = lambda n: np.array([v.co for v in bpy.data.objects[n].data.vertices])
+    pangkal = bpy.data.objects['rangka'].data.bones['head'].head_local
+    m = titik('mata_' + w)
+    return dict(sh=float((titik('rambut_' + w)[:, 2].max() - pangkal.z) / TINGGI_KEPALA), mata=Vector(m[m[:, 0] < 0].mean(0)))
+
+
+LUAR_DALAM = {'wanita': [('kebaya', 'sarung_b'), ('baju_kurung', 'sarung')], 'budak_l': [('baju', 'seluar_pendek')], 'kampung': [('baju_melayu', 'sarung'), ('baju_melayu', 'seluar')], 'penyerang': [('baju_kampung', 'seluar_kampung')]}
+
+
+def samakan_berat(k):
+    """Kain di bawah baju bergerak bersama baju itu, supaya tidak menembusinya apabila badan membongkok."""
+    for luar, dalam in LUAR_DALAM.get(k, []):
+        a, b = bpy.data.objects[luar], bpy.data.objects[dalam]
+        nama = lambda o: [g.name for g in o.vertex_groups]
+        na, nb = nama(a), nama(b)
+        pokok = KDTree(len(a.data.vertices))
+        for v in a.data.vertices:
+            pokok.insert(v.co, v.index)
+        pokok.balance()
+        kelim = min(v.co.z for v in a.data.vertices)
+        for v in b.data.vertices:
+            t = min(max((v.co.z - kelim + 0.03) / 0.05, 0), 1)       # penuh dari 2 cm di atas kelim baju, hilang 3 cm di bawahnya
+            if t == 0:
+                continue
+            w = {nb[e.group]: e.weight * (1 - t) for e in v.groups}
+            dekat = pokok.find_n(v.co, 4)
+            jum = sum(1 / (j + 1e-4) for _, _, j in dekat)
+            for _, i, j in dekat:
+                for e in a.data.vertices[i].groups:
+                    w[na[e.group]] = w.get(na[e.group], 0) + t * e.weight / (j + 1e-4) / jum
+            for g in b.vertex_groups:
+                g.remove([v.index])
+            for n, x in w.items():
+                if x > 1e-3 and n in jala.TULANG:
+                    (b.vertex_groups.get(n) or b.vertex_groups.new(name=n)).add([v.index], x, 'REPLACE')
+
+
+def berat_duduk(o, lutut):
+    """Kampung sentiasa duduk: kain di bawah lutut mengikut betis sepenuhnya supaya kelim depan jatuh ke buku lali, tidak terangkat oleh paha."""
+    for v in o.data.vertices:
+        t = min(max((lutut + 0.05 - v.co.z) / 0.12, 0), 1)
+        for s in 'lr':
+            a, b = o.vertex_groups['thigh_' + s], o.vertex_groups['calf_' + s]
+            w = {e.group: e.weight for e in v.groups}
+            x = w.get(a.index, 0)
+            if x * t > 0:
+                a.add([v.index], x * (1 - t), 'REPLACE')
+                b.add([v.index], w.get(b.index, 0) + x * t, 'REPLACE')
+
+
+def peringkat_gerak(k):
+    buka(k + '-cat')
+    samakan_berat(k)
+    if k == 'kampung':
+        berat_duduk(bpy.data.objects['sarung'], bpy.data.objects['rangka'].data.bones['calf_l'].head_local.z)
+    gerak.bina(bpy.data.objects['rangka'], k, gaya=gaya_badan(k))
+    simpan(k + '-gerak')
+
+
+def peringkat_jauh(k):
+    buka(k + '-gerak')
+    n = bahagian_penuh(k)
+    eksport(k, n + jauh.bina(k, n, LUAR_DALAM.get(k, [])), True)
+
+
 def peringkat_kepala(k):
     buka(k + '-wajah')
     eksport(k, bahagian_wajah(k), False)
 
 
-PERINGKAT = {'wajah': peringkat_wajah, 'pakaian': peringkat_pakaian, 'bakar': peringkat_bakar, 'cat': peringkat_cat, 'diam': peringkat_diam, 'kepala': peringkat_kepala}
+PERINGKAT = {'wajah': peringkat_wajah, 'pakaian': peringkat_pakaian, 'bakar': peringkat_bakar, 'cat': peringkat_cat, 'diam': peringkat_diam, 'gerak': peringkat_gerak, 'jauh': peringkat_jauh, 'kepala': peringkat_kepala}
 
 if __name__ == '__main__':
     for nama in sys.argv[2:] or PERINGKAT:
