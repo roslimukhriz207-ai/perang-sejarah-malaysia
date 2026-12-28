@@ -12,11 +12,12 @@ jobs:
   uji:
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    # every test draws the game without a graphics card, so one machine cannot run them all in time
+    # every test draws the game without a graphics card, so one machine cannot run them all in time.
+    # the slow tests sit next to each other: with 8 parts one part took 13 of its 15 minutes, with 14 the slowest takes about 7
     strategy:
       fail-fast: false
       matrix:
-        bahagian: [1, 2, 3, 4, 5, 6, 7, 8]
+        bahagian: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]
     steps:
       - uses: actions/checkout@v4
 
@@ -31,4 +32,4 @@ jobs:
           npx playwright install --with-deps --only-shell chromium
 
       - name: Play every mission
-        run: npm test -- --shard=${{ matrix.bahagian }}/8
+        run: npm test -- --shard=${{ matrix.bahagian }}/14
