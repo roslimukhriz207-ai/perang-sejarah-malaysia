@@ -5,6 +5,9 @@
     wajah     kepala, mata, kening dan rambut setiap orang, dengan tekstur; hasilnya binaan/model/kerja/<kumpulan>-wajah.blend
     kepala    eksport kepala sahaja, untuk memeriksa wajah sebelum pakaian dibuat
     pakaian   jahit semua pakaian kumpulan itu (almari.py)
+    bakar     susun UV, bakar lipatan kain dan bayang sentuhan
+    cat       lukis warna, normal dan ORM (cat.py), kemudian pasang bahan
+    diam      eksport tanpa gerakan: binaan/model/<kumpulan>.glb
 """
 import subprocess
 import sys
@@ -13,9 +16,11 @@ import bpy
 import bmesh  # selepas bpy
 import numpy as np
 from mathutils import Vector
+from mathutils.kdtree import KDTree
 
 import almari
 import badan
+import cat
 import jala
 import resipi
 import tekstur
@@ -45,7 +50,7 @@ def kulit_kepala_penuh(tubuh):
     Dipotong di leher. Bahu dan dada tidak pernah wujud dalam jala ini, supaya tiada gambar kanak-kanak tanpa pakaian boleh dibuat."""
     b = jala.kumpulan(tubuh, 'body')
     asas = b.verts.layers.float_vector['asas']
-    bmesh.ops.delete(b, geom=[v for v in b.verts if v[asas].z < 1.405 or abs(v[asas].x) > 0.12], context='VERTS')
+    bmesh.ops.delete(b, geom=[v for v in b.verts if v[asas].z < badan.LEHER or abs(v[asas].x) > 0.12], context='VERTS')
     uv = b.loops.layers.uv.active
     for p in jala.pulau(b, uv):
         c = np.array([v[asas] for f in p for v in f.verts])
@@ -76,17 +81,52 @@ def kulit_badan(tubuh, had):
             u = (p - siku).dot((tangan - siku).normalized()) / (tangan - siku).length
             return (t if t < 1 and u < 0.05 else 1 + max(u, 0)) > had['lengan']
         if z > 1.20:
-            return had['leher'] < z < 1.432 and p.x < 0.12
+            return had['leher'] < z and p.x < 0.12
         return bool(had['kaki']) and had['kaki'][0] <= z < had['kaki'][1]
     bmesh.ops.delete(b, geom=[v for v in b.verts if not simpan(v)], context='VERTS')
     bmesh.ops.delete(b, geom=[v for v in b.verts if not v.link_faces], context='VERTS')
-    b.normal_update()
-    for v in b.verts:       # di bawah tepi jala kepala supaya sambungannya tidak bercelah
-        if 1.20 < v[asas].z:
-            v.co -= v.normal * 0.0016 * min(max((v[asas].z - 1.385) / 0.02, 0), 1)
+    # semua muka yang sudah ada dalam jala kepala dibuang, jadi kedua-dua jala berkongsi satu garis yang sama tepat di leher
+    bmesh.ops.delete(b, geom=[f for f in b.faces if all(v[asas].z >= badan.LEHER and abs(v[asas].x) <= 0.12 for v in f.verts)], context='FACES')
+    bmesh.ops.delete(b, geom=[v for v in b.verts if not v.link_faces], context='VERTS')
+    tepi = [v[asas].z for v in b.verts if v.is_boundary and v[asas].z >= badan.LEHER]
+    assert tepi and max(tepi) <= badan.LEHER + 0.026, max(tepi)
     o = jala.objek('kulit_badan', b)
     jala.pindah_berat(tubuh, o)
     return o
+
+
+def samakan_leher(badan_, muka):
+    """Garis sambungan di leher tidak boleh kelihatan: bucu yang sama mendapat normal yang sama dalam kedua-dua jala."""
+    def baca(o):
+        b = jala.baca(o)
+        n = {v.index: v.normal.copy() for v in b.verts}
+        berat = {v.index: sum(f.calc_area() for f in v.link_faces) for v in b.verts}
+        tepi = [v.index for v in b.verts if v.is_boundary]
+        b.free()
+        return n, berat, tepi
+    data = {o: baca(o) for o in (badan_, *muka)}
+    titik = KDTree(len(data[badan_][2]))
+    for i in data[badan_][2]:
+        titik.insert(badan_.data.vertices[i].co, i)
+    titik.balance()
+    jumlah, pasang = {}, {o: {} for o in muka}
+    for i in data[badan_][2]:
+        jumlah[i] = data[badan_][0][i] * data[badan_][1][i]
+    for o in muka:
+        n, berat, tepi = data[o]
+        for i in tepi:
+            _, j, d = titik.find(o.data.vertices[i].co)
+            if d < 2e-5:
+                pasang[o][i] = j
+                jumlah[j] += n[i] * berat[i] / len(muka)
+        print('sambungan leher', o.name, len(pasang[o]), 'bucu')
+        assert len(pasang[o]) >= 20, o.name
+    kena = {j for q in pasang.values() for j in q.values()}
+    for o in (badan_, *muka):
+        n = data[o][0]
+        for i, j in ({j: j for j in kena} if o is badan_ else pasang[o]).items():
+            n[i] = jumlah[j].normalized()
+        o.data.normals_split_custom_set_from_vertices([n[i] for i in range(len(o.data.vertices))])
 
 
 def luar_kulit(o, pokok, jarak=0.0022):
@@ -283,6 +323,10 @@ def peringkat_pakaian(k):
         for o in ke.objects:
             bpy.context.scene.collection.objects.link(o)
         fail.unlink()
+    if k in almari.SELEPAS:
+        simpan(k + '-pakaian')      # kain terakhir boleh dicuba semula tanpa menjahit semuanya
+        almari.SELEPAS[k](bpy.data.objects, almari.S.Ukuran(bpy.data.objects['rangka']), resipi.KUMPULAN[k])
+        almari.licinkan()
     almari.kira()
     simpan(k + '-pakaian')
 
@@ -293,8 +337,70 @@ def peringkat_set(k, i):
     simpan(f'{k}-set{i}')
 
 
+def peringkat_bakar(k):
+    o = buka(k + '-pakaian')
+    berat = lambda x, _: cat.BERAT.get(x.name, 1.0)
+    for nama, n, isi in cat.GAMBAR[k]:
+        bpy.context.scene['skala_' + nama] = tekstur.susun([o[x] for x in isi], berat)
+    tekstur.susun([o['kulit_badan']])
+    for x in o:
+        x.hide_render = True
+    for nama, n, isi in cat.GAMBAR[k]:
+        petak = [o[x] for x in isi]
+        for x in isi:
+            if x + '_tinggi' in o:
+                tekstur.bakar(f'{k}-{x}-n', [o[x]], n, 'NORMAL', o[x + '_tinggi'], 4, petak)
+        ao, sudah = np.ones((n // 2, n // 2, 3), np.float32), set()
+        for set_ in cat.SET[k]:         # hanya pakaian yang dipakai bersama boleh membayangi satu sama lain
+            baru = [o[x] for x in isi if x in set_ and x not in sudah]
+            if not baru:
+                continue
+            for x in o:
+                x.hide_render = x.name not in set_ and x.name != 'kulit_badan'
+            tekstur.bakar(f'{k}-ao', baru, n // 2, 'AO', None, 32, petak)
+            ao = np.minimum(ao, np.load(KERJA / f'{k}-ao.npy'))
+            sudah |= {x.name for x in baru}
+        assert sudah == set(isi), set(isi) - sudah
+        np.save(KERJA / f'{k}-{nama}-ao.npy', ao)
+    for x in o:
+        x.hide_render = x.name not in cat.SET[k][0] and x.name != 'kulit_badan'
+    tekstur.bakar(f'{k}-badan-ao', [o['kulit_badan']], cat.SAIZ_KULIT[k] // 2, 'AO', None, 32)
+    (KERJA / f'{k}-ao.npy').unlink()
+    simpan(k + '-bakar')
+
+
+def peringkat_cat(k):
+    o = buka(k + '-bakar')
+    uk, G, T = almari.S.Ukuran(o['rangka']), tekstur.GAMBAR, tekstur
+    for nama, n, isi in cat.GAMBAR[k]:
+        rata = {x: np.load(f) for x in isi if (f := KERJA / f'{k}-{x}-n.npy').exists()}
+        cat.lukis(k, nama, n, [o[x] for x in isi], uk, bpy.context.scene['skala_' + nama], rata, np.load(KERJA / f'{k}-{nama}-ao.npy'))
+        for x in isi:
+            warna = cat.GAYA[k].get(x, {}).get('faktor')
+            o[x].data.materials.clear()
+            o[x].data.materials.append(T.bahan(x, G / f'{k}-{nama}-warna.png', None if warna is None else tuple(T.heks(warna)), G / f'{k}-{nama}-orm.png', G / f'{k}-{nama}-normal.png'))
+    wajah = resipi.KUMPULAN[k]
+    satu = next(iter(wajah))
+    cat.kulit_badan(k, wajah[satu], o['kulit_badan'], o['kulit_' + satu], np.load(KERJA / f'{k}-badan-ao.npy'))
+    o['kulit_badan'].data.materials.clear()
+    o['kulit_badan'].data.materials.append(T.bahan('kulit_badan', G / f'{k}-badan-warna.png', None, G / f'{k}-badan-orm.png', G / f'{k}-badan-normal.png'))
+    for n, w in wajah.items():
+        o['kulit_' + n]['nada'] = [float(x) for x in w['nada']]
+    samakan_leher(o['kulit_badan'], [o['kulit_' + n] for n in wajah])
+    simpan(k + '-cat')
+
+
 def bahagian_wajah(k):
     return [b + n for n in resipi.KUMPULAN[k] for b in ('kulit_', 'mata_', 'kening_', 'rambut_')]
+
+
+def bahagian_penuh(k):
+    return bahagian_wajah(k) + ['rambut_atas_' + n for n in resipi.KUMPULAN[k] if 'rambut_atas_' + n in bpy.data.objects] + almari.bahagian() + ['kulit_badan']
+
+
+def peringkat_diam(k):
+    buka(k + '-cat')
+    eksport(k, bahagian_penuh(k), False)
 
 
 def eksport(k, nama, animasi):
@@ -311,7 +417,7 @@ def eksport(k, nama, animasi):
         for a in ('panel', 'putar', 'asas', 'nombor'):
             if a in o[n].data.attributes:
                 o[n].data.attributes.remove(o[n].data.attributes[a])
-    bpy.ops.export_scene.gltf(filepath=str(KERJA.parent / (k + '.glb')), export_format='GLB', use_selection=True, export_skins=True, export_animations=animasi, export_tangents=False,
+    bpy.ops.export_scene.gltf(filepath=str(KERJA.parent / (k + '.glb')), export_format='GLB', use_selection=True, export_skins=True, export_animations=animasi, export_tangents=False, export_extras=True,
                               export_animation_mode='ACTIONS', export_force_sampling=True, export_frame_step=1, export_optimize_animation_size=True, export_def_bones=False)
 
 
@@ -320,7 +426,7 @@ def peringkat_kepala(k):
     eksport(k, bahagian_wajah(k), False)
 
 
-PERINGKAT = {'wajah': peringkat_wajah, 'pakaian': peringkat_pakaian, 'kepala': peringkat_kepala}
+PERINGKAT = {'wajah': peringkat_wajah, 'pakaian': peringkat_pakaian, 'bakar': peringkat_bakar, 'cat': peringkat_cat, 'diam': peringkat_diam, 'kepala': peringkat_kepala}
 
 if __name__ == '__main__':
     for nama in sys.argv[2:] or PERINGKAT:

@@ -14,7 +14,7 @@ from scipy.spatial import cKDTree
 
 import butiran as B
 import jala
-from badan import KERJA, MH, RAMBUT, SUMBER
+from badan import KERJA, LEHER, MH, RAMBUT, SUMBER
 
 PH = SUMBER / 'polyhaven'
 GAMBAR = KERJA / 'tekstur'
@@ -331,6 +331,12 @@ def nada_kepala(p, w, kepala):
     return np.median(w[m], 0)
 
 
+def _garis_leher(z):
+    """1 di garis sambungan leher, 0 dari 4 cm di atas dan di bawahnya. z: ketinggian pada badan konstabel."""
+    t = np.clip(np.abs(z - LEHER - 0.010) / 0.040, 0, 1)
+    return 1 - t * t * (3 - 2 * t)
+
+
 def tekstur_kulit(kulit, kening, bulu_mata, rambut, n=2048, wajah=KONSTABEL, nama='kulit', nada_rujukan=None):
     """Warna dan normal kulit satu orang. Ukuran pada muka dibaca pada titik yang sama di muka konstabel ('asas').
     nada_rujukan: nada muka konstabel; semua gambar kulit disamakan kepadanya dahulu, kemudian didarab dengan wajah['nada']."""
@@ -355,6 +361,10 @@ def tekstur_kulit(kulit, kening, bulu_mata, rambut, n=2048, wajah=KONSTABEL, nam
     janggut = np.exp(-(((z - 1.462) / 0.020) ** 2)) * (y < -0.055) * kepala * wajah['janggut']
     w *= (1 + 0.045 * b1 + 0.030 * b2)[..., None]
     w *= 1 - janggut[..., None] * np.array([0.10, 0.075, 0.05])
+    if nada_rujukan is not None:        # di garis leher, muka dan badan bertemu pada satu warna rata yang sama
+        t = _garis_leher(z) * kepala
+        rata_leher = nada_rujukan * np.array(wajah['nada']) * (1 + 0.045 * b1 + 0.030 * b2)[..., None]
+        w = w * (1 - t[..., None]) + rata_leher * t[..., None]
     # kening dan garis rambut: warna lembut di bawah kad supaya tepinya tidak keras
     fail = {'kening': MH / f"eyebrows/{wajah['kening']}/{wajah['kening']}.png", 'bulu_mata': MH / 'eyelashes/eyelashes01/eyelashes01.png', 'rambut': MH / 'hair/{0}/{0}_diffuse.png'.format(RAMBUT[wajah['rambut']])}
     for o, jenis, had, jejari, kuat in ((bulu_mata, 'bulu_mata', 0.4, 0.0010, 0.45), (rambut, 'rambut', 0.5, 0.0050, 0.85)):

@@ -281,7 +281,45 @@ def beg(baju):
     return jala.gabung('beg', bah)
 
 
+def pangkat(baju, uk, bilangan):
+    """Jalur pangkat berbentuk V di luar kedua-dua lengan baju, hujungnya ke bawah: tiga untuk sarjan, dua untuk koperal."""
+    pokok, bah = jala.bvh(baju), []
+    for s in (1, -1):
+        p, u = uk.lengan(0.27, s)
+        luar = Vector((-u.z * s, 0, abs(u.x))).normalized()
+        for i in range(bilangan):
+            for sisi in (1, -1):
+                def titik(a, b, i=i, sisi=sisi):
+                    return p + u * (0.026 * (1 - a) + 0.0185 * i + 0.0115 * b) + Vector((0, sisi * (0.0002 + 0.034 * a), 0)) + luar * 0.12
+                bah.append(B.tampalan('jalur', pokok, titik, -luar, 4, 3, 0.043, 0.0115, 0.0026, S.PANGKAT))
+    for x in bah:
+        jala.hadap_luar(x, pokok)
+        jala.pindah_berat(baju, x)
+    return jala.gabung(f'pangkat_{bilangan}', bah)
+
+
 # ---------- kumpulan ----------
+def polis(o, uk, wajah):
+    """Seragam konstabel yang sudah diluluskan, dikurangkan sedikit supaya muat dalam had, dengan tanda pangkat."""
+    nama = ('baju', 'baju_tinggi', 'seluar', 'seluar_tinggi', 'tali_pinggang', 'kantung_peluru', 'stoking', 'pembalut', 'but')
+    with bpy.data.libraries.load(str(badan.KERJA / 'seragam.blend')) as (dari, ke):
+        ke.objects = list(nama)
+    for x in ke.objects:
+        bpy.context.scene.collection.objects.link(x)
+        x.modifiers.clear()
+        x.parent = None
+        x.data.materials.clear()
+    for n, r in (('baju', 0.64), ('seluar', 0.66), ('but', 0.70), ('stoking', 0.60)):
+        tekstur.ringkas(o[n], r)
+    kemas_pinggang(o['baju'], o['tali_pinggang'])
+    pangkat(o['baju'], uk, 3)
+    pangkat(o['baju'], uk, 2)
+    T = Topi([o['kulit_' + n] for n in wajah])
+    kaku(T.jala())
+    kaku(T.lencana())
+    return T
+
+
 def seluar_siap(nama, langgar, uk, z_hem, jejari, kelim=True, belah=False, **lain):
     tinggi, rendah = S.seluar(nama, langgar, uk, z_hem, jejari, **lain)
     if not tinggi.vertex_groups:
@@ -305,6 +343,28 @@ def baju_melayu(nama, langgar, rangka, uk, z_bawah, lengan, benih, dalam=None, *
     semua = jala.bvh(rendah, *bah)
     bah += [S.butang(semua, 0, z - 0.012 * k), S.butang(semua, 0, z - 0.062 * k)]
     return tinggi, siapkan(nama, tinggi, rendah, uk, bah, lambda c: c.z < uk.leher.z - 0.17 * k or abs(c.x) > uk.bahu.x * 1.1)
+
+
+def kemas_pinggang(baju, tali):
+    """Baju dipotong tepat di tepi atas tali pinggang dan kain di bawahnya diselit ke dalam, supaya garis pinggang bersih."""
+    z1, z0 = B.Z_PINGGANG + 0.0256, B.Z_PINGGANG - 0.026
+    pokok = jala.bvh(tali)
+    c = np.array([v.co for v in tali.data.vertices])
+    cy = (c[:, 1].min() + c[:, 1].max()) / 2
+    b = jala.baca(baju)
+    dekat = [f for f in b.faces if all(abs(v.co.x) < 0.24 for v in f.verts) and min(v.co.z for v in f.verts) < z1 < max(v.co.z for v in f.verts)]
+    bmesh.ops.bisect_plane(b, geom=list({*dekat, *(e for f in dekat for e in f.edges), *(v for f in dekat for v in f.verts)}), dist=0.0004, plane_co=(0, 0, z1), plane_no=(0, 0, 1))
+    n = 0
+    for v in b.verts:
+        if abs(v.co.x) < 0.24 and z0 - 0.02 < v.co.z < z1 - 0.0006:
+            arah = Vector((v.co.x, v.co.y - cy, 0))
+            t, _, _, jauh = pokok.ray_cast(Vector((0, cy, min(max(v.co.z, z0 + 0.004), z1 - 0.004))), arah.normalized())
+            if t and arah.length > jauh - 0.0065:
+                v.co.xy = Vector((0, cy)) + arah.xy.normalized() * (jauh - 0.0065)
+                n += 1
+    b.to_mesh(baju.data)
+    b.free()
+    print('kemas pinggang', baju.name, n, 'bucu diselit')
 
 
 def tambahan(o, uk, wajah):
@@ -331,6 +391,7 @@ def tambahan(o, uk, wajah):
         for x in bahagian:
             jala.hadap_luar(x, pokok)
         jala.pindah_berat(langgar, jala.gabung(nama, bahagian), licin=2)
+    kemas_pinggang(o['baju'], o['tali_pinggang'])
     T = Topi([o['kulit_' + n] for n in wajah])
     beret(T)
     return T
@@ -366,6 +427,7 @@ def penyerang(o, uk, wajah):
         for x in bahagian:
             jala.hadap_luar(x, pokok)
         jala.pindah_berat(langgar, jala.gabung(nama, bahagian), licin=2)
+    kemas_pinggang(baju, o['tali'])
     jala.gabung('seluar', [o['seluar'], o['tali']])
     tali_dada(baju)
     beg(baju)
@@ -477,8 +539,56 @@ def budak_p(o, uk, wajah):
         jala.gabung('gaun', [bpy.data.objects['gaun'], x])
 
 
+def selendang(o, uk, wajah):
+    """Selendang longgar yang disangkut di kepala dan jatuh ke bahu. Dibiarkan mendap di atas semua kepala dan kedua-dua baju, jadi sesuai untuk setiap wanita."""
+    k = uk.k
+    kepala = [o[b + n] for n in wajah for b in ('kulit_', 'rambut_')]
+    pokok = jala.bvh(*kepala)
+    depan = min(v.co.y for x in kepala for v in x.data.vertices if v.co.z > uk.leher.z + 0.17 * k and abs(v.co.x) < 0.02)
+    puncak = max(v.co.z for x in kepala for v in x.data.vertices)
+    y0, nu, nv = depan + 0.030 * k, 72, 48
+    lebar, panjang = 1.04 * k, 0.74 * k
+
+    def f(u, v):        # bermula sebagai kain yang sudah melengkung di atas kepala, bukan helaian rata
+        s, t = (u - 0.5) * lebar, v * panjang * (1 - 0.52 * abs(2 * u - 1) ** 1.6)     # sudutnya dibulatkan supaya jatuh sekata di belakang
+        r = 0.105 * k
+        a = min(abs(s) / r, 1.25)
+        baki = max(abs(s) - 1.25 * r, 0)
+        x = (r * math.sin(a) + baki * 0.74) * (1 if s > 0 else -1)
+        z = puncak + 0.022 * k - r * (1 - math.cos(a)) - baki * 0.67
+        q = min(t / (0.20 * k), 1.0)
+        lebih = max(t - 0.20 * k, 0)
+        return Vector((x, y0 + 0.17 * k * q + lebih * 0.34, z - 0.012 * k * q - lebih * 0.94))
+    bucu, muka = jala.grid(f, nu, nv)
+    tinggi = jala.objek('selendang_tinggi', (bucu, muka))
+    co = np.array(bucu)
+    pin = np.array([(1 - min(abs(u - 0.5) * lebar / (0.050 * k), 1)) * (1 if v * panjang < 0.10 * k else 0) for u in np.linspace(0, 1, nu + 1) for v in np.linspace(0, 1, nv + 1)])
+    sasaran = co.copy()
+    for i in np.nonzero(pin)[0]:
+        t, n, _, _ = pokok.ray_cast(Vector((co[i, 0], co[i, 1], puncak + 0.2)), Vector((0, 0, -1)))
+        if t:
+            sasaran[i, 2] = t.z + 0.006
+    jala.kain(tinggi, [*kepala, o['baju_kurung'], o['kebaya'], o['langgar']], pin * 0.9, 70, lenturan=0.35, tegang=14, jisim=0.20, sasaran=sasaran, jarak=0.004)
+    jala.lembut_objek(tinggi, 1)
+    rendah = jala.grid_objek('selendang', lambda u, v: tinggi.data.vertices[round(u * nu) * (nv + 1) + round(v * nv)].co.copy(), nu // 2, nv // 2, lebar, panjang, panel=B.KAIN)
+    # berat: di atas kepala ikut kepala, di bahu ikut baju, dan bercampur di tepi leher
+    ikut = o['baju_kurung']
+    for x in (tinggi, rendah):
+        jala.pindah_berat(ikut, x, licin=6)
+        w = S.baca_berat(x)
+        for i, v in enumerate(x.data.vertices):
+            t = S.halus(v.co.z, uk.leher.z - 0.03 * k, uk.leher.z + 0.09 * k)
+            w[i] = {n: w[i].get(n, 0) * (1 - t) + (t if n == 'head' else 0) for n in set(w[i]) | {'head'}}
+        jala.tetap_berat(x, w)
+    for x in (*kepala, o['baju_kurung'], o['kebaya'], o['langgar']):
+        x.modifiers.clear()
+    print('selendang dari', co[:, 2].min().round(3), 'ke', min(v.co.z for v in rendah.data.vertices))
+
+
+SELEPAS = {'wanita': selendang}     # perlu semua set lain siap dahulu
+
 # setiap fungsi ialah satu set pakaian yang boleh dijahit serentak dalam proses berasingan (lihat orang.py)
-KUMPULAN = {'tambahan': [tambahan], 'penyerang': [penyerang, penyerang_kampung], 'kampung': [kampung], 'wanita': [wanita, wanita_kebaya], 'budak_l': [budak_l], 'budak_p': [budak_p]}
+KUMPULAN = {'polis': [polis], 'tambahan': [tambahan], 'penyerang': [penyerang, penyerang_kampung], 'kampung': [kampung], 'wanita': [wanita, wanita_kebaya], 'budak_l': [budak_l], 'budak_p': [budak_p]}
 TIDAK = ('langgar', 'kulit_', 'mata_', 'kening_', 'rambut_')
 
 
@@ -495,13 +605,21 @@ def jahit(k, wajah, i=0):
     if T:
         for n in wajah:
             pisah_rambut(n, T, o['kulit_' + n])
+    licinkan()
     if i == 0:      # tangan dan kaki; leher dibiarkan supaya sambungannya dengan kepala tepat
+        sasar = {'polis': 3900}.get(k, 4300)
         had = uk.leher.z - 0.16 * uk.k
-        tekstur.ringkas(o['kulit_badan'], 4300 / sum(len(f.vertices) - 2 for f in o['kulit_badan'].data.polygons), lambda c: c.z < had or abs(c.x) > 0.13 * uk.k)
-    for n in bahagian() + ['kulit_badan']:
+        tekstur.ringkas(o['kulit_badan'], sasar / sum(len(f.vertices) - 2 for f in o['kulit_badan'].data.polygons), lambda c: c.z < had or abs(c.x) > 0.13 * uk.k)
+        for f in o['kulit_badan'].data.polygons:
+            f.use_smooth = True
+
+
+def licinkan():
+    o = bpy.data.objects
+    for n in bahagian():
         for f in o[n].data.polygons:
             f.use_smooth = True
-        if n in ('but', 'kasut_kanvas', 'tali_pinggang', 'songkok', 'topi_bintang', 'tali_dada', 'beg'):
+        if n in ('but', 'kasut_kanvas', 'tali_pinggang', 'songkok', 'topi_bintang', 'tali_dada', 'beg', 'kantung_peluru'):
             o[n].data.set_sharp_from_angle(angle=0.95)
 
 

@@ -37,9 +37,9 @@ test('senarai.json sepadan dengan saiz dan SHA-256 setiap fail', () => {
   }
 });
 
-test('muat turun percubaan tidak melebihi 40 MB', () => {
+test('muat turun percubaan tidak melebihi 60 MB', () => {
   const jumlah = semuaFail(BINAAN).reduce((n, f) => n + fs.statSync(f).size, 0);
-  expect(jumlah).toBeLessThanOrEqual(40 * 1024 * 1024);
+  expect(jumlah).toBeLessThanOrEqual(60 * 1e6);
 });
 
 // ---------- laman ----------
@@ -192,6 +192,97 @@ test('pelakon: penyerang Melayu dan Cina setara', async () => {
   const purata = async (a, b) => (await terang(a) + await terang(b)) / 2, melayu = await purata('penyerang_a', 'penyerang_b'), cina = await purata('penyerang_c', 'penyerang_d');
   expect(melayu).toBeGreaterThan(0.02);
   expect(Math.abs(melayu - cina)).toBeLessThan(0.05);
+});
+
+// Setiap baris ialah satu set pakaian yang lengkap. `tukar`: bahagian yang boleh ditunjuk atau disembunyikan bersama set itu.
+const PAKAIAN = {
+  polis: { set: [['songkok', 'baju', 'seluar', 'tali_pinggang', 'stoking', 'pembalut', 'but']], tukar: ['lencana', 'kantung_peluru', 'pangkat_3', 'pangkat_2'] },
+  tambahan: { set: [['beret', 'baju', 'seluar_panjang', 'tali_pinggang', 'but']], tukar: [] },
+  penyerang: { set: [['topi_bintang', 'baju', 'seluar', 'pembalut', 'kasut_kanvas'], ['ikat_kepala', 'baju_kampung', 'seluar_kampung', 'kasut_kanvas']], tukar: ['beg', 'tali_dada'] },
+  wanita: { set: [['baju_kurung', 'sarung'], ['kebaya', 'sarung_b']], tukar: ['selendang'] },
+  budak_l: { set: [['baju', 'seluar_pendek']], tukar: [] },
+  budak_p: { set: [['gaun']], tukar: [] },
+  kampung: { set: [['songkok', 'baju_melayu', 'sarung'], ['baju_melayu', 'seluar']], tukar: [] }
+};
+const TOPI = { polis: true, tambahan: true, penyerang: true, kampung: true }; // rambut di dalam topi ialah bahagian berasingan
+const segiNod = (n) => n.getMesh().listPrimitives().reduce((m, p) => m + p.getIndices().getCount() / 3, 0);
+const nodNama = (akar) => Object.fromEntries(jala(akar).map((n) => [n.getName(), n]));
+const sendiTinggi = (akar) => Object.fromEntries(akar.listSkins()[0].listJoints().map((j) => [j.getName(), j.getWorldTranslation()]));
+
+test('pelakon: semua bahagian pakaian ada, satu rangka sahaja', async () => {
+  for (const [fail, wajah] of Object.entries(PELAKON)) {
+    const akar = await bacaModel(fail), { set, tukar } = PAKAIAN[fail];
+    const perlu = [...new Set([...set.flat(), ...tukar, 'kulit_badan', ...wajah.flatMap((w) => ['kulit_', 'mata_', 'kening_', 'rambut_', ...(TOPI[fail] ? ['rambut_atas_'] : [])].map((b) => b + w))])];
+    expect(jala(akar).map((n) => n.getName()).sort(), fail).toEqual(perlu.sort());
+    expect(akar.listSkins(), fail).toHaveLength(1);
+    expect(akar.listSkins()[0].listJoints(), fail).toHaveLength(53);
+    // nada kulit setiap orang, supaya leher dan tangan yang dikongsi boleh diwarnakan sama dengan mukanya
+    for (const w of wajah) expect(nodNama(akar)['kulit_' + w].getExtras().nada, w).toHaveLength(3);
+  }
+});
+
+test('pelakon: tiada permukaan badan di bawah pakaian', async () => {
+  // ketinggian kulit yang dibenarkan pada kaki, sebagai pecahan tinggi lutut; polis: lutut sahaja, antara seluar dan stoking
+  const kaki = { polis: [0.80, 1.09], tambahan: null, penyerang: null, wanita: [0, 0.42], budak_l: [0, 0.98], budak_p: [0, 0.80], kampung: [0, 0.42] };
+  for (const fail of Object.keys(PELAKON)) {
+    const akar = await bacaModel(fail), t = sendiTinggi(akar), lutut = t.calf_l[1], leher = t.neck_01[1], siku = Math.abs(t.lowerarm_l[0]), had = kaki[fail];
+    expect(nodNama(akar).kulit_badan, fail).toBeTruthy();
+    const kolar = { wanita: 0.085, budak_l: 0.04, budak_p: 0.04 }[fail] ?? 0.13;       // bukaan leher, meter di bawah pangkal leher
+    for (const n of jala(akar).filter((x) => x.getName().startsWith('kulit_'))) {
+      const salah = bucu(akar, n).filter(({ x, y, tulang }) => {
+        if (/^(head|neck_01)$/.test(tulang) || /^(lowerarm|hand|thumb|index|middle|ring|pinky)_/.test(tulang)) return false;
+        if (/^upperarm_/.test(tulang)) return Math.abs(x) < siku - 0.075;             // hanya hujung lengan atas, di dalam kelim
+        if (/^(thigh|calf|foot|ball)_/.test(tulang)) return !had || y > lutut * had[1] || y < lutut * had[0];
+        return !(/^(spine_03|clavicle_[lr])$/.test(tulang) && y > leher - kolar);
+      });
+      expect(salah.slice(0, 5), fail + ' ' + n.getName()).toEqual([]);
+    }
+  }
+});
+
+test('pelakon: kain labuh, gaun dan seluar pendek tertutup dari bawah', async () => {
+  const { Ray, Vector3 } = await import('three');
+  // setiap bukaan bawah: titik grid 2 cm di dalam kelim, sinar ke atas mesti terkena kain atau lapisan gelap tidak jauh di atas kelim
+  for (const [fail, nama, dua] of [['wanita', 'sarung'], ['wanita', 'sarung_b'], ['wanita', 'baju_kurung'], ['budak_p', 'gaun'], ['kampung', 'sarung'], ['budak_l', 'seluar_pendek', true]]) {
+    const akar = await bacaModel(fail), nod = nodNama(akar)[nama];
+    expect(nod, fail + ' ' + nama).toBeTruthy();
+    const b = bucu(akar, nod), v = b.map((q) => new Vector3(q.x, q.y, q.z)), i = nod.getMesh().listPrimitives()[0].getIndices(), segi = [];
+    for (let k = 0; k < i.getCount(); k += 3) segi.push([v[i.getScalar(k)], v[i.getScalar(k + 1)], v[i.getScalar(k + 2)]]);
+    // titik di dalam bukaan dikelilingi kain pada semua 16 arah, sekurang-kurangnya 1.2 cm jauhnya.
+    // Ini mengecualikan lekuk di luar kelim dan celah nipis di antara dua lapisan kain sarung yang bertindih.
+    const arah = Array.from({ length: 16 }, (_, a) => new Vector3(Math.sin(a * Math.PI / 8), 0, Math.cos(a * Math.PI / 8))), sentuh = new Vector3();
+    const dikelilingi = (x, y, z) => arah.every((d) => { const r = new Ray(new Vector3(x, y, z), d); const jauh = segi.filter(([a, c, e]) => r.intersectTriangle(a, c, e, false, sentuh)).map(([a, c, e]) => r.intersectTriangle(a, c, e, false, sentuh).distanceTo(r.origin)); return jauh.length > 0 && Math.min(...jauh) > 0.012; });
+    let lubang = 0, sinar = 0;
+    for (const sisi of dua ? [1, -1] : [0]) {
+      const ini = v.filter((q) => !sisi || q.x * sisi > 0), kelim = Math.min(...ini.map((q) => q.y)), tepi = ini.filter((q) => q.y < kelim + 0.025);
+      // selubung cembung kelim pada lantai
+      const p = tepi.map((q) => [q.x, q.z]).sort((a, c) => a[0] - c[0] || a[1] - c[1]), silang = (o, a, c) => (a[0] - o[0]) * (c[1] - o[1]) - (a[1] - o[1]) * (c[0] - o[0]);
+      const separuh = (q) => { const h = []; for (const t of q) { while (h.length > 1 && silang(h[h.length - 2], h[h.length - 1], t) <= 0) h.pop(); h.push(t); } return h.slice(0, -1); };
+      const hull = [...separuh(p), ...separuh([...p].reverse())], dalam = (x, z) => hull.every((a, k) => { const c = hull[(k + 1) % hull.length]; return silang(a, c, [x, z]) > 0.012 * Math.hypot(c[0] - a[0], c[1] - a[1]); });
+      const xs = hull.map((a) => a[0]), zs = hull.map((a) => a[1]), t = new Vector3();
+      for (let x = Math.min(...xs); x <= Math.max(...xs); x += 0.02) for (let z = Math.min(...zs); z <= Math.max(...zs); z += 0.02) {
+        if (!dalam(x, z) || !dikelilingi(x, kelim + 0.06, z)) continue;
+        sinar++;
+        const r = new Ray(new Vector3(x, kelim - 0.02, z), new Vector3(0, 1, 0));
+        if (!segi.some(([a, c, d]) => r.intersectTriangle(a, c, d, false, t) && t.y < kelim + 0.10)) lubang++;
+      }
+    }
+    expect(sinar, fail + ' ' + nama).toBeGreaterThan(15);
+    expect(lubang, fail + ' ' + nama).toBe(0);
+  }
+});
+
+test('pelakon: had segi tiga dan saiz fail', async () => {
+  const MB = { polis: 11, tambahan: 4, penyerang: 8, wanita: 5, budak_l: 2.5, budak_p: 2.5, kampung: 4 };
+  for (const [fail, wajah] of Object.entries(PELAKON)) {
+    const nod = nodNama(await bacaModel(fail)), { set, tukar } = PAKAIAN[fail], jumlah = (nama) => nama.reduce((n, x) => n + segiNod(nod[x]), 0);
+    for (const w of wajah) for (const s of set) {
+      const topi = s.some((x) => /songkok|beret|topi/.test(x)), berat = tukar.filter((x) => x !== 'pangkat_2');
+      const n = jumlah([...s, ...berat, 'kulit_badan', 'kulit_' + w, 'mata_' + w, 'kening_' + w, 'rambut_' + w, ...(TOPI[fail] && !topi ? ['rambut_atas_' + w] : [])]);
+      expect(n, w + ' ' + s.join(' ')).toBeLessThanOrEqual(30000);
+    }
+    expect(fs.statSync(path.join(ASET, fail + '.glb')).size / 1e6, fail).toBeLessThanOrEqual(MB[fail]);
+  }
 });
 
 test('raifel: nod, panjang dan had segi tiga', async () => {

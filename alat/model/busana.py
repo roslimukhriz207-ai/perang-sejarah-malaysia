@@ -17,7 +17,7 @@ import butiran as B
 import jala
 from pakaian import _bising, _halus
 
-LAPIK, BULU, KANVAS, GETAH, BINTANG, TALI_KAIN = range(17, 23)      # panel tambahan selepas butiran.py
+LAPIK, BULU, KANVAS, GETAH, BINTANG, TALI_KAIN, PANGKAT = range(17, 24)      # panel tambahan selepas butiran.py
 TAU = 2 * math.pi
 
 
@@ -207,6 +207,10 @@ def ratakan_kelim(o, z, had):
                 v.co.z += t * sum(a * d for a, d in w) / (sum(a for a, _ in w) + 1e-9)
         for v in tepi:
             v.co.z = rata
+        # besar kelim mengikut kaki seluar 4-7 cm di atasnya; melicinkan sahaja akan mengecilkannya seperti seluar bergetah
+        jejari = lambda c: np.linalg.norm(c[:, :2] - c[:, :2].mean(0), axis=1).mean()
+        atas = np.array([v.co for v in b.verts if v.co.x * s > 0 and rata + 0.04 < v.co.z < rata + 0.07])
+        besar = jejari(atas) * 1.0
         for _ in range(25):     # bulatkan kelim: tiada penjuru tajam yang terkeluar
             baru = {}
             for v in tepi:
@@ -214,7 +218,24 @@ def ratakan_kelim(o, z, had):
                 baru[v] = v.co * 0.5 + (j[0] + j[1]) * 0.25 if len(j) == 2 else v.co.copy()
             for v, c in baru.items():
                 v.co = c
+            c = np.array([v.co for v in tepi])
+            pusat, nisbah = c.mean(0), 1 + (besar / jejari(c) - 1) * 0.35
+            for v in tepi:
+                v.co.x, v.co.y = pusat[0] + (v.co.x - pusat[0]) * nisbah, pusat[1] + (v.co.y - pusat[1]) * nisbah
             jala.lembut(b, 1, 0.4, lambda v: v.is_boundary or v.co.x * s < 0 or v.co.z > rata + had * 0.6)
+        # kain di antara kelim dan kaki seluar turut mengecil semasa dilicinkan: kembalikan supaya kaki seluar jatuh lurus tanpa bucu
+        for _ in range(3):
+            kaki = [v for v in b.verts if v.co.x * s > 0 and v.co.z < rata + had * 1.1]
+            c = np.array([v.co for v in kaki])
+            aras = rata + np.linspace(0, had, 6)
+            dekat = [c[np.abs(c[:, 2] - a) < had * 0.12] for a in aras]
+            pusat = np.array([d[:, :2].mean(0) for d in dekat])
+            ada = np.array([jejari(d) for d in dekat])
+            mahu = np.linspace(ada[0] * 0.985, ada[-1], 6)
+            for v in kaki:
+                p = [float(np.interp(v.co.z, aras, pusat[:, i])) for i in (0, 1)]
+                q = float(np.interp(v.co.z, aras, mahu / ada))
+                v.co.x, v.co.y = p[0] + (v.co.x - p[0]) * q, p[1] + (v.co.y - p[1]) * q
     b.to_mesh(o.data)
     b.free()
 
@@ -492,9 +513,13 @@ def sarung(nama, langgar, rangka, uk, z_atas, z_bawah, ruang=(0.006, 0.026), kem
     # jala rendah: setiap bucu keempat
     rendah = jala.grid_objek(nama, lambda u, v: tinggi.data.vertices[(round(u * nu) % nu) * 4 * (nv * 4 + 1) + round(v * nv) * 4].co.copy(), nu, nv, 1, 1, True, B.KAIN)
     jala.hadap_luar(rendah, jala.bvh(pose))
-    lilit = np.linalg.norm(np.diff(np.array([rendah.data.vertices[i * (nv + 1) + nv // 2].co for i in range(nu)] + [rendah.data.vertices[nv // 2].co]), axis=0), axis=1).sum()
+    def panjang_u(o, baris, tutup):     # panjang kain sebenar di sepanjang satu baris, supaya coraknya tidak teregang
+        c = np.array([o.data.vertices[i * (baris + 1) + baris // 2].co for i in range(len(o.data.vertices) // (baris + 1))])
+        return np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(np.concatenate([c, c[:1]]) if tutup else c, axis=0), axis=1))])
+    panjang = panjang_u(rendah, nv, True)
+    lilit = panjang[-1]
     for d in rendah.data.uv_layers.active.data:
-        d.uv = (d.uv.x * lilit, (1 - d.uv.y) * (z_atas - z_bawah))
+        d.uv = (np.interp(d.uv.x, np.linspace(0, 1, len(panjang)), panjang), (1 - d.uv.y) * (z_atas - z_bawah))
     pokok = jala.bvh(rendah)
     # lapisan luar: tepi menegak yang jelas di satu sisi, hilang ke dalam kain di sisi lain
     def lapis(u, v):
@@ -505,9 +530,10 @@ def sarung(nama, langgar, rangka, uk, z_atas, z_bawah, ruang=(0.006, 0.026), kem
         timbul = 0.0005 if u == 0 else 0.0045 * (1 - halus(u, 0.55, 1)) + 0.0006
         return (kena if kena else K.titik(a, z, ruang[1])) + arah * timbul
     rapat = lambda u, v: lapis(0 if u < 0.05 else 0.012 if u < 0.15 else (u - 0.1) / 0.9, v)
-    lapisan = jala.grid_objek('lapisan', rapat, 10, nv, lebar / TAU * lilit, z_atas - z_bawah, panel=B.KAIN)
+    lapisan = jala.grid_objek('lapisan', rapat, 10, nv, 1, z_atas - z_bawah, panel=B.KAIN)
+    panjang = panjang_u(lapisan, nv, False)
     for d in lapisan.data.uv_layers.active.data:
-        d.uv = (d.uv.x + lilit * 1.07, z_atas - z_bawah - d.uv.y)
+        d.uv = (np.interp(d.uv.x, np.linspace(0, 1, len(panjang)), panjang) + lilit * 1.07, z_atas - z_bawah - d.uv.y)
     jala.hadap_luar(lapisan, jala.bvh(pose))
     for o in (rendah, lapisan):
         jala.tetap_berat(o, [berat_kaki(uk, v.co) for v in o.data.vertices])

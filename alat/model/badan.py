@@ -95,11 +95,14 @@ def _halus(x, a, b):
     return t * t * (3 - 2 * t)
 
 
+LEHER = 1.392       # garis (pada badan konstabel) di mana jala kepala bertemu jala leher; bentuk wajah hanya bermula di atasnya
+
+
 def cantum_kepala(tubuh, wajah, asas, topi):
     """Kepala `wajah` di atas `tubuh`. Topologi semua badan sama, jadi bucu yang sama nombor ialah titik yang sama.
     asas: badan konstabel, tempat garis leher dan kening diukur. topi: tempurung mengikut tubuh supaya topi yang sama muat."""
     z = asas[:, 2]
-    w = _halus(z, 1.385, 1.450) * (np.abs(asas[:, 0]) < 0.16)
+    w = _halus(z, LEHER + 0.026, 1.458) * (np.abs(asas[:, 0]) < 0.16)
     if topi:
         w = w * (1 - _halus(z, 1.575, 1.615))
     d = np.average(tubuh - wajah, axis=0, weights=w * w)

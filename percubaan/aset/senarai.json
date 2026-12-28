@@ -1,4 +1,16 @@
 {
+ "budak_l": {
+  "fail": "budak_l.glb",
+  "bait": 2061232,
+  "sha": "25b74812acad11c7b7ddb6cbd8d62b5cd05c763c7befd91d182dcff18e31fe85",
+  "jenis": "glb"
+ },
+ "budak_p": {
+  "fail": "budak_p.glb",
+  "bait": 2183732,
+  "sha": "66562ab7ca8d5507e2e4de5d0c76cec20131b60d7caf9b0a4d9aa737859d41d3",
+  "jenis": "glb"
+ },
  "daun-arm": {
   "fail": "daun-arm.ktx2",
   "bait": 1116522,
@@ -16,6 +28,12 @@
   "bait": 900707,
   "sha": "55f132017cf9841d87e1b9062a3f624712c922210f4c5b2022b78767f7293653",
   "jenis": "ktx2"
+ },
+ "kampung": {
+  "fail": "kampung.glb",
+  "bait": 3691872,
+  "sha": "2daf4bf8f34b89d60b106af1c65e7c13d26d9f2baea4185cffeed53acc4b2a9f",
+  "jenis": "glb"
  },
  "karung": {
   "fail": "karung.glb",
@@ -47,6 +65,18 @@
   "sha": "118b1a198a0fe2dd30da062700d6e9736fc2f5312e4d198f79d15e554dc405c6",
   "jenis": "ktx2"
  },
+ "penyerang": {
+  "fail": "penyerang.glb",
+  "bait": 6786936,
+  "sha": "f183dc9b3ad08eb219027e16070ec15a330d5ef3e179e8835a524ea84a986216",
+  "jenis": "glb"
+ },
+ "polis": {
+  "fail": "polis.glb",
+  "bait": 7098680,
+  "sha": "334d9bb1f5b2072456d6958fe1911083cdafc1a984e5ef984463128eb3ea2944",
+  "jenis": "glb"
+ },
  "raifel-no4": {
   "fail": "raifel-no4.glb",
   "bait": 3051160,
@@ -77,10 +107,22 @@
   "sha": "1d21526437108cefb880d0207aa9ee4242de7fbc1256be6cdae024689e598059",
   "jenis": "glb"
  },
+ "tambahan": {
+  "fail": "tambahan.glb",
+  "bait": 3935700,
+  "sha": "0608e7e1447ec53b566a14bc704e6e489e9dc9aaa493dc93ec73635ee9df22c2",
+  "jenis": "glb"
+ },
  "tangan": {
   "fail": "tangan.glb",
   "bait": 2225456,
   "sha": "320b739250abc81581675402613822b525a7cb0a1decedcb24537efe10fceb7d",
+  "jenis": "glb"
+ },
+ "wanita": {
+  "fail": "wanita.glb",
+  "bait": 4742464,
+  "sha": "6e3f63382d675dabcf695e1b9c3f7e59ed47f0397ff9611f4bacc5a095a2f7d7",
   "jenis": "glb"
  }
 }

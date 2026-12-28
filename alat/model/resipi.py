@@ -126,11 +126,11 @@ TUBUH = {
 # Kulit yang kelihatan di bawah leher, diukur pada badan konstabel ('asas'). lengan: mula dari sini (0 bahu, 1 siku, 2 pergelangan).
 # kaki: (bawah, atas) atau None. leher: bukaan kolar bermula di ketinggian ini. Kawasan lain dibuang sebelum disimpan.
 KULIT = {
-    'polis': dict(lengan=0.68, kaki=(0.412, 0.516), leher=1.290),
-    'tambahan': dict(lengan=0.68, kaki=None, leher=1.290),
+    'polis': dict(lengan=0.72, kaki=(0.412, 0.536), leher=1.290),
+    'tambahan': dict(lengan=0.72, kaki=None, leher=1.290),
     'penyerang': dict(lengan=1.15, kaki=None, leher=1.290),
     'wanita': dict(lengan=1.62, kaki=(0, 0.170), leher=1.297),
-    'budak_l': dict(lengan=0.60, kaki=(0, 0.480), leher=1.351),
-    'budak_p': dict(lengan=0.55, kaki=(0, 0.385), leher=1.351),
+    'budak_l': dict(lengan=0.60, kaki=(0, 0.480), leher=1.359),
+    'budak_p': dict(lengan=0.55, kaki=(0, 0.375), leher=1.351),
     'kampung': dict(lengan=1.38, kaki=(0, 0.200), leher=1.290),
 }
