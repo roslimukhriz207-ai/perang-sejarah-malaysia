@@ -1,0 +1,96 @@
+// Memampatkan model dan tekstur ke percubaan/aset/, kemudian menulis senarai.json.
+// Jalankan selepas ambil.py: node alat/model/mampat.mjs [nama ...]   (tanpa nama = semua)
+import { execFile } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { existsSync } from 'node:fs';
+import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { promisify } from 'node:util';
+import { NodeIO } from '@gltf-transform/core';
+import { ALL_EXTENSIONS, EXTMeshoptCompression, KHRTextureBasisu } from '@gltf-transform/extensions';
+import { listTextureSlots, quantize, reorder } from '@gltf-transform/functions';
+import { MeshoptDecoder, MeshoptEncoder } from 'meshoptimizer';
+
+const jalan = promisify(execFile);
+const AKAR = path.join(path.dirname(fileURLToPath(import.meta.url)), '../..');
+const SUMBER = path.join(AKAR, 'binaan/sumber');
+const MODEL = path.join(AKAR, 'binaan/model');       // hasil skrip Blender, <nama>.glb
+const KELUAR = path.join(AKAR, 'percubaan/aset');
+const KTX = path.join(SUMBER, 'ktx/usr');
+const env = { ...process.env, PATH: path.join(KTX, 'bin') + ':' + process.env.PATH, LD_LIBRARY_PATH: path.join(KTX, 'lib') };
+
+// [fail Poly Haven, jenis, lebar]. ETC1S untuk warna, UASTC untuk normal dan arm (AO, kasar, logam).
+const TEKSTUR = {
+  'laterit-warna': ['red_laterite_soil_stones_diff', 'warna', 2048],
+  'laterit-normal': ['red_laterite_soil_stones_nor_gl', 'normal', 1024],
+  'laterit-arm': ['red_laterite_soil_stones_arm', 'data', 1024],
+  'rumput-warna': ['sparse_grass_diff', 'warna', 2048],
+  'rumput-normal': ['sparse_grass_nor_gl', 'normal', 1024],
+  'rumput-arm': ['sparse_grass_arm', 'data', 1024],
+  'daun-warna': ['brown_mud_leaves_01_diff', 'warna', 2048],
+  'daun-normal': ['brown_mud_leaves_01_nor_gl', 'normal', 1024],
+  'daun-arm': ['brown_mud_leaves_01_arm', 'data', 1024]
+};
+
+// Model yang dipegang pemain dilihat dari sangat dekat, jadi warnanya juga UASTC supaya tidak berpetak-petak.
+const DEKAT = new Set(['raifel-no4', 'tangan']);
+
+async function ktx(masuk, keluar, jenis, lebar, alfa = false, dekat = false) {
+  const warna = jenis === 'warna', saluran = alfa ? 'R8G8B8A8' : 'R8G8B8';
+  await jalan('ktx', ['create', '--format', saluran + (warna ? '_SRGB' : '_UNORM'), '--assign-tf', warna ? 'srgb' : 'linear',
+    ...(lebar ? ['--width', String(lebar), '--height', String(lebar)] : []), '--generate-mipmap',
+    ...(warna && !dekat ? ['--encode', 'basis-lz', '--clevel', '2', '--qlevel', '160'] : ['--encode', 'uastc', '--uastc-quality', '2', '--uastc-rdo', '--uastc-rdo-l', '1', '--zstd', '18']),
+    ...(jenis === 'normal' ? ['--normalize'] : []),
+    masuk, keluar], { env });
+}
+
+const tekstur = (nama) => ktx(path.join(SUMBER, 'polyhaven', TEKSTUR[nama][0] + '.jpg'), path.join(KELUAR, nama + '.ktx2'), TEKSTUR[nama][1], TEKSTUR[nama][2]);
+
+// Jala dan animasi dimampatkan dengan meshopt. Tekstur dimampatkan mengikut kegunaannya, sama seperti tekstur tanah.
+async function model(nama) {
+  const tmp = await mkdtemp(path.join(os.tmpdir(), 'mampat-')), keluar = path.join(KELUAR, nama + '.glb');
+  try {
+    await jalan(path.join(AKAR, 'node_modules/.bin/gltf-transform'), ['optimize', path.join(MODEL, nama + '.glb'), path.join(tmp, 'a.glb'),
+      '--compress', 'false', '--texture-compress', 'false', ...['flatten', 'join', 'instance', 'palette', 'simplify', 'prune'].flatMap((x) => ['--' + x, 'false'])], { env });
+    await MeshoptDecoder.ready; await MeshoptEncoder.ready;
+    const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.decoder': MeshoptDecoder, 'meshopt.encoder': MeshoptEncoder });
+    const akar = await io.read(path.join(tmp, 'a.glb'));
+    akar.createExtension(KHRTextureBasisu).setRequired(true);
+    const gambar = [...akar.getRoot().listTextures().entries()];
+    const satu = async ([i, t]) => {
+      const slot = listTextureSlots(t), jenis = slot.includes('normalTexture') ? 'normal' : slot.includes('baseColorTexture') ? 'warna' : 'data';
+      const alfa = jenis === 'warna' && akar.getRoot().listMaterials().some((m) => m.getBaseColorTexture() === t && m.getAlphaMode() !== 'OPAQUE');
+      const png = path.join(tmp, i + (t.getMimeType() === 'image/jpeg' ? '.jpg' : '.png')), k = path.join(tmp, i + '.ktx2');
+      await writeFile(png, t.getImage());
+      await ktx(png, k, jenis, 0, alfa, DEKAT.has(nama));
+      t.setImage(new Uint8Array(await readFile(k))).setMimeType('image/ktx2').setURI('');
+    };
+    await Promise.all([0, 1].map(async () => { while (gambar.length) await satu(gambar.shift()); }));
+    // POSITION tidak dikuantumkan: jika ya, setiap jala mendapat salinan rangka sendiri dan permainan mengira tulang berkali-kali
+    await akar.transform(reorder({ encoder: MeshoptEncoder, target: 'size' }), quantize({ pattern: /^(NORMAL|TANGENT|TEXCOORD|JOINTS|WEIGHTS)(_\d+)?$/, quantizeNormal: 10, quantizeTexcoord: 14 }));
+    akar.createExtension(EXTMeshoptCompression).setRequired(true).setEncoderOptions({ method: EXTMeshoptCompression.EncoderMethod.QUANTIZE });
+    await io.write(keluar, akar);
+  } finally { await rm(tmp, { recursive: true, force: true }); }
+}
+
+await mkdir(KELUAR, { recursive: true });
+const semuaModel = existsSync(MODEL) ? (await readdir(MODEL)).filter((f) => f.endsWith('.glb')).map((f) => f.slice(0, -4)) : [];
+const pilih = process.argv.slice(2);
+const kerja = [...Object.keys(TEKSTUR), ...semuaModel].filter((n) => !pilih.length || pilih.includes(n));
+for (const n of pilih) if (!kerja.includes(n)) throw new Error('mampat.mjs: tidak dikenali: ' + n);
+// ktx sendiri memakai semua teras, jadi dua kerja serentak sudah memadai
+let i = 0;
+await Promise.all(Array.from({ length: Math.min(2, os.cpus().length) }, async () => {
+  while (i < kerja.length) { const n = kerja[i++]; await (TEKSTUR[n] ? tekstur(n) : model(n)); console.log('siap', n); }
+}));
+
+const senarai = {};
+for (const fail of (await readdir(KELUAR)).sort()) {
+  if (fail === 'senarai.json') continue;
+  const isi = await readFile(path.join(KELUAR, fail)), jenis = path.extname(fail).slice(1);
+  senarai[path.basename(fail, '.' + jenis)] = { fail, bait: isi.length, sha: createHash('sha256').update(isi).digest('hex'), jenis };
+}
+await writeFile(path.join(KELUAR, 'senarai.json'), JSON.stringify(senarai, null, 1) + '\n');
+for (const a of Object.values(senarai)) console.log((a.bait / 1e6).toFixed(2) + ' MB', a.fail);

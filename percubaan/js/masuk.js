@@ -1,0 +1,22 @@
+// Susunan muat sahaja. Ikut susunan <script> dalam web/index.html.
+import './enjin.js';
+import '../../web/js/grafik.js';
+import '../../web/js/sejarah.js';
+import '../../web/js/bunyi.js';
+import '../../web/js/suara.js';
+import '../../web/js/dunia.js';
+import '../../web/js/dunia-lama.js';
+import '../../web/js/permainan.js';
+import '../../web/js/sejarah/melaka.js';
+import '../../web/js/sejarah/perak.js';
+import '../../web/js/sejarah/pd2.js';
+import '../../web/js/sejarah/konfrontasi.js';
+import '../../web/js/sejarah/daulat.js';
+import '../../web/js/misi/bukit-kepong.js';
+import '../../web/js/misi/melaka.js';
+import '../../web/js/misi/perak.js';
+import '../../web/js/misi/pd2.js';
+import '../../web/js/misi/kalabakan.js';
+import '../../web/js/misi/daulat.js';
+import './sambung.js'; // selepas dunia.js dan permainan.js, sebelum menu.js
+import '../../web/js/menu.js';

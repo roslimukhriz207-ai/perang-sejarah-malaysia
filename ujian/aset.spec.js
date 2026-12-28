@@ -1,0 +1,217 @@
+// Pemeriksaan fail grafik tanpa pelayar: lesen, senarai fail, saiz muat turun.
+'use strict';
+const fs = require('fs');
+const path = require('path');
+const crypto = require('crypto');
+const { execFileSync } = require('child_process');
+const { test, expect } = require('@playwright/test');
+
+const AKAR = path.join(__dirname, '..');
+const ASET = path.join(AKAR, 'percubaan/aset');
+const BINAAN = path.join(AKAR, 'binaan/percubaan');
+const semuaFail = (d) => fs.readdirSync(d, { recursive: true, withFileTypes: true }).filter((f) => f.isFile()).map((f) => path.join(f.parentPath, f.name));
+const senarai = () => JSON.parse(fs.readFileSync(path.join(ASET, 'senarai.json'), 'utf8'));
+
+test('setiap fail aset ada dalam docs/ASET.md dengan sumber, pencipta dan lesen', () => {
+  // baris jadual: | `fail` | Kegunaan | Sumber | Pencipta | Lesen |
+  const baris = {};
+  for (const b of fs.readFileSync(path.join(AKAR, 'docs/ASET.md'), 'utf8').split('\n')) {
+    const s = b.split('|').slice(1, -1).map((x) => x.trim());
+    if (s.length === 5 && /^`.+`$/.test(s[0])) baris[s[0].slice(1, -1)] = s;
+  }
+  const perlu = semuaFail(ASET).map((f) => path.relative(ASET, f)).filter((f) => f !== 'senarai.json')
+    .concat(['three', 'n8ao', 'postprocessing', 'meshoptimizer', 'basis_transcoder.wasm', 'basis_transcoder.js']);
+  expect(perlu.length).toBeGreaterThan(6);
+  for (const f of perlu) {
+    expect(Object.keys(baris), 'docs/ASET.md').toContain(f);
+    for (const s of baris[f]) expect(s, f).not.toBe('');
+  }
+});
+
+test('senarai.json sepadan dengan saiz dan SHA-256 setiap fail', () => {
+  const s = senarai();
+  expect(Object.values(s).map((a) => a.fail).sort()).toEqual(semuaFail(ASET).map((f) => path.relative(ASET, f)).filter((f) => f !== 'senarai.json').sort());
+  for (const [nama, a] of Object.entries(s)) {
+    const isi = fs.readFileSync(path.join(ASET, a.fail));
+    expect(a, nama).toEqual({ fail: a.fail, bait: isi.length, sha: crypto.createHash('sha256').update(isi).digest('hex'), jenis: path.extname(a.fail).slice(1) });
+  }
+});
+
+test('muat turun percubaan tidak melebihi 40 MB', () => {
+  const jumlah = semuaFail(BINAAN).reduce((n, f) => n + fs.statSync(f).size, 0);
+  expect(jumlah).toBeLessThanOrEqual(40 * 1024 * 1024);
+});
+
+// ---------- laman ----------
+test('laman: permainan sekarang tidak berubah', () => {
+  execFileSync(process.execPath, [path.join(AKAR, 'alat/bina.mjs'), '--laman']);
+  const LAMAN = path.join(AKAR, 'binaan/laman'), WEB = path.join(AKAR, 'web');
+  const fail = semuaFail(WEB).map((f) => path.relative(WEB, f)).sort();
+  expect(fail.length).toBeGreaterThan(20);
+  for (const f of fail) expect(fs.readFileSync(path.join(LAMAN, f)).equals(fs.readFileSync(path.join(WEB, f))), f).toBe(true);
+  // tiada apa-apa lain di atas selain folder percubaan, dan percubaan itu lengkap
+  expect(semuaFail(LAMAN).map((f) => path.relative(LAMAN, f)).filter((f) => !f.startsWith('percubaan' + path.sep)).sort()).toEqual(fail);
+  const isi = (d) => semuaFail(d).map((f) => path.relative(d, f)).sort();
+  expect(isi(path.join(LAMAN, 'percubaan'))).toEqual(isi(BINAAN));
+  expect(isi(BINAAN)).toContain('index.html');
+});
+
+// ---------- model ----------
+let pembaca;
+async function bacaModel(nama) {
+  if (!pembaca) {
+    const [{ NodeIO }, { ALL_EXTENSIONS }, { MeshoptDecoder }] = await Promise.all([import('@gltf-transform/core'), import('@gltf-transform/extensions'), import('meshoptimizer')]);
+    await MeshoptDecoder.ready;
+    pembaca = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.decoder': MeshoptDecoder });
+  }
+  return (await pembaca.read(path.join(ASET, nama + '.glb'))).getRoot();
+}
+const jala = (akar) => akar.listNodes().filter((n) => n.getMesh());
+// Setiap bucu jala selepas tulang digerakkan ke kedudukan asal model: { nama, x, y, z, tulang } dalam meter.
+function bucu(akar, nod) {
+  const kulit = nod.getSkin(), sendi = kulit && kulit.listJoints(), ibm = kulit && kulit.getInverseBindMatrices();
+  const kali = (m, v) => [0, 1, 2].map((i) => m[i] * v[0] + m[4 + i] * v[1] + m[8 + i] * v[2] + m[12 + i]);
+  const matriks = sendi && sendi.map((s, i) => [s.getWorldMatrix(), ibm.getElement(i, [])]);
+  const keluar = [];
+  for (const p of nod.getMesh().listPrimitives()) {
+    const pos = p.getAttribute('POSITION'), j = p.getAttribute('JOINTS_0'), w = p.getAttribute('WEIGHTS_0');
+    for (let i = 0; i < pos.getCount(); i++) {
+      const v = pos.getElement(i, []);
+      if (!kulit) { const q = kali(nod.getWorldMatrix(), v); keluar.push({ x: q[0], y: q[1], z: q[2], tulang: '' }); continue; }
+      const jj = j.getElement(i, []), ww = w.getElement(i, []), jum = ww.reduce((a, b) => a + b, 0), q = [0, 0, 0];
+      let k = 0;
+      for (let n = 0; n < 4; n++) {
+        if (ww[n] > ww[k]) k = n;
+        if (!ww[n]) continue;
+        const [m, b] = matriks[jj[n]], r = kali(m, kali(b, v));
+        for (let c = 0; c < 3; c++) q[c] += r[c] * ww[n] / jum;
+      }
+      keluar.push({ x: q[0], y: q[1], z: q[2], tulang: sendi[jj[k]].getName() });
+    }
+  }
+  return keluar;
+}
+const segiTiga = (akar) => jala(akar).reduce((n, o) => n + o.getMesh().listPrimitives().reduce((m, p) => m + (p.getIndices() || p.getAttribute('POSITION')).getCount() / 3, 0), 0);
+
+const BAHAGIAN = ['kulit', 'mata', 'kening', 'bulu_mata', 'rambut', 'rambut_atas', 'songkok', 'lencana', 'baju', 'seluar', 'tali_pinggang', 'kantung_peluru', 'stoking', 'pembalut', 'but'];
+
+test('konstabel: semua bahagian, tulang dan klip ada', async () => {
+  const akar = await bacaModel('konstabel');
+  expect(jala(akar).map((n) => n.getName()).sort()).toEqual([...BAHAGIAN].sort());
+  expect(akar.listSkins()).toHaveLength(1);
+  const tulang = akar.listSkins()[0].listJoints().map((j) => j.getName());
+  expect(tulang).toHaveLength(53);
+  expect(tulang).toEqual(expect.arrayContaining(['Root', 'pelvis', 'spine_03', 'head', 'hand_l', 'hand_r', 'foot_l', 'index_01_r']));
+  expect(akar.listAnimations().map((a) => a.getName()).sort()).toEqual(['diri', 'diri_bidik', 'jalan', 'lari', 'tunduk_bidik']);
+  const panjang = Object.fromEntries(akar.listAnimations().map((a) => [a.getName(), Math.max(...a.listSamplers().map((s) => { const t = s.getInput(); return t.getScalar(t.getCount() - 1); }))]));
+  expect(panjang.diri).toBeCloseTo(4, 1); expect(panjang.jalan).toBeCloseTo(1, 1); expect(panjang.lari).toBeCloseTo(0.7, 1);
+});
+
+test('konstabel: ukuran', async () => {
+  const akar = await bacaModel('konstabel');
+  const semua = jala(akar).flatMap((n) => bucu(akar, n));
+  const had = (k) => [Math.min(...semua.map((v) => v[k])), Math.max(...semua.map((v) => v[k]))];
+  const [bawah, atas] = had('y');
+  expect(Math.abs(bawah)).toBeLessThan(0.01);
+  expect(atas - bawah).toBeGreaterThanOrEqual(1.70); expect(atas - bawah).toBeLessThanOrEqual(1.80);
+  expect(segiTiga(akar)).toBeLessThanOrEqual(35000);
+  // menghadap +Z: hidung di hadapan, lencana di hadapan songkok
+  const lencana = bucu(akar, jala(akar).find((n) => n.getName() === 'lencana'));
+  expect(Math.min(...lencana.map((v) => v.z))).toBeGreaterThan(0.05);
+});
+
+test('konstabel: tiada permukaan badan di bawah pakaian', async () => {
+  const akar = await bacaModel('konstabel');
+  const salah = bucu(akar, jala(akar).find((n) => n.getName() === 'kulit')).filter(({ tulang, y }) =>
+    ['Root', 'pelvis', 'spine_01', 'spine_02'].includes(tulang) || (tulang === 'spine_03' && y < 1.28) || (/^thigh_/.test(tulang) && y > 0.52));
+  expect(salah).toEqual([]);
+});
+
+test('konstabel: warna baju neutral supaya boleh ditukar', async () => {
+  const akar = await bacaModel('konstabel');
+  const gambar = jala(akar).find((n) => n.getName() === 'baju').getMesh().listPrimitives()[0].getMaterial().getBaseColorTexture().getImage();
+  const basis = path.join(AKAR, 'node_modules/three/examples/jsm/libs/basis/basis_transcoder');
+  // pakej three ialah modul ES, jadi fail skrip biasa ini tidak boleh dimuatkan dengan require
+  const B = await require('vm').runInThisContext(`(function (require, __filename, __dirname) { ${fs.readFileSync(basis + '.js', 'utf8')}\n; return BASIS; })`)(require, basis + '.js', path.dirname(basis))({ wasmBinary: fs.readFileSync(basis + '.wasm') });
+  B.initializeBasis();
+  const k = new B.KTX2File(new Uint8Array(gambar));
+  expect(k.isValid()).toBe(true); k.startTranscoding();
+  const RGBA32 = 13, piksel = new Uint8Array(k.getImageTranscodedSizeInBytes(1, 0, 0, RGBA32));
+  expect(k.transcodeImage(piksel, 1, 0, 0, RGBA32, 0, -1, -1)).toBeTruthy();
+  let beza = 0;
+  for (let i = 0; i < piksel.length; i += 4) beza = Math.max(beza, Math.max(piksel[i], piksel[i + 1], piksel[i + 2]) - Math.min(piksel[i], piksel[i + 1], piksel[i + 2]));
+  k.close(); k.delete();
+  expect(beza).toBeLessThanOrEqual(6);
+});
+
+test('raifel: nod, panjang dan had segi tiga', async () => {
+  const akar = await bacaModel('raifel-no4');
+  const nod = Object.fromEntries(akar.listNodes().map((n) => [n.getName(), n]));
+  const badan = ['kayu', 'besi', 'bolt', 'kelopak', 'picu', 'tali', 'pembidik_plat'], kosong = ['hujung', 'pejera', 'pembidik', 'genggam_kanan', 'genggam_kiri'];
+  expect(Object.keys(nod)).toEqual(expect.arrayContaining([...badan, ...kosong]));
+  for (const n of badan) expect(nod[n].getMesh(), n).toBeTruthy();
+  for (const n of kosong) expect(nod[n].getMesh(), n).toBeFalsy();
+  const titik = Object.fromEntries(badan.map((n) => [n, bucu(akar, nod[n])])), semua = Object.values(titik).flat();
+  // muncung ke arah -Z, buntut ke arah +Z
+  const z = semua.map((v) => v.z), depan = Math.min(...z), belakang = Math.max(...z);
+  expect(Math.abs(belakang - depan - 1.128)).toBeLessThanOrEqual(0.010);
+  expect(depan).toBeLessThan(-0.6);
+  const h = nod.hujung.getWorldTranslation();
+  expect(Math.abs(h[2] - depan)).toBeLessThanOrEqual(0.005);
+  // asalan pada picu; pemegang bolt di sebelah kanan (+X)
+  const tengah = (a, k) => (Math.min(...a.map((v) => v[k])) + Math.max(...a.map((v) => v[k]))) / 2;
+  for (const k of ['x', 'y', 'z']) expect(Math.abs(tengah(titik.picu, k)), 'picu ' + k).toBeLessThan(0.012);
+  expect(Math.max(...titik.bolt.map((v) => v.x))).toBeGreaterThan(0.03);
+  // garis bidik: lubang pembidik dan pejera sama tinggi, pembidik di belakang (No. 4), bukan di tengah laras (No. 1 Mk III)
+  const pj = nod.pejera.getWorldTranslation(), pb = nod.pembidik.getWorldTranslation();
+  expect(Math.abs(pj[1] - pb[1])).toBeLessThan(0.002);
+  expect(pb[2]).toBeGreaterThan(-0.02); expect(pj[2]).toBeLessThan(-0.68);
+  expect(segiTiga(akar)).toBeLessThanOrEqual(15000);
+});
+
+test('tangan: dua lengan sahaja, dan kedua-duanya menyentuh raifel', async () => {
+  const akar = await bacaModel('tangan'), raifel = await bacaModel('raifel-no4');
+  expect(jala(akar).map((n) => n.getName()).sort()).toEqual(['kanan', 'kiri']);
+  expect(segiTiga(akar)).toBeLessThanOrEqual(30000);
+  const { Triangle, Vector3 } = await import('three');
+  const segi = [];
+  for (const nama of ['kayu', 'besi']) {
+    const n = jala(raifel).find((x) => x.getName() === nama), b = bucu(raifel, n).map((v) => new Vector3(v.x, v.y, v.z)), i = n.getMesh().listPrimitives()[0].getIndices();
+    for (let k = 0; k < i.getCount(); k += 3) segi.push(new Triangle(b[i.getScalar(k)], b[i.getScalar(k + 1)], b[i.getScalar(k + 2)]));
+  }
+  const t = new Vector3();
+  for (const nama of ['kanan', 'kiri']) {
+    const b = bucu(akar, jala(akar).find((n) => n.getName() === nama));
+    // hanya lengan bawah dan tangan: tiada bahagian badan lain
+    const panjang = Math.hypot(...['x', 'y', 'z'].map((k) => Math.max(...b.map((v) => v[k])) - Math.min(...b.map((v) => v[k]))));
+    expect(panjang).toBeLessThan(0.62);
+    const sentuh = b.filter((_, k) => k % 12 === 0).map((v) => new Vector3(v.x, v.y, v.z)).filter((v) => segi.some((s) => s.closestPointToPoint(v, t).distanceTo(v) < 0.0025)).length;
+    expect(sentuh, nama).toBeGreaterThan(15);
+    // jari tidak menghalang garis bidik (0.0945 m di atas picu) apabila dilihat melalui lubang pembidik
+    expect(b.filter((v) => v.z < 0.02 && Math.hypot(v.x, v.y - 0.0945) < 0.016), nama + ' menghalang bidikan').toEqual([]);
+  }
+});
+
+test('karung: tiga bentuk, <= 1500 segi tiga setiap satu', async () => {
+  const akar = await bacaModel('karung'), nod = jala(akar);
+  expect(nod.map((n) => n.getName()).sort()).toEqual(['karung0', 'karung1', 'karung2']);
+  for (const n of nod) {
+    const nama = n.getName(), b = bucu(akar, n), saiz = (k) => Math.max(...b.map((v) => v[k])) - Math.min(...b.map((v) => v[k]));
+    expect(n.getMesh().listPrimitives().reduce((m, p) => m + p.getIndices().getCount() / 3, 0), nama).toBeLessThanOrEqual(1500);
+    // karung yang disusun menyentuh karung sebelah, atas dan bawah: 0.75 x 0.32 x 0.5 m, longgar sedikit
+    expect(saiz('x'), nama).toBeGreaterThan(0.68); expect(saiz('x'), nama).toBeLessThan(0.90);
+    expect(saiz('y'), nama).toBeGreaterThan(0.30); expect(saiz('y'), nama).toBeLessThan(0.36);
+    expect(saiz('z'), nama).toBeGreaterThan(0.44); expect(saiz('z'), nama).toBeLessThan(0.58);
+  }
+});
+
+test('rumput: tiga rumpun, <= 400 segi tiga setiap satu', async () => {
+  const akar = await bacaModel('rumput'), nod = jala(akar);
+  expect(nod.map((n) => n.getName()).sort()).toEqual(['rumpun0', 'rumpun1', 'rumpun2']);
+  for (const n of nod) {
+    const b = bucu(akar, n), nama = n.getName();
+    expect(n.getMesh().listPrimitives().reduce((m, p) => m + p.getIndices().getCount() / 3, 0), nama).toBeLessThanOrEqual(400);
+    expect(Math.min(...b.map((v) => v.y)), nama).toBeLessThanOrEqual(0); // akar di dalam tanah, tidak terapung
+    expect(Math.max(...b.map((v) => v.y)), nama).toBeLessThan(0.6);
+  }
+});

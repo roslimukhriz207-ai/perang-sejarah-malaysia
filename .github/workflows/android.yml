@@ -1,9 +1,7 @@
 name: Build Android app
 
+# manual only: the app stays at v1.0.15 while the computer version gets its new graphics
 on:
-  push:
-    branches: [main]
-    paths-ignore: ['README.md', 'docs/**', 'ujian/**', 'playwright.config.js']
   workflow_dispatch:
 
 permissions:

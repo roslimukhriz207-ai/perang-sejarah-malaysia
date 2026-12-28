@@ -1,0 +1,21 @@
+/* Gaya tambahan salinan percubaan */
+#lencanaPercubaan{position:absolute;top:max(16px,env(safe-area-inset-top));right:clamp(16px,4vw,48px);margin:0;padding:6px 14px;border:1px solid var(--garis);border-radius:3px;background:var(--panel);color:var(--kertas);font-size:15px}
+#pemuat{position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;padding:24px;background:radial-gradient(ellipse at 50% 100%,#1d2a20 0%,var(--hitam) 65%)}
+#pemuat[hidden]{display:none}
+#pemuat>div{width:min(560px,100%);display:grid;gap:18px}
+#pemuat h2{font-size:clamp(36px,6vw,64px);color:var(--kertas)}
+#pemuat p{margin:0;color:var(--kertas2);font-variant-numeric:tabular-nums}
+#pemuatKemajuan{display:grid;gap:10px}
+#pemuat [hidden]{display:none}
+#pemuatRalat{color:var(--kertas)!important}
+#pemuatBar{width:100%;height:6px;appearance:none;border:0;background:var(--garis);border-radius:3px;overflow:hidden}
+#pemuatBar::-webkit-progress-bar{background:var(--garis)}
+#pemuatBar::-webkit-progress-value{background:var(--bara2)}
+#pemuatBar::-moz-progress-bar{background:var(--bara2)}
+/* pembilang F3: di atas menu jeda, supaya butangnya boleh ditekan ketika permainan dijeda */
+#ukur{position:fixed;z-index:80;right:16px;top:50%;transform:translateY(-50%);width:min(340px,calc(100vw - 32px));max-height:calc(100vh - 16px);overflow:auto;display:grid;gap:10px;padding:14px 16px;border:1px solid var(--garis);border-radius:4px;background:rgba(14,20,16,.94);color:var(--kertas);font-size:15px}
+#ukur[hidden],#ukur [hidden]{display:none}
+#ukur p{margin:0;font-variant-numeric:tabular-nums}
+#ukurNota{color:var(--kertas2)}
+#ukurNota:empty{display:none}
+#ukur textarea{width:100%;resize:none;padding:8px;border:1px solid var(--garis);border-radius:3px;background:var(--hitam);color:var(--kertas);font:14px/1.45 ui-monospace,Consolas,monospace}

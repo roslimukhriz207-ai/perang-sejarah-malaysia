@@ -1,0 +1,157 @@
+// Pembilang bingkai (F3) dan ujian kelajuan 60 saat. Keputusan hanya dipaparkan pada skrin; tiada apa dihantar ke mana-mana.
+const NAMA = { rendah: 'Rendah', sederhana: 'Sederhana', tinggi: 'Tinggi' };
+const TEMPOH = 60000, PANAS = 500; // milisaat; setengah saat pertama tidak dikira
+const TEMPAT = { x: 0, z: -9.2 };  // di belakang karung pasir hadapan
+const MUSUH = 6;
+
+const panel = document.createElement('section');
+panel.id = 'ukur'; panel.hidden = true;
+panel.setAttribute('aria-label', 'Kelajuan grafik');
+panel.innerHTML = '<p id="ukurKini"></p><p id="ukurNota" role="status"></p>' +
+  '<button class="btn" id="btnUkurUji">Ujian kelajuan 60 saat</button>' +
+  '<textarea id="ukurHasil" readonly rows="8" aria-label="Keputusan ujian kelajuan" hidden></textarea>' +
+  '<button class="btn" id="btnUkurSalin" hidden>Salin</button>';
+document.body.appendChild(panel);
+const $ = (id) => document.getElementById(id);
+const angka = (n) => Math.round(n).toLocaleString('en-US');
+
+let api = null, main = null, raf = 0, akhir = 0, tempoh = [], papar = 0, ujian = null;
+
+// selepas balai terbakar, api mengubah kelajuan dan keputusannya tidak lagi boleh dibandingkan
+const bolehUji = (G) => G.misi === window.MISI['bukit-kepong'] && !G.jelajah && G.peringkat < 3;
+function nota(teks) { $('ukurNota').textContent = teks; }
+function hasil(teks) { $('ukurHasil').value = teks; $('ukurHasil').hidden = $('btnUkurSalin').hidden = !teks; }
+
+function kadGrafik(G) {
+  const gl = G.renderer.getContext(), ext = gl.getExtension('WEBGL_debug_renderer_info');
+  return String(gl.getParameter(ext ? ext.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
+}
+
+// Enjin mendaftarkan bingkainya dahulu, jadi fungsi ini berjalan selepas bingkai itu siap dilukis.
+function bingkai() {
+  raf = requestAnimationFrame(bingkai);
+  const G = api.G;
+  if (!G || G !== main) return tutup(); // pemain keluar atau memulakan permainan lain
+  const info = G.renderer.info, kini = performance.now(), dt = kini - akhir, lukisan = info.render.calls, segi = info.render.triangles;
+  info.reset(); akhir = kini;
+  tempoh.push(dt);
+  if (ujian) langkahUjian(G, kini, dt, lukisan, segi);
+  if (kini - papar < 500) return;
+  papar = kini;
+  const ms = tempoh.reduce((a, b) => a + b, 0) / tempoh.length; tempoh = [];
+  $('ukurKini').textContent = `${(1000 / ms).toFixed(0)} bingkai sesaat · ${ms.toFixed(1)} ms · ${angka(lukisan)} lukisan · ${angka(segi)} segi tiga`;
+  if (ujian) nota('Ujian berjalan: ' + Math.ceil((TEMPOH + PANAS - (kini - ujian.mula)) / 1000) + ' saat lagi. Jangan tekan apa-apa.');
+  else if (document.pointerLockElement) nota('Tekan Esc untuk menggunakan tetikus.');
+}
+
+function buka() {
+  const G = api && api.G;
+  if (!G) return;
+  main = G;
+  panel.hidden = false;
+  $('btnUkurUji').hidden = !bolehUji(G);
+  $('ukurKini').textContent = '…'; nota(''); hasil('');
+  G.renderer.info.autoReset = false; // satu bingkai terdiri daripada beberapa laluan lukisan; kira semuanya
+  G.renderer.info.reset();
+  tempoh = []; akhir = papar = performance.now();
+  raf = requestAnimationFrame(bingkai);
+}
+function tutup() {
+  if (panel.hidden) return;
+  if (ujian) hentikan();
+  cancelAnimationFrame(raf);
+  panel.hidden = true;
+  main.renderer.info.autoReset = true;
+  main = null;
+}
+
+// ---------- ujian 60 saat ----------
+// Semua yang disentuh oleh ujian disimpan, supaya permainan disambung tepat dari tempat ia ditinggalkan.
+const MEDAN = ['peringkat', 'adaKedua', 'gelombang', 'tembakanJauh', 'jadual', 'yaw', 'pitch', 'masa', 'masaMain', 'musuh'];
+function simpan(G) {
+  const nampak = G.musuh.map((m) => m.o.g.visible);
+  G.musuh.forEach((m) => { m.o.g.visible = false; });
+  return { medan: Object.fromEntries(MEDAN.map((k) => [k, G[k]])), nampak, objektif: G.objektif, pemain: { ...G.pemain }, stat: { ...G.stat }, peluru: JSON.parse(JSON.stringify(G.peluru)) };
+}
+function pulihkan(G, s) {
+  G.musuh.forEach((m) => { G.scene.remove(m.o.g); if (m.sasaran) m.sasaran.diambil = null; });
+  Object.assign(G, s.medan);
+  G.musuh.forEach((m, i) => { m.o.g.visible = s.nampak[i]; });
+  Object.assign(G.pemain, s.pemain, { kebal: Math.max(2, s.pemain.kebal) });
+  Object.assign(G.stat, s.stat); Object.assign(G.peluru, s.peluru);
+  api.setObjektif(s.objektif.teks, s.objektif);
+  senyap(G);
+}
+// tutup dialog pada bingkai berikutnya dan hentikan suaranya
+function senyap(G) { G.dialogTamat = 0; if (window.Suara) window.Suara.henti(); }
+
+function ujian60() {
+  const G = api && api.G;
+  if (!G || !bolehUji(G) || G.kalah || G.tamat || ujian) return Promise.resolve(null);
+  if (G.jeda) $('btnSambung').click();
+  if (panel.hidden) buka();
+  if (G.kad) { nota('Tutup catatan dahulu, kemudian mulakan ujian.'); return Promise.resolve(null); }
+  hasil(''); $('btnUkurUji').hidden = true;
+  return new Promise((siap) => {
+    ujian = { G, siap, mula: performance.now(), simpan: simpan(G), tempoh: [], lukisan: 0, segi: 0 };
+    Object.assign(G, { musuh: [], jadual: [], peringkat: 1, adaKedua: true });
+    G.misi.peringkat[1].mula();
+    api.setObjektif('Ujian kelajuan sedang berjalan');
+    senyap(G);
+  });
+}
+
+function langkahUjian(G, kini, dt, lukisan, segi) {
+  const u = ujian, t = kini - u.mula;
+  if (G !== u.G || G.jeda || G.kalah || G.tamat || G.kad) return hentikan();
+  // enam musuh sentiasa ada, tetapi gelombang tidak pernah tamat
+  Object.assign(G.gelombang, { tumpas: 0, dimunculkan: Math.min(G.gelombang.dimunculkan, MUSUH) });
+  Object.assign(G.pemain, TEMPAT, { vx: 0, vz: 0, kebal: 9, nyawa: 100 });
+  G.yaw = Math.PI + t / TEMPOH * 4 * Math.PI; G.pitch = -0.04; // dua pusingan penuh
+  if (t < PANAS) return;
+  u.tempoh.push(dt); u.lukisan += lukisan; u.segi += segi;
+  if (t < TEMPOH + PANAS) return;
+
+  const n = u.tempoh.length, jumlah = u.tempoh.reduce((a, b) => a + b, 0), lambat = u.tempoh.sort((a, b) => b - a).slice(0, Math.ceil(n / 100)), k = G.renderer.domElement;
+  const satu = (x) => Math.round(x * 10) / 10;
+  Ukur.keputusan = {
+    purata: satu(1000 * n / jumlah), terendah1: satu(1000 * lambat.length / lambat.reduce((a, b) => a + b, 0)),
+    lebar: k.width, tinggi: k.height, kualiti: G.kualiti, kadGrafik: kadGrafik(G), lukisan: Math.round(u.lukisan / n), segiTiga: Math.round(u.segi / n)
+  };
+  const h = Ukur.keputusan;
+  tamatkan(h);
+  nota('Ujian selesai.');
+  hasil(['Ujian kelajuan Bukit Kepong' + (window.Percubaan.asal ? ' (grafik asal)' : ' (percubaan)'), 'Purata: ' + h.purata + ' bingkai sesaat', '1% paling perlahan: ' + h.terendah1 + ' bingkai sesaat', 'Saiz lukisan: ' + h.lebar + ' × ' + h.tinggi,
+    'Kualiti: ' + NAMA[h.kualiti], 'Kad grafik: ' + h.kadGrafik, 'Setiap bingkai: ' + angka(h.lukisan) + ' lukisan, ' + angka(h.segiTiga) + ' segi tiga'].join('\n'));
+}
+function tamatkan(keputusan) {
+  const u = ujian; ujian = null;
+  if (api.G === u.G) { pulihkan(u.G, u.simpan); $('btnUkurUji').hidden = !bolehUji(u.G); }
+  u.siap(keputusan);
+}
+function hentikan() { tamatkan(null); nota('Ujian dihentikan sebelum tamat.'); }
+
+async function salin() {
+  const h = $('ukurHasil');
+  try { await navigator.clipboard.writeText(h.value); } catch (e) { h.select(); document.execCommand('copy'); }
+  nota('Keputusan sudah disalin.');
+}
+$('btnUkurUji').onclick = (e) => { e.currentTarget.blur(); ujian60(); }; // supaya kekunci Space tidak menekannya sekali lagi
+$('btnUkurSalin').onclick = salin;
+// semasa ujian, hanya F3 dan kekunci jeda berfungsi
+for (const jenis of ['keydown', 'mousedown', 'wheel']) window.addEventListener(jenis, (e) => {
+  if (ujian && !['F3', 'Escape', 'KeyP'].includes(e.code) && !panel.contains(e.target)) e.stopImmediatePropagation();
+}, true);
+window.addEventListener('keydown', (e) => {
+  if (e.code !== 'F3') return;
+  e.preventDefault(); // kotak carian pelayar
+  if (!e.repeat) Ukur.togol();
+}, true);
+
+export const Ukur = {
+  keputusan: null,
+  sedia(a) { api = a; }, // dipanggil apabila mana-mana misi bermula
+  togol() { if (panel.hidden) buka(); else tutup(); },
+  tutup, ujian60
+};
+window.Ukur = Ukur;

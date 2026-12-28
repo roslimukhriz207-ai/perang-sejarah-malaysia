@@ -1,0 +1,86 @@
+{
+ "daun-arm": {
+  "fail": "daun-arm.ktx2",
+  "bait": 1116522,
+  "sha": "cb916c8d6e97aa1d3566fccb5f36f8792615df69fe822126de9730c7c003b422",
+  "jenis": "ktx2"
+ },
+ "daun-normal": {
+  "fail": "daun-normal.ktx2",
+  "bait": 1307913,
+  "sha": "4440f6707d1cd29c7b7ac132870018dcf844837b174ea443b65c290c91d68338",
+  "jenis": "ktx2"
+ },
+ "daun-warna": {
+  "fail": "daun-warna.ktx2",
+  "bait": 900707,
+  "sha": "55f132017cf9841d87e1b9062a3f624712c922210f4c5b2022b78767f7293653",
+  "jenis": "ktx2"
+ },
+ "karung": {
+  "fail": "karung.glb",
+  "bait": 2141688,
+  "sha": "886b54b3f1f5e41af7e304efaf2990e7d233207599dfde9c1d9b6d1999ea18f7",
+  "jenis": "glb"
+ },
+ "konstabel": {
+  "fail": "konstabel.glb",
+  "bait": 7451640,
+  "sha": "2582f29c1b705c74cfe47ff43770c03f52b7e648652887e615740c3526c2075b",
+  "jenis": "glb"
+ },
+ "laterit-arm": {
+  "fail": "laterit-arm.ktx2",
+  "bait": 1172472,
+  "sha": "4a63a4c6255edf5743406731fa3b1ab7d792df981a42bddd4d2dd723e5cca954",
+  "jenis": "ktx2"
+ },
+ "laterit-normal": {
+  "fail": "laterit-normal.ktx2",
+  "bait": 1277558,
+  "sha": "1a86a221284f358541472fcb14333995dfc6f604d80969433471f4f624b03c80",
+  "jenis": "ktx2"
+ },
+ "laterit-warna": {
+  "fail": "laterit-warna.ktx2",
+  "bait": 754726,
+  "sha": "118b1a198a0fe2dd30da062700d6e9736fc2f5312e4d198f79d15e554dc405c6",
+  "jenis": "ktx2"
+ },
+ "raifel-no4": {
+  "fail": "raifel-no4.glb",
+  "bait": 3051160,
+  "sha": "81e02903052530749c7062fa43f36e348c14e052e642475fabb26a2a0eae2a38",
+  "jenis": "glb"
+ },
+ "rumput-arm": {
+  "fail": "rumput-arm.ktx2",
+  "bait": 1043435,
+  "sha": "79d786253050ebb82ab238cf860ba82d6937a18bd4f8287facaac8d46a32b3cb",
+  "jenis": "ktx2"
+ },
+ "rumput-normal": {
+  "fail": "rumput-normal.ktx2",
+  "bait": 1306693,
+  "sha": "bbd8ce7fbd4ea5407f41485b733706be28c0ea03b05e90355d0604b4d8a78611",
+  "jenis": "ktx2"
+ },
+ "rumput-warna": {
+  "fail": "rumput-warna.ktx2",
+  "bait": 797569,
+  "sha": "a93d67fc621fc2dde377bc6667d251c117ff0a2c4e0db0d59265f83600d1a597",
+  "jenis": "ktx2"
+ },
+ "rumput": {
+  "fail": "rumput.glb",
+  "bait": 41208,
+  "sha": "1d21526437108cefb880d0207aa9ee4242de7fbc1256be6cdae024689e598059",
+  "jenis": "glb"
+ },
+ "tangan": {
+  "fail": "tangan.glb",
+  "bait": 2225456,
+  "sha": "320b739250abc81581675402613822b525a7cb0a1decedcb24537efe10fceb7d",
+  "jenis": "glb"
+ }
+}
