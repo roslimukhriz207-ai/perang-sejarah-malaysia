@@ -175,6 +175,9 @@ body.modSentuh #klikMula{display:none}
 .kotakLapisan{width:min(560px,100%);max-height:100%;overflow-y:auto;background:var(--panel);border:1px solid var(--garis);border-radius:4px;padding:clamp(18px,3vw,28px);display:grid;gap:14px;touch-action:pan-y}
 .kotakLapisan h2{font-size:clamp(28px,4vw,38px)}
 .kotakLapisan .barisBtn .btn{flex:1 1 180px}
+/* butang bertindan: 180px di atas ialah lebar, dan akan menjadi tinggi butang dalam susunan menegak */
+.kotakLapisan .barisBtn.tegak{flex-direction:column}
+.kotakLapisan .barisBtn.tegak .btn{flex:none}
 /* catatan sejarah */
 #senaraiCatatan{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(260px,100%),1fr));gap:12px;max-width:1240px}
 .kumpulanCatatan{grid-column:1/-1;font-size:22px;color:var(--emas);border-bottom:1px solid var(--garis);padding:10px 0 4px;margin:0}
@@ -432,7 +435,7 @@ body.modSentuh #klikMula{display:none}
 <!-- ===== LAPISAN ===== -->
 <div class="lapisan" id="lapisJeda"><div class="kotakLapisan">
   <h2>Jeda</h2>
-  <div class="barisBtn" style="flex-direction:column">
+  <div class="barisBtn tegak">
     <button class="btn utama" id="btnSambung">Sambung</button>
     <button class="btn" id="btnJedaCatatan">Catatan Sejarah</button>
     <button class="btn" id="btnJedaUlang">Mula semula peringkat ini</button>
