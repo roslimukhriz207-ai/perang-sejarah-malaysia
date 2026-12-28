@@ -412,6 +412,85 @@ test('raifel: nod, panjang dan had segi tiga', async () => {
   expect(badan.reduce((n, x) => n + segiNod(nod[x]), 0)).toBeLessThanOrEqual(15000);
 });
 
+const semuaNod = (akar) => Object.fromEntries(akar.listNodes().map((n) => [n.getName(), n]));
+const STEN_BREN = {
+  sten: { panjang: 0.762, bahagian: ['besi', 'bolt', 'kelopak', 'picu', 'pembidik_plat'] },
+  bren: { panjang: 1.156, bahagian: ['kayu', 'besi', 'kelopak', 'picu', 'bipod'] }
+};
+for (const [nama, s] of Object.entries(STEN_BREN)) {
+  test(`${nama}: nod, panjang dan had segi tiga`, async () => {
+    const akar = await bacaModel(nama), nod = semuaNod(akar);
+    for (const n of s.bahagian) { expect(nod[n], n).toBeTruthy(); expect(nod[n].getMesh(), n).toBeTruthy(); }
+    for (const n of ['hujung', 'pejera', 'pembidik', 'genggam_kanan', 'genggam_kiri']) { expect(nod[n], n).toBeTruthy(); expect(nod[n].getMesh(), n).toBeFalsy(); }
+    const dekat = jala(akar).filter((n) => n.getName() !== nama + '_jauh');
+    expect(dekat.reduce((n, x) => n + segiNod(x), 0)).toBeLessThanOrEqual(9000);
+    const titik = Object.fromEntries(dekat.map((n) => [n.getName(), bucu(akar, n)])), semua = Object.values(titik).flat();
+    const had = (a, k) => [Math.min(...a.map((v) => v[k])), Math.max(...a.map((v) => v[k]))];
+    // muncung ke arah -Z; peluru keluar tepat di hujung laras
+    const [depan, belakang] = had(semua, 'z'), h = nod.hujung.getWorldTranslation();
+    expect(Math.abs(belakang - depan - s.panjang)).toBeLessThanOrEqual(0.010);
+    expect(Math.abs(h[2] - depan)).toBeLessThanOrEqual(0.005);
+    for (const k of ['x', 'y', 'z']) { const [a, b] = had(titik.picu, k); expect(Math.abs(a + b) / 2, 'picu ' + k).toBeLessThan(0.012); }
+    // garis bidik selari dengan laras
+    const pj = nod.pejera.getWorldTranslation(), pb = nod.pembidik.getWorldTranslation();
+    expect(Math.abs(pj[0] - pb[0])).toBeLessThan(0.0005); expect(Math.abs(pj[1] - pb[1])).toBeLessThan(0.002);
+    expect(pb[2] - pj[2]).toBeGreaterThan(0.25);
+    const [kx, ky] = [had(titik.kelopak, 'x'), had(titik.kelopak, 'y')];
+    if (nama === 'sten') {
+      // kelopak mendatar di sebelah kiri
+      expect(kx[0]).toBeLessThan(-0.20); expect(kx[1]).toBeLessThan(0.03); expect(ky[1] - ky[0]).toBeLessThan(0.05);
+      expect(Math.abs(pj[0])).toBeLessThan(0.0005);
+    } else {
+      // kelopak melengkung di atas, jadi garis bidik di sebelah kirinya; kaki penyangga di bawah laras
+      expect(ky[1]).toBeGreaterThan(0.25); expect(Math.abs(kx[0] + kx[1])).toBeLessThan(0.01);
+      expect(pj[0]).toBeLessThan(-0.015); expect(kx[0]).toBeGreaterThan(pj[0]);
+      expect(had(titik.bipod, 'y')[0]).toBeLessThan(-0.18); expect(had(titik.bipod, 'z')[0]).toBeLessThan(-0.45);
+    }
+  });
+
+  test(`versi jauh: ${nama} satu jala, <= 800 segi tiga`, async () => {
+    const akar = await bacaModel(nama), jauh = nodNama(akar)[nama + '_jauh'];
+    expect(jauh).toBeTruthy();
+    expect(segiNod(jauh)).toBeLessThanOrEqual(800);
+    expect(jauh.getMesh().listPrimitives()).toHaveLength(1);
+    const z = bucu(akar, jauh).map((v) => v.z);
+    expect(Math.abs(Math.max(...z) - Math.min(...z) - s.panjang)).toBeLessThan(0.02);
+  });
+}
+
+test('tangan: gaya menggenggam Sten menyentuh senapang dan tidak menghalang bidikan', async () => {
+  const { Triangle, Vector3 } = await import('three');
+  const akar = await bacaModel('tangan'), sten = await bacaModel('sten'), nod = semuaNod(akar), nodSten = semuaNod(sten);
+  const segi = [];
+  for (const nama of ['besi', 'picu']) {
+    const b = bucu(sten, nodSten[nama]).map((v) => new Vector3(v.x, v.y, v.z)), i = nodSten[nama].getMesh().listPrimitives()[0].getIndices();
+    for (let k = 0; k < i.getCount(); k += 3) segi.push(new Triangle(b[i.getScalar(k)], b[i.getScalar(k + 1)], b[i.getScalar(k + 2)]));
+  }
+  const plat = nodSten.pembidik.getWorldTranslation(), t = new Vector3();
+  for (const nama of ['kanan', 'kiri']) {
+    const jala = nod[nama].getMesh(), gaya = jala.getExtras().targetNames.indexOf('sten');
+    expect(gaya, nama).toBeGreaterThanOrEqual(0);
+    const p = jala.listPrimitives()[0], a = p.getAttribute('POSITION'), d = p.listTargets()[gaya].getAttribute('POSITION'), m = nod[nama].getWorldMatrix(), titik = [];
+    for (let i = 0; i < a.getCount(); i++) {
+      const [x, y, z] = a.getElement(i, []).map((v, k) => v + d.getElement(i, [])[k]);
+      titik.push(new Vector3(m[0] * x + m[4] * y + m[8] * z + m[12], m[1] * x + m[5] * y + m[9] * z + m[13], m[2] * x + m[6] * y + m[10] * z + m[14]));
+    }
+    const sentuh = titik.filter((_, k) => k % 12 === 0).filter((v) => segi.some((s) => s.closestPointToPoint(v, t).distanceTo(v) < 0.0025)).length;
+    expect(sentuh, nama).toBeGreaterThan(15);
+    // kon penglihatan: mata 10 cm di belakang lubang pembidik yang berjejari 2.4 mm. Tiada bahagian tangan boleh kelihatan di dalamnya.
+    expect(titik.filter((v) => v.z < plat[2] && Math.hypot(v.x, v.y - plat[1]) < 0.0024 / 0.10 * (plat[2] + 0.10 - v.z) + 0.001).length, nama + ' menghalang bidikan').toBe(0);
+  }
+});
+
+test('tangan: hanya gaya yang dinamakan, dan semuanya bermula pada sifar', async () => {
+  const nod = semuaNod(await bacaModel('tangan'));
+  for (const [nama, gaya] of Object.entries({ kanan: ['tombol', 'sten'], kiri: ['sten', 'kelopak'] })) {
+    const jala = nod[nama].getMesh();
+    expect(jala.getExtras().targetNames, nama).toEqual(gaya);
+    expect([...jala.getWeights(), ...nod[nama].getWeights()].filter((x) => x !== 0), nama).toEqual([]);
+  }
+});
+
 test('tangan: dua lengan sahaja, dan kedua-duanya menyentuh raifel', async () => {
   const akar = await bacaModel('tangan'), raifel = await bacaModel('raifel-no4');
   expect(jala(akar).map((n) => n.getName()).sort()).toEqual(['kanan', 'kiri']);

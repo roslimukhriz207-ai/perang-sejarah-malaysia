@@ -1,4 +1,10 @@
 {
+ "bren": {
+  "fail": "bren.glb",
+  "bait": 1420000,
+  "sha": "69555e3f0db3c5453eba6cc4cb1d2fe3013b89b242d80f5c28ee65099dcde198",
+  "jenis": "glb"
+ },
  "budak_l": {
   "fail": "budak_l.glb",
   "bait": 2285380,
@@ -107,6 +113,12 @@
   "sha": "1d21526437108cefb880d0207aa9ee4242de7fbc1256be6cdae024689e598059",
   "jenis": "glb"
  },
+ "sten": {
+  "fail": "sten.glb",
+  "bait": 2972920,
+  "sha": "d3a99e1e913bf9e5a8e909beb1ec07cc85685c14e24d0d677127c7286b11429b",
+  "jenis": "glb"
+ },
  "tambahan": {
   "fail": "tambahan.glb",
   "bait": 4289068,
@@ -115,8 +127,8 @@
  },
  "tangan": {
   "fail": "tangan.glb",
-  "bait": 2225456,
-  "sha": "320b739250abc81581675402613822b525a7cb0a1decedcb24537efe10fceb7d",
+  "bait": 2469164,
+  "sha": "9e967aa19b80c1cd3d6080beb464094fe210fb457696057c921a562506cc8e41",
   "jenis": "glb"
  },
  "wanita": {

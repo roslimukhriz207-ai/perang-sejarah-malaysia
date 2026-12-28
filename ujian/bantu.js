@@ -85,8 +85,9 @@ class Permainan {
     if (!lukis) await this.hentiLukis();
   }
   // Salinan percubaan memuatkan fail dahulu. Tunggu dari Node, kerana pemasa pelayar mungkin palsu.
+  // Had ini hanya menangkap permainan yang tersekat. Empat permainan Tinggi serentak tanpa kad grafik mengambil kira-kira 60 saat untuk bermula.
   tungguMula() {
-    return base.expect.poll(() => this.page.evaluate(() => !!(window.__uji && window.__uji.G())), { timeout: 60000, message: 'permainan bermula' }).toBe(true);
+    return base.expect.poll(() => this.page.evaluate(() => !!(window.__uji && window.__uji.G())), { timeout: 120000, message: 'permainan bermula' }).toBe(true);
   }
   kePeringkat(n) {
     return this.page.evaluate((i) => {

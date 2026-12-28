@@ -35,7 +35,7 @@ const TEKSTUR = {
 };
 
 // Model yang dipegang pemain dilihat dari sangat dekat, jadi warnanya juga UASTC supaya tidak berpetak-petak.
-const DEKAT = new Set(['raifel-no4', 'tangan']);
+const DEKAT = new Set(['raifel-no4', 'sten', 'tangan']);
 // Normal pakaian orang dimampatkan lebih kuat (ralat purata 1.2 darjah, tidak kelihatan). Muka dan tangan kekal pada mutu terbaik.
 const ORANG = new Set(['polis', 'tambahan', 'penyerang', 'wanita', 'budak_l', 'budak_p', 'kampung']);
 
