@@ -28,13 +28,13 @@ const JENIS = { wanita: ['ibu'], budak: ['budak_l', 'budak_p'] };
 
 // Enam belas penyerang disediakan pada permulaan: paling banyak tujuh hidup dan sembilan di tanah.
 // Wajah berselang Melayu dan Cina. Setiap penyerang ketiga berpakaian kampung, setiap yang ketiga membawa Sten dan seorang dalam lapan membawa Bren,
-// tetapi kiraannya berasingan, jadi tiada wajah yang terikat pada satu jenis pakaian atau senjata.
+// tetapi kiraannya berasingan, jadi tiada wajah atau kaum yang terikat pada satu jenis pakaian, penutup kepala atau senjata.
 const GILIR = 'acbd';
-const BERBAJU_KAMPUNG = [2, 5, 8, 11, 14], BERSTEN = [1, 4, 7, 11, 14], BERBREN = [6, 13], BILANGAN = 16;
+const BERBAJU_KAMPUNG = [2, 5, 8, 11, 14], TANPA_TOPI = [3, 10, 13], BERSTEN = [1, 4, 7, 11, 14], BERBREN = [6, 13], BILANGAN = 16;
 function rupaPenyerang(n) {
-  const i = n % BILANGAN, w = GILIR[i % 4], melayu = w === 'a' || w === 'b';
-  const pakaian = BERBAJU_KAMPUNG.includes(i) ? [...KAMPUNG, ...(melayu ? ['ikat_kepala'] : [])] : [...LARAS, ...(w === 'd' ? [] : ['topi_bintang']), i % 8 < 4 ? 'tali_dada' : 'beg'];
-  return { wajah: 'penyerang_' + w, pakaian, senjata: BERSTEN.includes(i) ? 'sten' : BERBREN.includes(i) ? 'bren' : 'raifel-no4' };
+  const i = n % BILANGAN;
+  const pakaian = BERBAJU_KAMPUNG.includes(i) ? [...KAMPUNG, 'ikat_kepala'] : [...LARAS, ...(TANPA_TOPI.includes(i) ? [] : ['topi_bintang']), i % 8 < 4 ? 'tali_dada' : 'beg'];
+  return { wajah: 'penyerang_' + GILIR[i % 4], pakaian, senjata: BERSTEN.includes(i) ? 'sten' : BERBREN.includes(i) ? 'bren' : 'raifel-no4' };
 }
 
 // Dua orang di dalam setiap sampan: di haluan memegang pelita, di buritan mendayung. Baju Melayu mereka berlainan warna.
@@ -123,6 +123,13 @@ function orang(jenis, nama) {
   return rupa && cari(rupa.wajah);
 }
 
+// Peringkat akhir diulang: misi membina tiga sampan sekali lagi, jadi keluarkan yang lama dan gunakan semula orang di dalamnya.
+function lepasSampan() {
+  if (!G || !G.bantuan) return;
+  for (const s of G.bantuan) { G.scene.remove(s); for (const o of semua) if (o.g.parent === s) s.remove(o.g); }
+  G.bantuan = null; delete bilang.kampung;
+}
+
 // Orang yang berlari ke arah yang sama tidak bertindih: yang di belakang menunggu sedikit.
 const RENGGANG = 0.65, baki = (r) => (r.tuju ? Math.hypot(r.tuju.x - r.x, r.tuju.z - r.z) : 0) + (r.selepas ? 9 : 0);
 function renggangkan(lari) {
@@ -136,7 +143,7 @@ function renggangkan(lari) {
 // Dipanggil selepas enjin menggerakkan semua orang dan sebelum bingkai dilukis.
 function kemaskini(dt) {
   if (!G) return;
-  for (const m of G.musuh) if (m.keadaan === 'mati') Orang.jatuh(m.o, dt);
+  for (const m of G.musuh) if (m.keadaan === 'mati') Orang.jatuh(m.o, dt, G.kotak);
   const lari = [...G.rakan, ...(G.keluarga || [])];
   renggangkan(lari); lari.forEach(Latar.elakKubu);
   for (const o of semua) {
@@ -147,5 +154,5 @@ function kemaskini(dt) {
   if (G.bantuan) G.bantuan.forEach(letakCahaya);
 }
 
-export const Pelakon = { sedia, tamat, set, orang, musuh: ambilMusuh, kemaskini, semua: () => semua };
+export const Pelakon = { sedia, tamat, set, orang, musuh: ambilMusuh, lepasSampan, kemaskini, semua: () => semua };
 window.Pelakon = Pelakon;

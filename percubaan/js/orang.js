@@ -112,7 +112,7 @@ window.Dunia.tandaLinear(bahanBayang);
 // Permainan baharu membina semuanya semula.
 function kosongkan() {
   jauhSama.forEach((g) => g.dispose());
-  jauhSama.clear(); bahanSama.clear();
+  jauhSama.clear(); bahanSama.clear(); rebah.clear();
 }
 
 function kosong(induk, x, y, z) { const g = new THREE.Group(); g.position.set(x, y, z); induk.add(g); return g; }
@@ -224,9 +224,27 @@ function anim(o, dt, laju, tunduk, bidik) {
   if (o.senjata && o.hampir) { o.akar.updateWorldMatrix(true, true); pegang(o); }
 }
 
+// Tempat setiap bahagian badan terhenti selepas jatuh, berbanding tempat orang itu berdiri. Rangka satu kumpulan sama, jadi dikira sekali sahaja.
+const TUBUH = ['head', 'spine_03', 'pelvis', 'hand_l', 'hand_r', 'calf_l', 'calf_r', 'foot_l', 'foot_r'], rebah = new Map();
+function tempatRebah(o, klip) {
+  if (!rebah.has(klip)) {
+    o.aksi[klip].time = o.tempoh[klip]; berat(o, { [klip]: 1 }); o.g.updateMatrixWorld(true);
+    rebah.set(klip, TUBUH.map((n) => o.g.worldToLocal(o.akar.getObjectByName(n).getWorldPosition(new V()))));
+  }
+  return rebah.get(klip);
+}
+// Pilih cara jatuh secara rawak antara yang tidak merebahkan badan ke dalam kotak: balak, tong, tunggul, kereta lembu atau dinding.
+const TEBAL = 0.1; // meter dari tulang ke permukaan badan
+function pilihJatuh(o, kotak) {
+  const mula = Math.floor(Math.random() * JATUH.length), giliran = JATUH.map((_, i) => JATUH[(mula + i) % JATUH.length]);
+  o.g.updateWorldMatrix(true, false);
+  const kena = (klip) => tempatRebah(o, klip).filter((p) => { _a.copy(p); o.g.localToWorld(_a); return kotak.some((b) => b.y0 < 0.4 && _a.y < b.y1 && _a.x > b.x0 - TEBAL && _a.x < b.x1 + TEBAL && _a.z > b.z0 - TEBAL && _a.z < b.z1 + TEBAL); }).length;
+  return giliran.map((klip) => [klip, kena(klip)]).reduce((a, b) => (b[1] < a[1] ? b : a))[0];
+}
+
 // Enjin hanya memutar badan yang ditumpaskan. Mainkan klip jatuh dari gaya semasa, kemudian biarkan orang itu di tanah.
-function jatuh(o, dt) {
-  if (!o.jatuh) o.jatuh = { klip: JATUH[Math.floor(Math.random() * JATUH.length)], masa: 0, asal: { ...o.berat } };
+function jatuh(o, dt, kotak = []) {
+  if (!o.jatuh) o.jatuh = { klip: pilihJatuh(o, kotak), masa: 0, asal: { ...o.berat } };
   const j = o.jatuh, habis = o.tempoh[j.klip];
   if (j.masa >= habis) return;
   j.masa = Math.min(j.masa + dt, habis);

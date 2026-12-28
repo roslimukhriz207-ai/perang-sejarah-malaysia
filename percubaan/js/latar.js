@@ -277,7 +277,7 @@ function dalamKubu(x, z) {
   return { x, z };
 }
 
-// Misi menggerakkan orang terus ke tujuannya, walaupun ada tembok di tengah jalan. Orang yang berlari digeser ke tepi tembok,
+// Misi menggerakkan orang terus ke tujuannya, walaupun ada tembok di tengah jalan. Orang yang berlari menyusur tepi tembok pada kelajuan yang sama,
 // dan orang yang menuju ke dalam kubu masuk melalui bukaannya. r: {x, z, tuju, o} seperti rakan dan keluarga dalam enjin.
 const LUANG = 0.75;
 function elakKubu(r) {
@@ -291,7 +291,14 @@ function elakKubu(r) {
     }
     let sudut = Math.atan2(r.z - cz, r.x - cx); if (sudut < mula) sudut += Math.PI * 2;
     const tepi = 0.5 / jejari;
-    if (!r.masuk && d > jejari - 0.3 && d < jejari + LUANG && (sudut < akhir + tepi || sudut > mula + Math.PI * 2 - tepi)) { r.x = cx + (r.x - cx) / d * (jejari + LUANG); r.z = cz + (r.z - cz) / d * (jejari + LUANG); }
+    if (!r.masuk && d > jejari - 0.3 && d < jejari + LUANG && (sudut < akhir + tepi || sudut > mula + Math.PI * 2 - tepi)) {
+      const R = jejari + LUANG, susur = r.tembok === cx, langkah = susur ? Math.hypot(x - r.lx, z - r.lz) : 0;
+      let a = susur ? Math.atan2(r.lz - cz, r.lx - cx) : Math.atan2(r.z - cz, r.x - cx);
+      const beza = r.tuju ? Math.atan2(Math.sin(Math.atan2(r.tuju.z - cz, r.tuju.x - cx) - a), Math.cos(Math.atan2(r.tuju.z - cz, r.tuju.x - cx) - a)) : 0;
+      if (!susur || Math.abs(beza) < 2) r.arah = Math.sign(beza); // hampir bertentangan: jangan berpatah balik
+      a += r.arah * Math.min(langkah / R, Math.abs(beza));
+      r.tembok = cx; r.x = cx + Math.cos(a) * R; r.z = cz + Math.sin(a) * R;
+    } else if (r.tembok === cx && d > jejari + LUANG + 0.3) r.tembok = null;
   }
   if (r.selepas && (!r.tuju || Math.hypot(r.tuju.x - r.x, r.tuju.z - r.z) < 0.6)) { r.tuju = r.selepas; r.selepas = null; r.masuk = true; }
   const dx = r.x - (r.lx ?? x), dz = r.z - (r.lz ?? z), g = r.o.g;

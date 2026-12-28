@@ -28,6 +28,11 @@ keluarga.sumber.push('Last survivor of Bukit Kepong incident bemoans fading memo
 sten.teks.splice(2, 0, 'Menurut JJ Raj, ketua polis daerah ketika itu, beliau menghantar dua Bren dan dua Sten ke balai ini sehari sebelum serangan (Sinar Harian).');
 sten.sumber.push('Itulah tabik terakhir Sarjan Jamil, Sinar Harian');
 
+// Senarai kehormatan selepas misi menyebut umur yang sama, jadi perbezaan sumber dinyatakan di situ juga.
+const jamilah = S.kehormatan.terselamat.find(([n]) => n === 'Jamilah binti Abu Bakar');
+if (!jamilah || !jamilah[1].startsWith('anak berusia enam tahun')) throw new Error('nota.js: catatan Jamilah dalam senarai kehormatan sudah berubah');
+jamilah[1] = 'anak anggota polis yang masih kecil; terselamat dengan berpura-pura mati. Umurnya enam tahun menurut Sinar Harian, empat tahun menurut Malay Mail';
+
 // Fakta selepas misi, dan halaman cerita sebelum dan selepas misi.
 tukar(misi.fakta, 'Dua orang isteri anggota polis', 'Dua orang isteri anggota polis turut mengambil raifel. Pasukan bantuan dari Kampung Tui diserang hendap. ' + TIBA);
 const halaman = (senarai, tarikh) => { const i = senarai.findIndex((h) => h.tarikh === tarikh); if (i < 0) throw new Error('nota.js: tiada halaman ' + tarikh); return i; };

@@ -63,7 +63,7 @@ const DI_KUBU = { x: 1.6, z: -9.0, y: 0 };
 
 function pasangNyata() {
   const D = window.Dunia, misi = window.MISI['bukit-kepong'], pasangMisi = misi.pasang, animAsal = D.animOrang, binaAsal = D.binaOrang;
-  const kemaskiniMisi = misi.kemaskini, rakanMisi = misi.rakan, petaMisi = misi.binaPeta, cahayaMisi = misi.binaCahaya;
+  const kemaskiniMisi = misi.kemaskini, rakanMisi = misi.rakan, petaMisi = misi.binaPeta, cahayaMisi = misi.binaCahaya, ulangMisi = misi.ulang;
   const Grafik = window.Grafik, { binaPasca, binaPersekitaran } = Grafik;
   let G = null, senjata = [], nama = null; // nama: rakan yang sedang dibina
   misi.pasang = (api) => {
@@ -94,6 +94,7 @@ function pasangNyata() {
   misi.binaCahaya = () => { cahayaMisi(); Malam.pasang(); };
   // enjin membina model senjata sebelum memanggil rakan()
   misi.rakan = () => { Pelakon.sedia(G); rakanMisi(); senjata = [Senjata.gantiRaifel(G.model.raifel), Senjata.gantiSten(G.model.sten)]; };
+  misi.ulang = () => { Pelakon.lepasSampan(); ulangMisi(); };
   misi.kemaskini = (dt) => { kemaskiniMisi(dt); for (const s of senjata) s.kemaskini(G); Pelakon.kemaskini(dt); Malam.kemaskini(); };
   D.binaOrang = (jenis, opsyen) => Pelakon.orang(jenis, nama) || binaAsal(jenis, opsyen);
   // dalam mod jelajah tiada musuh, jadi anggota polis berdiri dengan raifel diturunkan

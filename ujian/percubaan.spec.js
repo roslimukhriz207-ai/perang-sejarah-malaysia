@@ -473,6 +473,8 @@ test.describe('pelakon dalam misi', () => {
         for (const { r } of lari) {
           const g = r.o.g, d = Math.hypot(g.position.x - cx, g.position.z - cz); let a = Math.atan2(g.position.z - cz, g.position.x - cx); if (a < a0) a += 2 * Math.PI;
           const k = hasil[r.o.wajah] ??= { ruang: 9 }; if (a <= a1) k.ruang = Math.min(k.ruang, +Math.abs(d - j).toFixed(2));
+          if (r.tuju) { const v = Math.hypot(g.position.x - (k.x ?? g.position.x), g.position.z - (k.z ?? g.position.z)) / 0.05; k.perlahan = k.x === undefined || v > 1.8 ? 0 : (k.perlahan || 0) + 50; k.lambat = Math.max(k.lambat || 0, k.perlahan); }
+          k.x = g.position.x; k.z = g.position.z;
           for (const { r: q } of lari) if (q !== r) k.antara = Math.min(k.antara ?? 9, +Math.hypot(g.position.x - q.o.g.position.x, g.position.z - q.o.g.position.z).toFixed(2));
         }
       }
@@ -483,6 +485,7 @@ test.describe('pelakon dalam misi', () => {
     for (const [nama, k] of Object.entries(h)) {
       expect(k.ruang, nama + ' ' + JSON.stringify(h)).toBeGreaterThan(0.45); // separuh tebal karung, dan separuh lebar bahu
       expect(k.antara, nama + ' ' + JSON.stringify(h)).toBeGreaterThan(0.5);
+      expect(k.lambat, nama + ' ' + JSON.stringify(h)).toBeLessThanOrEqual(400); // milisaat berlari hampir setempat
       expect(k.sampai, nama).toBe(true);
       expect(k.jarak, nama).toBeLessThan(1.2); // tempat yang terlalu dekat dengan tembok digeser sedikit
     }
@@ -521,6 +524,14 @@ test.describe('pelakon dalam misi', () => {
       expect(new Set(m.map((x) => x.kampung)).size, w).toBe(2);
       expect(new Set(m.map((x) => x.senjata)).size, w).toBeGreaterThanOrEqual(2);
     }
+  });
+
+  test('penutup kepala penyerang tidak bergantung pada kaumnya', async ({ p }) => {
+    await p.buka({ akar: PERCUBAAN });
+    await p.mula('darurat');
+    const h = await p.keadaan(() => Array.from({ length: 16 }, (_, i) => window.Pelakon.set('pengganas', null, i)).map((r) => ({ melayu: /[ab]$/.test(r.wajah), kepala: r.pakaian.find((x) => /^(topi_bintang|ikat_kepala)$/.test(x)) || (r.pakaian.includes('baju_kampung') ? 'kampung' : 'tiada') })));
+    for (const jenis of ['topi_bintang', 'ikat_kepala', 'tiada']) expect(new Set(h.filter((x) => x.kepala === jenis).map((x) => x.melayu)).size, jenis + ' ' + JSON.stringify(h)).toBe(2);
+    expect(h.filter((x) => x.kepala === 'kampung')).toEqual([]);
   });
 
   test('empat puluh musuh ditumpaskan dalam 20 saat', async ({ p }) => {
@@ -575,6 +586,19 @@ test.describe('pelakon dalam misi', () => {
     expect(h.rendah).toBeGreaterThan(0.8); expect(h.badan).toBe(0);
   });
 
+  test('ulang titik semak semasa sampan bantuan tiba: tiada sampan atau penduduk kampung yang berganda', async ({ p }) => {
+    await p.buka({ akar: PERCUBAAN });
+    await p.mula('darurat'); await p.kePeringkat(5); await p.maju(3000);
+    const h = await p.keadaan(() => {
+      const G = window.__uji.G(), kira = () => { let pelita = 0; G.scene.traverse((o) => { if (o.name === 'kaca_pelita') pelita++; }); return { pelita, orang: window.Pelakon.semua().length, sampan: G.bantuan.filter((s) => s.parent === G.scene).length }; };
+      const awal = kira(); window.__uji.ulang(); window.__maju(500); const kedua = kira(), x = G.bantuan[0].position.x;
+      window.__uji.ulang(); window.__maju(500); const ketiga = kira(); window.__maju(1000);
+      return { awal, kedua, ketiga, bergerak: G.bantuan[0].position.x < x };
+    });
+    expect(h.awal).toEqual({ pelita: 3, orang: h.awal.orang, sampan: 3 });
+    expect(h.kedua).toEqual(h.awal); expect(h.ketiga).toEqual(h.awal); expect(h.bergerak).toBe(true);
+  });
+
   test('orang yang ditumpaskan jatuh ke tanah, tidak semuanya dengan cara yang sama, kemudian hilang', async ({ p }) => {
     await p.buka({ akar: PERCUBAAN });
     await p.mula('darurat');
@@ -594,6 +618,36 @@ test.describe('pelakon dalam misi', () => {
     expect(new Set(h.klip).size).toBeGreaterThanOrEqual(2);
     expect(h.pusing).toEqual(Array(6).fill(0)); // enjin memutar nod kosong sahaja
     expect(h.beza).toBeLessThan(0.001); expect(h.tinggal).toBe(0);
+  });
+
+  test('penyerang yang ditumpaskan di belakang perlindungan tidak jatuh ke dalamnya', async ({ p }) => {
+    await p.buka({ akar: PERCUBAAN });
+    await p.mula('darurat');
+    await gelombang(p, 6);
+    const h = await p.keadaan(() => {
+      const G = window.__uji.G(), T = window.THREE, v = new T.Vector3(), rawak = Math.random, orang = G.musuh.slice(0, 6), hasil = [];
+      G.gelombang.dimunculkan = G.gelombang.jumlah = 99;
+      const kereta = (b) => Math.max(b.x1 - b.x0, b.z1 - b.z0) > 2.3; // lantai kereta lembu 0.5 m dari tanah, jadi kaki boleh berada di bawahnya
+      const titik = Object.values(G.perlindungan).flat().map(({ x, z }) => { const k = G.kotak.find((b) => b.y0 < 0.4 && Math.abs(Math.hypot((b.x0 + b.x1) / 2 - x, (b.z0 + b.z1) / 2 - z) - 0.95) < 0.02); return k && { x, z, putar: Math.atan2((k.x0 + k.x1) / 2 - x, (k.z0 + k.z1) / 2 - z) }; }).filter(Boolean);
+      const semua = titik.flatMap((t) => [0.1, 0.5, 0.9].map((r) => ({ ...t, r })));
+      for (let i = 0; i < semua.length; i += 6) {
+        const ini = semua.slice(i, i + 6); G.pemain.kebal = 1e9;
+        ini.forEach((t, k) => { Object.assign(orang[k], { x: t.x, z: t.z, putar: t.putar, laju: 0, keadaan: 'skrip' }); window.Orang.mula(orang[k].o, true); });
+        window.__maju(50);
+        ini.forEach((t, k) => { Object.assign(orang[k], { keadaan: 'mati', masaMati: 0 }); Math.random = () => ini[k].r; window.Orang.jatuh(orang[k].o, 0, G.kotak); Math.random = rawak; });
+        for (let j = 0; j < 15; j++) window.__maju(100);
+        ini.forEach((t, k) => {
+          const o = orang[k].o; let teras = 0, anggota = 0;
+          for (const n of ['head', 'spine_03', 'pelvis', 'hand_l', 'hand_r', 'calf_l', 'calf_r', 'foot_l', 'foot_r']) { o.g.getObjectByName(n).getWorldPosition(v); if (G.kotak.some((b) => b.y0 < 0.4 && v.x > b.x0 && v.x < b.x1 && v.z > b.z0 && v.z < b.z1 && v.y < b.y1 && !(kereta(b) && v.y < 0.45))) /^(head|spine|pelvis)/.test(n) ? teras++ : anggota++; }
+          hasil.push({ teras, anggota, klip: o.jatuh.klip });
+        });
+      }
+      return { titik: titik.length, hasil };
+    });
+    expect(h.titik).toBeGreaterThan(20);
+    expect(h.hasil.filter((x) => x.teras > 0).length, JSON.stringify(h)).toBe(0);   // kepala dan badan
+    expect(h.hasil.filter((x) => x.anggota > 1).length, JSON.stringify(h)).toBe(0); // paling banyak satu tangan atau kaki menyentuh
+    expect(new Set(h.hasil.map((x) => x.klip)).size).toBeGreaterThanOrEqual(2);
   });
 
   test('versi jauh dan dekat berada di tempat yang sama', async ({ p }) => {
@@ -764,8 +818,10 @@ test.describe('label dan teks sejarah', () => {
     expect(s.sten.teks).toContain('Menurut JJ Raj, ketua polis daerah ketika itu, beliau menghantar dua Bren dan dua Sten ke balai ini sehari sebelum serangan (Sinar Harian).');
     expect(s.bantuan.teks).toContain(TIBA);
     expect(s.fakta.join(' ')).toContain(TIBA); expect(s.penutup.join(' ')).toContain(TIBA);
-    // tiada teks lama yang tertinggal
-    const semua = JSON.stringify(s);
+    // tiada teks lama yang tertinggal, termasuk dalam senarai kehormatan
+    const semua = JSON.stringify(s) + await p.keadaan(() => JSON.stringify(window.SEJARAH.kehormatan));
+    expect(semua).toContain('masih kecil; terselamat dengan berpura-pura mati. Umurnya enam tahun menurut Sinar Harian, empat tahun menurut Malay Mail');
+    expect(semua).not.toContain('anak berusia enam tahun');
     expect(semua).not.toContain('ketika itu berusia enam tahun'); expect(semua).not.toContain('tiba dengan sampan kira-kira jam 10 pagi');
   });
 
