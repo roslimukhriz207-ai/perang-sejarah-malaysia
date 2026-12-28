@@ -140,7 +140,7 @@ The Sten that the player picks up from a crate now has a true story behind it: t
 These are wording changes. They do not change the mission.
 
 - **Kampung Durian Chondong.** The game says its villagers reached Bukit Kepong at about 10 am. [Malay Wikipedia][ms-wiki] says they reached *Lenga* at 10 am with the news, after an ambush on the way. JJ Raj also says the news went through Lenga. The notes should give both versions. The ending can stay until the museum answers.
-- **Jamilah Abu Bakar.** The game gives her age as six. [Malay Mail][malaymail] says four. The notes should say that reports differ. News reports say she died in April 2025.
+- **Jamilah Abu Bakar.** The game gives her age as six. [Malay Mail][malaymail] says four, and says she was the daughter of marine police constable Abu Bakar Daud. In the trial, the note and the list of honour both say that reports differ. News reports say she died in April 2025.
 - **The Bren and Sten guns.** Add JJ Raj's account of the day before the attack.
 - **The rescue of the families.** In the mission the player leads them to safety. In reality women and children died in the fire. The opening already says that some action is invented. The closing notes should say plainly that this part is.
 
