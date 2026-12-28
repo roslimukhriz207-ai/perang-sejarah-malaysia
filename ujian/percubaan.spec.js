@@ -828,6 +828,19 @@ test.describe('ketajaman automatik', () => {
     expect(await p.keadaan(() => window.__ubah)).toBeLessThanOrEqual(2);
   });
 
+  test('bingkai yang tersekat sekali-sekala tidak mengaburkan gambar', async ({ p }) => {
+    await mula(p, 'sederhana');
+    // 44 bingkai sesaat, tetapi satu bingkai tersekat 300 ms pada setiap saat: purata biasa hanya kira-kira 34
+    await p.keadaan(() => {
+      const r = window.__uji.G().renderer, asal = r.setPixelRatio; let sekat = 1000;
+      window.__ubah = 0;
+      r.setPixelRatio = function (n) { window.__ubah++; return asal.call(this, n); };
+      window.requestAnimationFrame = (fn) => { sekat -= 1000 / 44; const lama = sekat <= 0 ? 300 : 1000 / 44; if (sekat <= 0) sekat = 1000; return setTimeout(() => fn(performance.now()), lama); };
+    });
+    await p.maju(20000);
+    expect([await lebar(p), await p.keadaan(() => window.__ubah)]).toEqual([1790, 0]);
+  });
+
   test('jeda panjang tidak dikira sebagai perlahan, dan main semula mengekalkan ketajaman', async ({ p }) => {
     await mula(p, 'sederhana');
     await kadTiruan(p, 21.4); await p.maju(6000);
