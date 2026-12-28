@@ -10,6 +10,7 @@ import { Malam } from './malam.js';
 import { Pasca } from './pasca.js';
 import { Ukur } from './ukur.js';
 import { Tajam } from './tajam.js';
+import { panaskan } from './panas.js';
 
 const asal = new URLSearchParams(location.search).get('asal') === '1';
 const perlu = ['konstabel', 'raifel-no4', 'tangan', 'karung', 'rumput', ...['laterit', 'rumput', 'daun'].flatMap((n) => [n + '-warna', n + '-normal', n + '-arm'])];
@@ -109,8 +110,9 @@ for (const misi of Object.values(window.MISI)) {
     const { G } = api, bacaJam = G.jam.getDelta;
     Malam.padamJauh(); Ukur.sedia(api);
     if (!asal) Tajam.sedia(G);
+    let sejuk = !asal;
     // enjin membaca jamnya pada permulaan setiap bingkai, sebelum apa-apa dilukis
-    G.jam.getDelta = () => { const saat = bacaJam.call(G.jam); Ukur.mulaBingkai(); if (!asal) Tajam.bingkai(saat); return saat; };
+    G.jam.getDelta = () => { const saat = bacaJam.call(G.jam); Ukur.mulaBingkai(); if (!asal) Tajam.bingkai(saat); if (sejuk) { sejuk = false; panaskan(G); } return saat; };
     return pasang(api);
   };
 }

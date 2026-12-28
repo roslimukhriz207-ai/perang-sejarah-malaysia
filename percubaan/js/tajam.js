@@ -6,6 +6,7 @@ const HAD = { tinggi: 2, sederhana: 1.25, rendah: 1.25 }; // titik bagi setiap u
 const TERENDAH = 400000, MULA_TERBINA = 1100000;          // bilangan titik
 const PERLAHAN = 40, SASARAN = 48, LAPANG = 57;           // bingkai sesaat
 const TAMBAH = 1.2, REHAT = 120000;                       // 20% lebih banyak titik; tunggu dua minit sebelum mencuba semula
+const TUNGGU = 7;                                         // kira-kira 10 saat lancar sebelum menambah titik, kerana menukar saiz juga membuat permainan tersekat seketika
 
 const ingat = {}; // titik terakhir bagi setiap kualiti, supaya main semula bermula dengan ketajaman yang sama
 let G = null, titik = 0, saiz = 0, tempoh = [], jumlah = 0, abai = 0, lapang = 0, dahulu = null, gagal = null, tetapHingga = 0, rehat = REHAT;
@@ -70,7 +71,7 @@ function bingkai(saat) {
   } else if (fps > LAPANG) {
     const lebih = Math.min(titik * TAMBAH, terbanyak());
     if (lebih < titik * 1.02 || (gagal && kini < gagal.hingga && lebih > gagal.titik * 0.95)) return;
-    if (++lapang >= 2) tukar(lebih);
+    if (++lapang >= TUNGGU) tukar(lebih);
   } else lapang = 0;
 }
 

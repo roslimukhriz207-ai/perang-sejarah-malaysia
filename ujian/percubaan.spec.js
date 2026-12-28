@@ -814,7 +814,9 @@ test.describe('ketajaman automatik', () => {
   test('Rendah menjadi lebih tajam jika komputer masih ada kelajuan', async ({ p }) => {
     await mula(p, 'rendah');
     expect(await lebar(p)).toBe(1145);
-    await kadTiruan(p, 17); await p.maju(60000);
+    await kadTiruan(p, 17); await p.maju(8000);
+    expect(await lebar(p)).toBe(1145); // tunggu sekurang-kurangnya 10 saat, kerana setiap perubahan saiz membuat permainan tersekat seketika
+    await p.maju(52000);
     expect(await lebar(p)).toBeGreaterThan(1300); expect(await lebar(p)).toBeLessThanOrEqual(1790);
     const ubah = await p.keadaan(() => window.__ubah);
     expect(await laju(p, 30)).toBeGreaterThanOrEqual(40);
@@ -866,6 +868,75 @@ test.describe('ketajaman automatik', () => {
     await mula(p, 'sederhana', '/?asal=1');
     await kadTiruan(p, 21.4); await p.maju(10000);
     expect([await lebar(p), await p.keadaan(() => window.__ubah)]).toEqual([1790, 0]);
+  });
+});
+
+test.describe('semua grafik disediakan sebelum permainan bermula', () => {
+  test.use({ viewport: { width: 160, height: 90 } });
+  // shader dan tekstur yang baru disediakan semasa bermain membuat permainan tersekat 100 hingga 300 ms pada komputer riba pemilik
+  const bilangan = (p) => p.keadaan(() => { const { programs, memory } = window.__uji.G().renderer.info; return { shader: programs.length, tekstur: memory.textures }; });
+
+  for (const kualiti of ['rendah', 'sederhana', 'tinggi']) test(`melihat sekeliling dan bertemu musuh tidak menyediakan apa-apa lagi (${kualiti})`, async ({ p }) => {
+    await p.buka({ akar: PERCUBAAN, kualiti });
+    await p.mula('darurat');
+    const awal = await bilangan(p);
+    await p.keadaan(() => { const G = window.__uji.G(); G.pemain.kebal = 1e9; G.peringkat = 1; G.adaKedua = true; G.misi.peringkat[1].mula(); });
+    await p.maju(2500);
+    expect(await p.keadaan(() => window.__uji.G().musuh.length)).toBeGreaterThan(0);
+    for (let i = 0; i < 8; i++) await p.keadaan((i) => { const G = window.__uji.G(), r = G.renderer, kosong = r.render; G.yaw = i * Math.PI / 4; r.render = window.__lukisAsal; window.__maju(17); r.render = kosong; }, i);
+    expect(await bilangan(p)).toEqual(awal);
+  });
+
+  test('tiada shader baharu sepanjang misi, termasuk kebakaran', async ({ p }) => {
+    test.setTimeout(120000);
+    await p.buka({ akar: PERCUBAAN, kualiti: 'sederhana' });
+    await p.mula('darurat');
+    const h = await p.keadaan(async () => {
+      const { G, bunuh, guna } = window.__uji, r = G().renderer, awal = r.info.programs.length, lewat = [];
+      // compile() menyediakan shader bagi semua objek tanpa melukisnya
+      const semak = (g) => {
+        const sasaran = r.getRenderTarget(), sorok = [];
+        r.setRenderTarget(g.pasca.comp.readBuffer);
+        g.scene.traverse((o) => { if (!o.visible && !o.isLight) { sorok.push(o); o.visible = true; } });
+        r.compile(g.scene, g.camera);
+        sorok.forEach((o) => { o.visible = false; });
+        r.setRenderTarget(sasaran);
+        if (r.info.programs.length > awal + lewat.length) lewat.push(`peringkat ${g.peringkat}, ${g.masa.toFixed(1)} s`);
+      };
+      for (let i = 0; i < 6000; i++) {
+        const g = G();
+        if (!g || g.tamat) return { tamat: true, lewat };
+        const kad = document.querySelector('#lapisCatatan.aktif button'); if (kad) kad.click();
+        g.pemain.kebal = 9;
+        const s = g.objektif.sasaran; if (s) { g.pemain.x = s.x; g.pemain.z = s.z; }
+        if (g.zonAktif) guna();
+        g.musuh.forEach((m) => { if (['mara', 'berlindung', 'serbu'].includes(m.keadaan) && Math.random() < 0.05) bunuh(m, true); });
+        window.__maju(100);
+        if (i % 10 === 0) semak(g);
+        if (i % 50 === 0) await null;
+      }
+      return { tamat: false, lewat };
+    });
+    expect(h).toEqual({ tamat: true, lewat: [] });
+  });
+
+  test('penyediaan tidak meninggalkan apa-apa dalam permainan', async ({ p }) => {
+    await p.buka({ akar: PERCUBAAN, kualiti: 'sederhana' });
+    // rekod keadaan setiap objek sejurus sebelum bingkai pertama, kemudian bandingkan selepas permainan bermula
+    await p.keadaan(() => {
+      const misi = window.MISI['bukit-kepong'], mula = misi.peringkat[0].mula, potret = (G) => {
+        const d = [];
+        G.scene.traverse((o) => d.push([o.uuid, o.visible, o.frustumCulled].join()));
+        G.sceneModel.traverse((o) => d.push([o.uuid, o.frustumCulled].join())); // sebahagian raifel disorokkan oleh permainan sendiri pada bingkai pertama
+        return d.join('\n');
+      };
+      window.__potret = potret;
+      misi.peringkat[0].mula = function (...a) { const h = mula.apply(this, a); window.__sebelum = potret(window.__G()); return h; };
+      const pasang = misi.pasang; misi.pasang = (api) => { window.__G = () => api.G; return pasang(api); };
+    });
+    await p.mula('darurat');
+    const h = await p.keadaan(() => { const G = window.__uji.G(); return { sama: window.__potret(G) === window.__sebelum, musuh: G.musuh.length, tracer: G.tracer.filter((t) => t.l.visible).length, senjata: G.senjataList.filter((k) => G.model[k].visible).length }; });
+    expect(h).toEqual({ sama: true, musuh: 0, tracer: 0, senjata: 1 });
   });
 });
 
