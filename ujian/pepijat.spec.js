@@ -188,6 +188,79 @@ test.describe('naratif', () => {
   });
 });
 
+test.describe('pelita malam', () => {
+  const ASAS = 2.2, JULAT = 0.1; // kecerahan asal pada waktu malam, dan had kelipan di sekitarnya
+
+  // Maju beberapa saat pada kadar bingkai tertentu. Hasil: [masa permainan, subuh, kecerahan setiap pelita] bagi setiap bingkai.
+  const rakam = (p, saat, kadar = 60) => p.keadaan(async ([saat, kadar]) => {
+    window.requestAnimationFrame = (fn) => setTimeout(() => fn(performance.now()), 1000 / kadar);
+    const G = window.__uji.G(), hasil = [];
+    G.pemain.kebal = 1e9;
+    for (let i = 0; i < saat * kadar; i++) {
+      window.__maju(1000 / kadar);
+      hasil.push([G.masa, G.subuh, G.lampu.map((l) => l.intensity)]);
+      if (i % 50 === 0) await null;
+    }
+    return hasil;
+  }, [saat, kadar]);
+  // kecerahan satu pelita dibandingkan dengan kecerahan asalnya pada waktu itu: 1 = sama
+  const nisbah = (rakaman, i) => rakaman.map(([, subuh, lampu]) => lampu[i] / (ASAS * (1 - subuh)));
+  const purata = (a) => a.reduce((j, v) => j + v, 0) / a.length;
+  function semakKelip(a) {
+    expect(Math.min(...a)).toBeGreaterThan(1 - JULAT);
+    expect(Math.max(...a)).toBeLessThan(1 + JULAT);
+    expect(Math.abs(purata(a) - 1)).toBeLessThan(0.01);
+    expect(Math.max(...a) - Math.min(...a), 'pelita berkelip').toBeGreaterThan(0.05);
+  }
+
+  for (const kempen of ['darurat', 'konfrontasi', 'melaka']) {
+    test(`pelita berkelip tanpa menjadi malap, ${kempen}`, async ({ p }) => {
+      await p.buka();
+      await p.mula(kempen);
+      const r = await rakam(p, 30);
+      for (const i of [0, 1]) semakKelip(nisbah(r, i));
+    });
+  }
+
+  test('kelipan pelita tidak bergantung pada kadar bingkai', async ({ p }) => {
+    await p.buka();
+    await p.mula('darurat');
+    const perlahan = await rakam(p, 10, 30);
+    await p.keluar();
+    await p.mula('darurat');
+    const laju = await rakam(p, 10, 120);
+    // bandingkan kecerahan pada saat yang sama; pada 120 bingkai sesaat, bingkai terdekat paling jauh 5 ms
+    // (bingkai pertama diabaikan kerana ia dijadualkan sebelum kadar baharu berkuat kuasa)
+    const beza = perlahan.filter(([masa]) => masa > 0.1).map(([masa, , lampu]) => {
+      const dekat = laju.reduce((a, b) => (Math.abs(b[0] - masa) < Math.abs(a[0] - masa) ? b : a));
+      return Math.max(...lampu.map((v, i) => Math.abs(v - dekat[2][i])));
+    });
+    expect(Math.max(...beza)).toBeLessThan(0.02);
+  });
+
+  test('pelita terus berkelip dan malap beransur-ansur apabila subuh tiba', async ({ p }) => {
+    await p.buka();
+    await p.mula('darurat');
+    await p.kePeringkat(4); // bertahan hingga subuh
+    const r = await rakam(p, 80);
+    expect(r[r.length - 1][1]).toBeGreaterThan(0.6); // subuh hampir tiba
+    for (const i of [0, 1]) semakKelip(nisbah(r, i));
+  });
+
+  test('pelita yang dipadamkan kekal padam, yang lain terus menyala', async ({ p }) => {
+    await p.buka();
+    await p.mula('konfrontasi');
+    await p.kePeringkat(1);
+    await p.keadaan(() => { const { G, guna } = window.__uji, g = G(); g.pemain.x = g.pelita[0].x; g.pemain.z = g.pelita[0].z; window.__maju(50); guna(); });
+    expect(await p.keadaan(() => window.__uji.G().pelita.slice(0, 2).map((q) => !!q.padam))).toEqual([true, false]);
+    const r = await rakam(p, 10);
+    await p.kePeringkat(4); // mulai peringkat ini suasana dikira semula pada setiap bingkai
+    r.push(...await rakam(p, 10));
+    expect(Math.max(...r.map(([, , lampu]) => lampu[0]))).toBe(0);
+    semakKelip(nisbah(r, 1));
+  });
+});
+
 function sembunyi(p, ya) {
   return p.keadaan((v) => {
     Object.defineProperty(document, 'hidden', { configurable: true, value: v });
