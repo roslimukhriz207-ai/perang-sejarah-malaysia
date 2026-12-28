@@ -1,6 +1,6 @@
 # Bukit Kepong, 23 February 1950: reference sheet
 
-Status: approved by the owner on 26 December 2026. This is step 1 of the [graphics plan](../superpowers/specs/2026-12-26-realistic-graphics-design.md).
+Status: approved by the owner on 26 December 2026. The map of the attack was added on 28 December 2026, after the owner sent it and decided to follow it. This is step 1 of the [graphics plan](../superpowers/specs/2026-12-26-realistic-graphics-design.md).
 
 This sheet says what the game will show, where each choice comes from, and how sure we are. Photographs are linked, not copied. Every source was found online. No archive, museum or family has been asked yet.
 
@@ -18,16 +18,30 @@ This sheet says what the game will show, where each choice comes from, and how s
 1. **There is a large moon.** It had set hours before the attack.
 2. **The sign is in Malay.** The real one was in English.
 3. **The station has a long verandah on thin posts.** The real one stood on thick, pale pillars. The police museum's model has a small central porch with a gable, not a verandah.
-4. **The barracks are beside the station.** The one description we found puts them behind it.
+4. **The barracks are beside the station.** The map puts them behind it, on the side away from the river.
 5. **There is no barbed wire, no Bren guns and no police motor boat.** Sources mention all three.
 6. **The ground in front is mostly red earth.** The photograph shows grass, with coconut palms and a wooded hill behind the station.
 7. **The auxiliary police wear green and a wide jungle hat.** We found nothing to support that.
 
-## The two photographs that matter most
+## The two photographs and the map that matter most
 
 **A. The officers in front of the station.** Utusan Malaysia published it with the caption "Gambar kenangan anggota polis yang terkorban di Balai Polis Bukit Kepong". It is small (320 × 236), brown-toned and undated. [Photo][foto-kumpulan], from [this article][utusan].
 
 **B. The burnt station.** Sinar Harian published it with a caption saying it shows the station after the attack. [Photo][foto-terbakar], from [this article][sinar-jjraj].
+
+**C. The map of the attack.** "Layout of Bukit Kepong (as at 0430 hrs 23/2/1950)", drawn by A. L. Bacskai. [Map][peta]. It is a later sketch, not to scale, and it does not name its sources, so we count it as **fair**. It is under copyright, so we link to it and do not copy it. It shows:
+
+- The river to the north, with the jetty outside the north-west corner of the fence.
+- The station as a raised building with its only steps at the west end. Two gun positions in the charge room point at the river.
+- Barracks and married quarters south of the station: a raised row of six rooms with three sets of steps facing the station, and separate kitchens beside it.
+- Six protected positions outside the buildings: two west of the station, two east of it, and one at each end of the barracks area.
+- Barbed wire on all four sides, with openings near the north-east corner and in the west side, and a light at each corner.
+- The headman's office to the west, rubber to the east and the main road to the south.
+- Three groups of attackers: the first from the river side and the west, the second from the east, the third from the south.
+
+![Our own drawing of the game's new layout, based on the map](susun-atur.png)
+
+*Our own drawing of the layout the game will use. The openings in the south and the stretch of wire cut in the last stage are ours.*
 
 ## The night
 
@@ -35,20 +49,21 @@ This sheet says what the game will show, where each choice comes from, and how s
 |---|---|---|---|
 | Moon | None. Starry sky | Calculated for the site: the moon set at about 10:48 pm on 22 February and rose at about 11:04 am | **Strong** |
 | Dawn | First light, then sunrise at about 6:50 am | Calculated, in the clock time used in Malaya in 1950 | **Strong** |
-| Start of the attack | In full darkness, without giving an exact time on screen | 2:30 am ([Bernama in Sinar Harian][sinar-jamilah]), 4:15 am ([Wikipedia][en-wiki]) or about 5 am ([Galeri PDRM blog][galeri-pdrm], which also gives 4:15) | **Strong** that it was dark, **unknown** exact time |
+| Start of the attack | In full darkness, without giving an exact time on screen | 2:30 am ([Bernama in Sinar Harian][sinar-jamilah]), 4:15 am ([Wikipedia][en-wiki]) or about 5 am ([Galeri PDRM blog][galeri-pdrm], which also gives 4:15). The [map][peta] shows the attack at 4:30 am | **Strong** that it was dark, **unknown** exact time |
 | When the buildings burned | The fire starts at first light, not in the middle of the night **(my call)** | [Malay Wikipedia][ms-wiki] puts the burning in the last part of the fight, after captured wives were made to call for surrender at about 7 am | **Fair** |
 | Cloud, rain, mist | Clear and dry, with light river mist near dawn | None | **Unknown** |
-| Lamps | A few oil lamps, far fewer and dimmer than now | None. No source mentions electricity | **Unknown** |
+| Lamps | A light at each corner of the fence, and one oil lamp at the station steps **(my call)** so that players can find them | Corner lights: [map][peta]. It does not say whether they were electric | Corner lights **fair**, type **unknown** |
 
 ## The place
 
 | Item | What the game will show | Source | How sure |
 |---|---|---|---|
-| River | The station on the south bank, at a bend of Sungai Muar | [Wikipedia][en-wiki] | **Fair** |
-| Jetty and police boat | A jetty, with a police motor boat beside the sampans. The boat is burned during the attack | JJ Raj, the district police chief, left from the jetty by police boat at 7 pm the evening before, and saw the burnt boat the next day ([Sinar Harian][sinar-jjraj]) | **Strong** that they existed, **unknown** what they looked like |
-| Village | About 20 houses and shops, with a village office. The game will show a few of them and suggest the rest | [Galeri PDRM blog][galeri-pdrm] | **Fair** |
+| River | The station on the south bank, at a bend of Sungai Muar | [Wikipedia][en-wiki] and the [map][peta] | **Fair** |
+| Jetty and police boat | A jetty, with a police motor boat beside the sampans. The boat is burned during the attack | JJ Raj, the district police chief, left from the jetty by police boat at 7 pm the evening before, and saw the burnt boat the next day ([Sinar Harian][sinar-jjraj]). The [map][peta] puts the jetty at the north-west corner | **Strong** that they existed, position **fair**, **unknown** what they looked like |
+| Village | About 20 houses and shops, with a village office. The game will show a few of them and suggest the rest. The headman's office stands west of the fence | [Galeri PDRM blog][galeri-pdrm]. Office: [map][peta] | **Fair** |
+| Main road | A laterite road along the south side of the fence | [Map][peta]. It does not give the surface | **Fair** |
 | Surroundings | Grass in front of the station. Coconut palms, tall trees and a wooded hill behind, with other roofs close by | Photo B | **Strong** |
-| Rubber trees | Kept on the far side of the field | General to the area. Not visible in photo B | **Weak** |
+| Rubber trees | East of the fence, and kept beyond the road in the south | East: [map][peta]. South: general to the area. Not visible in photo B | East **fair**, south **weak** |
 
 ## The buildings
 
@@ -56,14 +71,14 @@ This sheet says what the game will show, where each choice comes from, and how s
 |---|---|---|---|
 | Station walls | Timber boards. Cream walls with dark brown framing | Timber: [Wikipedia][en-wiki]. Colours: the police museum's [model][foto-replika], which its director says follows the original ([Utusan][utusan]) | Timber **fair**, colours **weak** |
 | Raised floor | Thick, pale, square pillars with a wider cap | Photo B. The museum model uses thin timber posts instead. We follow the photograph | **Fair** |
-| Front | Central steps, a small porch with a gable, a hipped roof, and shuttered windows on each side | Museum model | **Fair** |
-| Which way it faced | Away from the river, as now | None. Photo B shows a hill behind the station, so it may have faced the river | **Unknown** |
+| Front | Steps and a small porch with a gable in the middle of the west end, a hipped roof, and shuttered windows | Porch, roof and windows: museum model. Steps at the west end: [map][peta] | **Fair** |
+| Which way it faced | Its gun positions face the river, its steps face west | [Map][peta]. Photo B shows a hill behind the station, which fits a building that faced the river | **Fair** |
 | Roof | Corrugated zinc | Museum model shows a plain grey roof | **Weak** |
 | Sign | A dark board with pale capital letters in two lines: **BUKIT KEPONG / POLICE STATION** | Photo A shows "…EPONG" above "…STATION". The museum model has the full wording, but in black on white | Wording **strong**, colours **fair** |
-| Barracks | Behind the station. A long, low, plain building for 13 wives and their children. This changes the route in the part of the mission where the player brings the families out | Position and number: [Galeri PDRM blog][galeri-pdrm], with the same text on [Malay Wikipedia][ms-wiki]. Photo A shows a low timber building near the sign, which may be the barracks | Position **fair**, appearance **weak** |
-| Barbed wire | A fence around the station, with a cut gap where the attack began | A constable challenged and shot an attacker who was cutting it ([Galeri PDRM blog][galeri-pdrm]) | **Fair** |
-| Bren positions | Two protected positions under the station, manned by other officers | [Galeri PDRM blog][galeri-pdrm]. JJ Raj says he brought Bren guns for the station's "kubu" (fortified position) | Existence **strong**, position **fair**, construction **unknown** |
-| Sandbag walls outside | The four we have now stay, because the mission is built around them. The notes will say that their layout was made for the game | None | **Unknown** |
+| Barracks | South of the station, on the side away from the river. A long, low, raised row of six rooms with three sets of steps facing the station, and separate kitchens. For 13 wives and their children. This changes the route in the part of the mission where the player brings the families out | Position and rooms: [map][peta]. Behind the station, and the number: [Galeri PDRM blog][galeri-pdrm], with the same text on [Malay Wikipedia][ms-wiki]. Photo A shows a low timber building near the sign, which may be the barracks | Position **fair**, appearance **weak** |
+| Barbed wire | A fence on all four sides, with openings in the west and near the north-east corner, and a cut gap in the south where the attack begins **(my call)** | Fence and two openings: [map][peta]. A constable challenged and shot an attacker who was cutting it ([Galeri PDRM blog][galeri-pdrm]) | Fence **fair**, place of the cut **unknown** |
+| Bren positions | Two protected positions under the river side of the station, manned by other officers | Under the station: [Galeri PDRM blog][galeri-pdrm]. River side: [map][peta]. JJ Raj says he brought Bren guns for the station's "kubu" (fortified position) | Existence **strong**, position **fair**, construction **unknown** |
+| Protected positions outside | Six, built of sandbags | Number and places: [map][peta]. Sandbags: none | Places **fair**, construction **unknown** |
 | Flag | None | See below | **Strong** that the 11-stripe flag is wrong |
 
 **Why no flag.** The [11-stripe Federation of Malaya flag][bendera] was first raised on 26 May 1950, three months after the attack ([The Star][bendera-star]). A Johor police station might have flown the Johor flag, the Union Flag or both, but we found no evidence for this station. Flags are also normally lowered at night. Leaving it out is the only choice that cannot be wrong.
@@ -106,7 +121,7 @@ Photo A is the main source for this section. Because it is small and brown-toned
 | Clothes | Khaki or faded green shirt and trousers, uneven and patched, with cloth wrapped around the lower legs. Some men in ordinary village clothes | [Digger History][digger] for khaki and puttees. The village clothes are my call | **Weak** |
 | Shoes | Canvas and rubber shoes, not leather boots | [Digger History][digger] | **Weak** |
 | Equipment | Cloth pack, water bottle, ammunition pouches, some with a [cotton scarf][skarf] | The scarf is a captured one. The rest is general | **Weak** |
-| Number | About 180 in the text. Far fewer on screen at once | 180 in most sources, 200 in some | **Fair** |
+| Number and directions | About 180 in the text. Far fewer on screen at once. They come from the south, then the east, then the river side and the west | 180 in most sources, 200 in some. Three groups: [map][peta]. The order is the game's | **Fair** |
 
 ## Weapons
 
@@ -133,13 +148,13 @@ These are wording changes. They do not change the mission.
 
 The first three matter most.
 
-1. Which way did the station face, and where were the barracks, the fence and the Bren positions?
+1. Is the [map][peta] by A. L. Bacskai right about the station, the barracks, the fence and the Bren positions?
 2. What colour were the constables' shirts in February 1950, and what did the cap badge look like?
 3. What did the auxiliary police at Bukit Kepong wear?
 4. Which rifles and which Sten did the station have?
 5. Was a flag flown, and which one?
-6. Were there sandbag walls outside the station?
-7. How was the station lit at night?
+6. What were the positions outside the station made of, and were there six?
+7. Were the lights at the corners of the fence electric or oil lamps?
 8. What colours were the walls, the shutters and the sign?
 9. What did the police boat look like?
 10. Did the Durian Chondong villagers reach Bukit Kepong or Lenga at 10 am?
@@ -155,7 +170,7 @@ Every item marked **unknown** must be answered, removed or openly labelled as in
 
 ## Sources we could not use
 
-- Wikimedia does not allow automated downloads, so nobody has checked the [attack map][peta] for this sheet. It may answer question 1.
+- Wikimedia does not allow automated downloads. The owner opened the [attack map][peta] and sent a picture of it.
 - The police website's own Bukit Kepong page is gone. Only a search summary of it was read.
 - GunsAmerica, the Imperial War Museum and Digger History were read only as search summaries.
 - The collector's page was read, but its badge pictures were not seen.

@@ -10,7 +10,7 @@
 
 **Spec:** [design](../specs/2026-12-26-realistic-graphics-design.md), the approved [reference sheet](../../rujukan/bukit-kepong.md), and the [decisions so far](2026-12-26-trial-scene-decisions.md). Read all three.
 
-Status: waiting for the owner's review. Nothing here is built yet.
+Status: the owner approved Part A on 28 December 2026 and decided that Part B follows the map of the attack. Part B's new layout waits for the owner's look at [this picture](../../rujukan/susun-atur.png).
 
 ## For the owner: the short version
 
@@ -24,13 +24,13 @@ Each part is its own pull request. Work stops at each of the four points until y
 
 **What I need from you**
 
-1. **A look at one map.** Wikimedia does not allow my tools to download [this map of the attack](https://ms.wikipedia.org/wiki/Fail:BK_Layout_1950.jpg). Please open it and send me a picture of it before Part B. It may show which way the station faced and where the barracks stood.
+1. **A look at the new layout** in [this picture](../../rujukan/susun-atur.png), before Part B. It follows the map you sent on 28 December.
 2. **A letter to the police museum.** I will write it in Malay as the first task. Only you can send it, and replies can take weeks.
 3. **One speed test on Sederhana** at the end of each part.
 
 **Three things to check in this plan**
 
-- **The barracks move** from beside the station to behind it, as the approved reference sheet says. The families' route to the river changes and becomes shorter. (Task 8)
+- **The layout follows the map.** The barracks move to the land side of the station, six protected positions replace four, and barbed wire closes all four sides. The mission keeps its stages, but you defend from new places and the families run farther. (Task 8)
 - **The first download grows** from about 25 MB to at most 85 MB. That is about 35 seconds at 20 Mbps, once. The approved limit is 100 MB.
 - **Order of work.** The design moves all six missions to the new engine first. I suggest finishing Bukit Kepong first, because the trial already runs all six and you can judge the look sooner. The engine move becomes the step after this one.
 
@@ -77,7 +77,7 @@ Throwaway checks on 28 December 2026. Do not re-investigate.
 - Blender's fire simulation crashes in the `bpy` module. A small 2D simulation in `numpy` made 150 frames in 1.3 seconds, with flame shapes good enough to build on.
 - Poly Haven has CC0 bark, planks, thatch, corrugated iron, ferns and shrubs, but no rubber tree, coconut palm or sampan. Its trees have 0.3 to 4.8 million triangles, so they must be cut down hard.
 - The engine tips a dead person over by turning `o.badan` and never calls the animation function again. It removes the body after 9 seconds.
-- The layout in Task 8 was tried on the real map: all points are outside solid boxes, all three attackers' positions can see the river sandbags, and the player can reach every note and zone through the fence openings in Task 10.
+- The layout in Task 8 was checked by calculation: every place where someone stands is clear of solid boxes, every attacker's position has a clear line to the position it attacks, no attacker crosses uncut wire, the families' route is clear, and the player can reach every note and zone.
 - The station's solid box today includes the verandah. Without a verandah it would leave an invisible wall, so it becomes two boxes.
 - A walking person is stopped by every box in `G.kotak`, including attackers. A box marked `tembus` lets bullets through.
 
@@ -94,8 +94,8 @@ Throwaway checks on 28 December 2026. Do not re-investigate.
 | `percubaan/js/orang.js` | Existing. Any group, any weapon, near and far version, falling |
 | `percubaan/js/pelakon.js` | Who appears where, the prepared attackers, reset |
 | `percubaan/js/nota.js` | Invented-details note and corrected wording |
-| `percubaan/js/tempat.js`, `pokok.js`, `api.js` | Buildings and river; trees; fire and smoke |
-| `alat/bina.mjs` | Existing. New list `TUKAR_MISI` for the changed layout |
+| `percubaan/js/misi/bukit-kepong.js` | The trial's own copy of the mission, with the new layout. It replaces the one in `web/` in the trial only |
+| `percubaan/js/tempat.js`, `pokok.js`, `api.js` | Buildings, fence and river; trees; fire and smoke |
 | `docs/rujukan/soalan-muzium.md` | Letter and questions for the police museum |
 
 ---
@@ -272,27 +272,53 @@ test('pertempuran tidak lebih berat daripada dahulu', …);      // jadual dalam
 
 ### Task 8: Layout
 
-**Files:** Modify `alat/bina.mjs`, `percubaan/js/nota.js`. Test: `ujian/percubaan.spec.js`, new `ujian/tataletak.spec.js`.
+**Files:** Create `percubaan/js/misi/bukit-kepong.js` (a copy of the one in `web/`, then changed). Modify `percubaan/js/masuk.js`, `percubaan/js/nota.js`. Test: `ujian/percubaan.spec.js`, new `ujian/tataletak.spec.js`.
 
-**Produces:** `TUKAR_MISI`, a list of `[text in bukit-kepong.js, replacement]`. As with `TUKAR_MENU`, the build stops if a text is not found exactly once.
+**Why a copy:** almost every position in the mission changes, so replacing texts at build time would be fragile. The copy becomes the real mission when the trial is released.
 
-- [ ] **Step 1: Settle the question.** If the owner's picture of the map shows where the buildings stood, write the finding into the reference sheet with its source and use it. If not, use the layout below. The station keeps its place and its facing in both cases, unless the map clearly contradicts it. Then stop and ask, because the whole mission is built around it.
+**Produces:** `misi.susun = { bina, kubu, posisi, perlindungan, orang, laluanKeluarga, pagar, pagarPutus, pelita }`, plain data with the values below, so the tests and `Tempat` read the same numbers. In the game x is east and −z is north, towards the river.
 
-| Item | Now | New |
+- [ ] **Step 1: Owner looks at the picture** of the layout. Do not go on before a yes.
+
+| Item | Position |
+|---|---|
+| Station | centre (0, −21), 14 × 8, steps and porch in the middle of the west end (x −9.6 to −7.3, z −22.4 to −19.9) |
+| Barracks | x −7.5 to 8.5, z −12.3 to −8.2, three sets of steps on the north side |
+| Kitchens | x −2.5 to 8.5, z −5.9 to −3.5, on the ground |
+| Headman's office, house | centres (−27, −20) and (−33, −11), 6 × 6 |
+| Jetty and boats | jetty centre (−15, −40); sampans and police boat beside it; one sampan at (9.6, −38) for the families |
+| Main road | z 1 to 5, along the whole south side |
+| Lights | (−17.9, −33.5), (15.9, −33.5), (−17.9, −2.6), (15.9, −2.6), and an oil lamp at the station steps |
+
+| Protected position | Centre, radius, arc | Used by |
 |---|---|---|
-| Barracks | centre (21, −25), 11 × 6 | centre (−8, −29.4), 18 × 4, door at the east end |
-| "Bantu keluarga keluar" zone and its target | (18.5, −21) | (3.2, −29.4) |
-| Families appear at | (17 + 0.6 i, −21.2) | (2.4 + 0.6 i, −29.2) |
-| The wife appears at | (19, −21.2) | (4.4, −28.6) |
-| Barracks fire area and light | 16…26, −28…−22; (21, 5, −25) | −17…1, −31.4…−27.4; (−8, 5, −29.4) |
-| Lamp post by the barracks | (16, −21) | (4.5, −26.6) |
-| Attackers' cover, river side west | (−14, −30), (−8, −27), (−20, −32) | (−19.5, −33.5), (−23.5, −33.2), (−27, −32) |
-| Coconut palm | (−12, −31) | (−19.5, −22) |
-| Jelajah point `keluarga` | (18.5, −20.5) | (3.4, −27.2) |
+| `selatan` | (−12, −7.5), 2.6, 0.15 to π − 0.15 | Player at (−12, −6) in stages 0 and 1; Jamil (−13.9, −8.5); `konstabel_b` (−10.1, −8.2); Sten crate |
+| `tenggara` | (12.6, −7), 2.2, −0.5 to 0.6 π | Auxiliary (13.4, −6.4) |
+| `timur` | (12.6, −17.5), 2.4, −1.25 to 1.25 | Player at (13.4, −17.5) in stage 2 |
+| `sungai` | (12.6, −25.2), 2.4, −2.3 to 0.7 | Player at (12.9, −26) in stages 4 and 5; the wife |
+| `barat` | (−13, −16.6), 2.2, π − 1.2 to π + 1.0 | Yassin (−13.7, −17.4); auxiliary (−13.5, −15.7) |
+| `baratlaut` | (−13, −25.4), 2.2, π − 0.7 to π + 1.4 | Empty, usable by the player |
 
-- [ ] **Step 2: Write the failing tests.** Every zone, target, cover, person and note point is outside every solid box by at least 0.35 m. From each river-side cover there is a clear line to the river sandbags. The bot finishes both modes. The note `keluarga` says `di berek di belakang balai`.
+| Attackers' cover | Points |
+|---|---|
+| `selatanJauh` | (−26, 33) (−14, 31) (−5, 34) (7, 32) (17, 33) (28, 31) (−20, 37) (22, 37) |
+| `selatanTengah` | (−24, 20) (−14, 18) (−4, 19) (6, 17) (15, 20) (−9, 23) |
+| `selatanDekat` | (−20, 8) (−13, 7) (−5, 7.5) (3, 9) |
+| `timurJauh` | (40, −20) (42, −10) (39, 0) (44, −4) |
+| `timurDekat` | (29, −21) (28, −10) (31, −15) |
+| `sungaiTimur` | (33, −31) (27, −28) (36, −25) (24, −31.5) |
+| `barat` | (−40, −26) (−42, −14) (−41, −30) (−44, −18) |
+| `sungaiBarat` | (−15.5, −31.5) (−9, −30.5) (−3.5, −31.8) |
+
+**Other decisions:**
+- **Fence:** x −19 to 17, z −34.6 to −1.5. Openings: river side x 7.5 to 11.5, west side z −21.5 to −17.5, and a cut in the south at x −15.5 to −13.5. From stage 4 the wire on the west side between z −32 and −24 lies on the ground. The fence stops only the player, by undoing a step that crosses it. It is not in `G.kotak`, so it never stops bullets or attackers.
+- **Families** appear at the middle steps (2.4 to 3.6, −14) and follow (8.8, −14.8), (8.8, −33.6), (9.5, −35). The engine walks in straight lines, so the mission gives them the next point when they reach one.
+- **Stages:** the same six, with the same numbers of attackers. In stage 4 the directions become `sungai`, `sungaiBarat`, `timur`, `sungaiBarat`, because the barracks now block the view south.
+- **Words that change:** the first two orders say `kubu pasir selatan`, and stage 1 says `Mereka datang dari arah jalan raya!`. The note `keluarga` says `di berek di belakang balai`, and `rekaan` says that the layout follows a later sketch.
+
+- [ ] **Step 2: Write the failing tests** in `tataletak.spec.js`: the five checks listed under "Already proven", read from `misi.susun`; the player cannot cross the wire outside an opening, at walking or running speed; every line of dialogue is the same as in `web/` except the two above; number of attackers per stage unchanged. The bot finishes both modes, once with a defeat in every stage.
 - [ ] **Step 3: Run them, implement, run them again.** Expected: FAIL, then PASS.
-- [ ] **Step 4: Commit** `feat: berek di belakang balai dalam salinan percubaan`.
+- [ ] **Step 4: Commit** `feat: susun atur Bukit Kepong mengikut peta serangan`.
 
 ### Task 9: The station
 
@@ -300,9 +326,9 @@ test('pertempuran tidak lebih berat daripada dahulu', …);      // jadual dalam
 
 **Produces:** `Tempat.rumah(scene, o)`, same argument and return as `Dunia.binaRumah`; the porch box is added to `G.kotak`. Every building material has a `hangus` value from 0 to 1 for Task 13.
 
-- [ ] **Step 1: Write the failing tests:** floor at 1.1 m; two solid boxes, the building (x ±7.3, z −25.3 to −17) and the porch with its steps (x ±1.9, z −17 to −14.4), with no invisible wall where the old verandah was; at most 40,000 triangles and 12 pieces; the sign can be read at 8 m in lamplight (picture compared with the same sign drawn flat, similarity at least 0.8); no thin posts in front.
+- [ ] **Step 1: Write the failing tests:** floor at 1.1 m; two solid boxes, the building and the porch with its steps, at the positions in Task 8, with no invisible wall where the old verandah was; at most 40,000 triangles and 12 pieces; the sign can be read at 8 m in lamplight (picture compared with the same sign drawn flat, similarity at least 0.8); no thin posts in front.
 - [ ] **Step 2: Run them.** Expected: FAIL.
-- [ ] **Step 3: Model it** from the reference sheet: thick pale square pillars with a wider cap, timber boards in cream with dark brown framing, central steps, a small porch with a gable, a hipped zinc roof, shuttered windows. The sign is a dark board with pale capitals in two lines. Textures: `weathered_plank_siding` and `corrugated_iron_02` from Poly Haven. The constable who stood on the old verandah stands on the porch at (0.9, −15.9).
+- [ ] **Step 3: Model it** from the reference sheet: thick pale square pillars with a wider cap, timber boards in cream with dark brown framing, steps and a small porch with a gable in the middle of the west end, a hipped zinc roof, shuttered windows on the long sides, and two gun openings under the river side. The sign is a dark board with pale capitals in two lines. Textures: `weathered_plank_siding` and `corrugated_iron_02` from Poly Haven. The constable who stood on the old verandah stands on the porch at (−8.6, −21.1).
 - [ ] **Step 4: Run them.** Expected: PASS.
 - [ ] **Step 5: Commit** `feat: balai polis kayu dengan papan tanda sebenar`.
 
@@ -311,13 +337,13 @@ test('pertempuran tidak lebih berat daripada dahulu', …);      // jadual dalam
 **Files:** Create `alat/model/bangunan.py`, `sungai.py`, `percubaan/aset/{berek,rumah,sungai,pagar,barang}.glb`. Modify `percubaan/js/tempat.js`, `pelakon.js`. Test: `ujian/percubaan.spec.js`.
 
 **Decisions:**
-- **Barracks:** long, low, plain timber, thatched roof as now. **Houses:** the two that exist, plus three far roofs without collision, to suggest the rest of the village.
-- **River:** jetty, two sampans, and one plain motor boat with no markings, moored where the player cannot walk into it.
-- **Barbed wire:** x −18.5 to 20.5, z 0, from the river to the front. Openings: the road (x −1.5 to 1.5), both sides at z −20 to −18, and one cut gap at x −7 to −5 with curled wire. Its boxes are marked `tembus`, so bullets pass. All attackers' positions stay outside it.
-- **Bren positions:** two under the station's front corners, each with one constable lying behind a Bren. They fire during waves but never hit anyone, so the mission plays as it does now. They leave when the station burns.
-- **Lamps, crates, logs, drums, stumps and carts** keep their places and boxes. Lamps are hurricane lanterns (`Lantern_01`).
+- **Barracks:** a long, low, raised row of six rooms in plain timber with a thatched roof, three sets of steps, and separate kitchens on the ground. **Houses:** the headman's office, one house, and three far roofs without collision, to suggest the rest of the village.
+- **River:** jetty, sampans, and one plain motor boat with no markings, moored where the player cannot walk into it.
+- **Barbed wire:** drawn from `misi.susun.pagar`: posts every 2.5 m, five strands, curled ends at the cuts.
+- **Bren positions:** two under the river side of the station at x 0.3 and 2.8, each with one constable lying behind a Bren. They fire during waves but never hit anyone, so the mission plays as it does now. They leave when the station burns.
+- **Crates, logs, drums, stumps and carts** stand at the places in Task 8. The four corner lights are plain shaded lights on posts, because the map does not say what they were. The lamp at the steps is a hurricane lantern (`Lantern_01`).
 
-- [ ] **Step 1: Write the failing tests:** all old collision boxes unchanged except the station and the moved barracks; a walker reaches every note point and zone from the start through the openings; bullets pass the wire; the Bren crews never change an attacker's health; the note `rekaan` also lists the fence, the barracks and the police boat.
+- [ ] **Step 1: Write the failing tests:** every solid box matches something that can be seen, within 0.4 m; bullets pass the wire; the wire on the west side lies down in stage 4 and stands again after a restart from an earlier stage; the Bren crews never change an attacker's health; the note `rekaan` also lists the fence, the barracks and the police boat.
 - [ ] **Step 2: Run them, build, run them again.** Expected: FAIL, then PASS.
 - [ ] **Step 3: Commit** `feat: berek, kampung, sungai dan pertahanan`.
 
@@ -325,9 +351,9 @@ test('pertempuran tidak lebih berat daripada dahulu', …);      // jadual dalam
 
 **Files:** Create `alat/model/pokok.py`, `percubaan/js/pokok.js`, `percubaan/aset/{getah,kelapa,hutan,semak}.glb`. Test: `ujian/percubaan.spec.js`.
 
-**Decisions:** Rubber trees and coconut palms are our own models, with `bark_platanus` and `palm_tree_bark`. Rubber trees have slanting tapping cuts, a cup and leaves in threes. Forest trees are cut down from `jacaranda_tree` and `island_tree_02`, undergrowth from `fern_02`, `shrub_02` and `shrub_04`. Full trees stand within 20 m on Tinggi and 12 m otherwise. Farther ones are flat pictures of the same tree taken from eight directions, 4 triangles each. Positions and numbers stay as they are.
+**Decisions:** Rubber trees and coconut palms are our own models, with `bark_platanus` and `palm_tree_bark`. Rubber trees have slanting tapping cuts, a cup and leaves in threes. Forest trees are cut down from `jacaranda_tree` and `island_tree_02`, undergrowth from `fern_02`, `shrub_02` and `shrub_04`. Full trees stand within 20 m on Tinggi and 12 m otherwise. Farther ones are flat pictures of the same tree taken from eight directions, 4 triangles each. The number of trees stays as it is. About half of the rubber trees move from the south to the east side of the fence (x 24 to 60, z −34 to 10), clear of the attackers' cover, and the palms stand clear of the new buildings.
 
-- [ ] **Step 1: Write the failing tests:** same positions and counts as now for each quality; full trees at most 6,000 triangles; no tree changes brightness by more than 10% when it switches; the view limits in Global Constraints hold from the front, east and river sandbags; attackers at 20 m are still visible at night.
+- [ ] **Step 1: Write the failing tests:** same counts as now for each quality, and no tree inside a building, on the road or within 1.5 m of a cover point; full trees at most 6,000 triangles; no tree changes brightness by more than 10% when it switches; the view limits in Global Constraints hold from the front, east and river sandbags; attackers at 20 m are still visible at night.
 - [ ] **Step 2: Run them, build, run them again.** Expected: FAIL, then PASS.
 - [ ] **Step 3: Commit** `feat: pokok getah, kelapa dan hutan`.
 
