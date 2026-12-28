@@ -23,8 +23,10 @@ function bahanKarung(m) {
   return m;
 }
 
+let kubu = []; // [x, z, jejari] setiap kubu dalam peta semasa
 // Argumen dan nilai pulangan sama seperti Dunia.binaKubuPasir: kotak perlanggaran datang daripada fungsi asal.
 function kubuPasir(scene, cx, cz, jejari, sudutMula, sudutAkhir, bayang) {
+  kubu.push([cx, cz, jejari]);
   const lama = new THREE.Scene(), kotak = kubuAsal(lama, cx, cz, jejari, sudutMula, sudutAkhir, false), im = lama.children[0];
   const R = D.rawakBenih(Math.round(1000 + cx * 31 + cz * 17)), model = Aset.klon('karung').akar, senarai = [[], [], []];
   const p = new THREE.Vector3(), q = new THREE.Quaternion(), s = new THREE.Vector3(), m = new THREE.Matrix4(), pusing = new THREE.Quaternion(), atas = new THREE.Vector3(0, 1, 0), w = new THREE.Color();
@@ -258,6 +260,7 @@ function rumput(scene, bil, terima, R) {
 
 // Bina peta misi dengan karung baharu, kemudian ganti tanah dan tanam rumput.
 function binaPeta(peta, G) {
+  kubu = [];
   const { binaKubuPasir, binaRumput } = D;
   D.binaKubuPasir = kubuPasir; D.binaRumput = () => null;
   try { peta(); } finally { Object.assign(D, { binaKubuPasir, binaRumput }); }
@@ -265,5 +268,14 @@ function binaPeta(peta, G) {
   rumput(G.scene, BILANGAN[G.kualiti], bolehRumput(G), D.rawakBenih(99));
 }
 
-export const Latar = { kubuPasir, tanah, rumput, binaPeta };
+// Orang yang berlutut memerlukan 0.8 m dari tembok, supaya lutut dan kakinya tidak menembusi karung.
+function dalamKubu(x, z) {
+  for (const [cx, cz, jejari] of kubu) {
+    const d = Math.hypot(x - cx, z - cz), k = (jejari - 0.8) / d;
+    if (d < jejari + 0.4 && k < 1) return { x: cx + (x - cx) * k, z: cz + (z - cz) * k };
+  }
+  return { x, z };
+}
+
+export const Latar = { kubuPasir, tanah, rumput, binaPeta, dalamKubu };
 window.Latar = Latar;

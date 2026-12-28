@@ -6,6 +6,8 @@
     python alat/model/konstabel.py bakar      susun UV, bakar lipatan kain dan bayang sentuhan
     python alat/model/konstabel.py cat        lukis tekstur dan pasang bahan
     python alat/model/konstabel.py gerak      animasi, kemudian eksport binaan/model/konstabel.glb
+
+Permainan kini memakai polis.glb (orang.py), jadi konstabel.glb tidak lagi disertakan. Badan dan seragam dari sini masih menjadi asas bagi orang.py dan tangan.py.
 """
 import sys
 

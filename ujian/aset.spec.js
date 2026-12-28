@@ -38,8 +38,7 @@ test('senarai.json sepadan dengan saiz dan SHA-256 setiap fail', () => {
 });
 
 test('muat turun percubaan tidak melebihi 60 MB', () => {
-  // konstabel.glb digantikan oleh polis.glb dan dibuang apabila semua watak masuk ke dalam misi; had ini untuk hasil akhirnya
-  const jumlah = semuaFail(BINAAN).filter((f) => path.basename(f) !== 'konstabel.glb').reduce((n, f) => n + fs.statSync(f).size, 0);
+  const jumlah = semuaFail(BINAAN).reduce((n, f) => n + fs.statSync(f).size, 0);
   expect(jumlah).toBeLessThanOrEqual(60 * 1e6);
 });
 
@@ -110,49 +109,6 @@ async function piksel32(gambar, tahap = 1) {
 }
 const segiTiga = (akar) => jala(akar).reduce((n, o) => n + o.getMesh().listPrimitives().reduce((m, p) => m + (p.getIndices() || p.getAttribute('POSITION')).getCount() / 3, 0), 0);
 
-const BAHAGIAN = ['kulit', 'mata', 'kening', 'bulu_mata', 'rambut', 'rambut_atas', 'songkok', 'lencana', 'baju', 'seluar', 'tali_pinggang', 'kantung_peluru', 'stoking', 'pembalut', 'but'];
-
-test('konstabel: semua bahagian, tulang dan klip ada', async () => {
-  const akar = await bacaModel('konstabel');
-  expect(jala(akar).map((n) => n.getName()).sort()).toEqual([...BAHAGIAN].sort());
-  expect(akar.listSkins()).toHaveLength(1);
-  const tulang = akar.listSkins()[0].listJoints().map((j) => j.getName());
-  expect(tulang).toHaveLength(53);
-  expect(tulang).toEqual(expect.arrayContaining(['Root', 'pelvis', 'spine_03', 'head', 'hand_l', 'hand_r', 'foot_l', 'index_01_r']));
-  expect(akar.listAnimations().map((a) => a.getName()).sort()).toEqual(['diri', 'diri_bidik', 'jalan', 'lari', 'tunduk_bidik']);
-  const panjang = Object.fromEntries(akar.listAnimations().map((a) => [a.getName(), Math.max(...a.listSamplers().map((s) => { const t = s.getInput(); return t.getScalar(t.getCount() - 1); }))]));
-  expect(panjang.diri).toBeCloseTo(4, 1); expect(panjang.jalan).toBeCloseTo(1, 1); expect(panjang.lari).toBeCloseTo(0.7, 1);
-});
-
-test('konstabel: ukuran', async () => {
-  const akar = await bacaModel('konstabel');
-  const semua = jala(akar).flatMap((n) => bucu(akar, n));
-  const had = (k) => [Math.min(...semua.map((v) => v[k])), Math.max(...semua.map((v) => v[k]))];
-  const [bawah, atas] = had('y');
-  expect(Math.abs(bawah)).toBeLessThan(0.01);
-  expect(atas - bawah).toBeGreaterThanOrEqual(1.70); expect(atas - bawah).toBeLessThanOrEqual(1.80);
-  expect(segiTiga(akar)).toBeLessThanOrEqual(35000);
-  // menghadap +Z: hidung di hadapan, lencana di hadapan songkok
-  const lencana = bucu(akar, jala(akar).find((n) => n.getName() === 'lencana'));
-  expect(Math.min(...lencana.map((v) => v.z))).toBeGreaterThan(0.05);
-});
-
-test('konstabel: tiada permukaan badan di bawah pakaian', async () => {
-  const akar = await bacaModel('konstabel');
-  const salah = bucu(akar, jala(akar).find((n) => n.getName() === 'kulit')).filter(({ tulang, y }) =>
-    ['Root', 'pelvis', 'spine_01', 'spine_02'].includes(tulang) || (tulang === 'spine_03' && y < 1.28) || (/^thigh_/.test(tulang) && y > 0.52));
-  expect(salah).toEqual([]);
-});
-
-test('konstabel: warna baju neutral supaya boleh ditukar', async () => {
-  const akar = await bacaModel('konstabel');
-  const gambar = jala(akar).find((n) => n.getName() === 'baju').getMesh().listPrimitives()[0].getMaterial().getBaseColorTexture().getImage();
-  const piksel = await piksel32(gambar);
-  let beza = 0;
-  for (let i = 0; i < piksel.length; i += 4) beza = Math.max(beza, Math.max(piksel[i], piksel[i + 1], piksel[i + 2]) - Math.min(piksel[i], piksel[i + 1], piksel[i + 2]));
-  expect(beza).toBeLessThanOrEqual(6);
-});
-
 // ---------- pelakon: enam belas orang dalam tujuh fail ----------
 const PELAKON = {
   polis: ['jamil', 'yassin', 'konstabel_a', 'konstabel_b'], tambahan: ['tambahan_a', 'tambahan_b'], penyerang: ['penyerang_a', 'penyerang_b', 'penyerang_c', 'penyerang_d'],
@@ -216,7 +172,9 @@ test('pelakon: semua bahagian pakaian ada, satu rangka sahaja', async () => {
     const perlu = [...new Set([...set.flat(), ...tukar, 'kulit_badan', ...wajah.flatMap((w) => ['kulit_', 'mata_', 'kening_', 'rambut_', ...(TOPI[fail] ? ['rambut_atas_'] : [])].map((b) => b + w))])];
     expect(jala(akar).map((n) => n.getName()).filter((n) => !n.startsWith('jauh_')).sort(), fail).toEqual(perlu.sort());
     expect(akar.listSkins(), fail).toHaveLength(1);
-    expect(akar.listSkins()[0].listJoints(), fail).toHaveLength(53);
+    const tulang = akar.listSkins()[0].listJoints().map((j) => j.getName());
+    expect(tulang, fail).toHaveLength(53);
+    expect(tulang, fail).toEqual(expect.arrayContaining(['Root', 'pelvis', 'spine_03', 'head', 'hand_l', 'hand_r', 'foot_l', 'index_01_r']));
     // nada kulit setiap orang, supaya leher dan tangan yang dikongsi boleh diwarnakan sama dengan mukanya
     for (const w of wajah) expect(nodNama(akar)['kulit_' + w].getExtras().nada, w).toHaveLength(3);
   }
@@ -238,6 +196,33 @@ test('pelakon: tiada permukaan badan di bawah pakaian', async () => {
       });
       expect(salah.slice(0, 5), fail + ' ' + n.getName()).toEqual([]);
     }
+  }
+});
+
+test('pelakon: tinggi orang dewasa, dan lencana di hadapan songkok', async () => {
+  for (const [fail, wajah] of Object.entries(PELAKON).filter(([f]) => !f.startsWith('budak'))) {
+    const akar = await bacaModel(fail), nod = nodNama(akar), [rendah, tinggi] = fail === 'wanita' ? [1.48, 1.66] : [1.62, 1.82];
+    for (const w of wajah) {
+      const semua = [...PAKAIAN[fail].set[0], 'kulit_badan', 'kulit_' + w, 'rambut_' + w].flatMap((n) => bucu(akar, nod[n])), y = semua.map((v) => v.y), bawah = y.reduce((a, b) => Math.min(a, b)), atas = y.reduce((a, b) => Math.max(a, b));
+      expect(Math.abs(bawah), w).toBeLessThan(0.03); // tapak kaki dalam setiap gaya diperiksa di bawah
+      expect(atas - bawah, w).toBeGreaterThanOrEqual(rendah); expect(atas - bawah, w).toBeLessThanOrEqual(tinggi);
+    }
+  }
+  // menghadap +Z
+  const polis = await bacaModel('polis');
+  expect(Math.min(...bucu(polis, nodNama(polis).lencana).map((v) => v.z))).toBeGreaterThan(0.05);
+});
+
+test('pelakon: warna baju neutral supaya boleh ditukar', async () => {
+  // beberapa bahagian berkongsi satu gambar, jadi hanya piksel yang dipakai oleh baju itu diperiksa: tengah setiap segi tiga
+  for (const [fail, nama] of [['polis', 'baju'], ['polis', 'seluar'], ['tambahan', 'baju'], ['tambahan', 'seluar_panjang'], ['penyerang', 'baju'], ['kampung', 'baju_melayu']]) {
+    const p = nodNama(await bacaModel(fail))[nama].getMesh().listPrimitives()[0], piksel = await piksel32(p.getMaterial().getBaseColorTexture().getImage()), L = Math.sqrt(piksel.length / 4), uv = p.getAttribute('TEXCOORD_0'), i = p.getIndices(), n = i.getCount() / 3;
+    let berwarna = 0;
+    for (let k = 0; k < n; k++) {
+      const t = [0, 1, 2].map((e) => uv.getElement(i.getScalar(k * 3 + e), [])), [x, y] = [0, 1].map((e) => Math.min(L - 1, Math.floor((t[0][e] + t[1][e] + t[2][e]) / 3 * L))), w = piksel.slice((y * L + x) * 4, (y * L + x) * 4 + 3);
+      if (Math.max(...w) - Math.min(...w) > 6) berwarna++;
+    }
+    expect(berwarna / n, fail + ' ' + nama).toBeLessThan(0.02); // butang dan jahitan sahaja
   }
 });
 

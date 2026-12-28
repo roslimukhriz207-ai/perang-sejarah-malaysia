@@ -30,20 +30,20 @@ function kuatPantulan() {
   G.sceneModel.environmentIntensity = G.jelajah ? 1 : 0.6;
 }
 
-// Tanpa bulan, musuh yang jauh hilang dalam gelap. Cahaya tepi enjin dikuatkan mengikut jarak pada bahan musuh.
-// Bahan dalam dunia.js dikongsi mengikut warna, juga oleh watak lama lain dan misi lain, jadi nilainya disifarkan pada permulaan setiap misi.
-const uJauh = { value: 0 }, KUAT_JAUH = 3;
+// Tanpa bulan, musuh yang jauh hilang dalam gelap. Tepi badan mereka diterangkan sedikit mengikut jarak, dengan warna suasana enjin.
+const uJauh = { value: 0 }, uTepi = { value: new THREE.Color() }, KUAT_JAUH = { tinggi: 2.6, sederhana: 2.6, rendah: 1.7 };
+const rimAsal = D.setRim;
+D.setRim = (r, g, b) => { rimAsal(r, g, b); const k = (0.2126 * r + 0.7152 * g + 0.0722 * b) * 0.65; uTepi.value.setRGB(r * 0.35 + k, g * 0.35 + k, b * 0.35 + k); }; // kurang biru, supaya warna kain tidak berubah
 function terangJauh(m) {
-  if (m.userData.jauh || !m.customProgramCacheKey().startsWith('rim')) return;
+  if (m.userData.jauh) return;
   m.userData.jauh = true;
-  const asal = m.onBeforeCompile, kunci = m.customProgramCacheKey() + ' jauh';
   m.onBeforeCompile = (sh) => {
-    asal(sh);
-    if (!sh.fragmentShader.includes('* uRim *')) throw new Error('malam.js: cahaya tepi dalam dunia.js sudah berubah');
-    sh.uniforms.uJauh = uJauh;
-    sh.fragmentShader = 'uniform float uJauh;\n' + sh.fragmentShader.replaceAll('* uRim *', '* uRim * (1.0 + uJauh * smoothstep(6.0, 20.0, vViewPosition.z)) *');
+    Object.assign(sh.uniforms, { uJauh, uTepi });
+    sh.fragmentShader = 'uniform float uJauh;\nuniform vec3 uTepi;\n' + sh.fragmentShader.replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+      { float tepi = pow(1.0 - saturate(dot(normal, normalize(vViewPosition))), 2.4);
+        reflectedLight.indirectDiffuse += diffuseColor.rgb * uTepi * (tepi * 0.3 + 0.32) * uJauh * smoothstep(6.0, 20.0, vViewPosition.z); }`);
   };
-  m.customProgramCacheKey = () => kunci;
+  m.customProgramCacheKey = () => 'tepi-jauh';
   m.needsUpdate = true;
 }
 
@@ -76,9 +76,6 @@ function pasang() {
   Object.defineProperty(kilau, 'value', { get: () => kini.copy(warna).multiplyScalar(landai(G.subuh, 0.5, 0.9)) });
   // cahaya langit: dari atas pada waktu malam, kemudian turun ke arah matahari terbit tanpa melompat
   G.bulan.position.set = function () { this.x = 70; this.y = 110 - 70 * landai(G.subuh, 0, 0.6); this.z = 30; return this; };
-
-  // bahan dikongsi oleh semua musuh, jadi seorang contoh sudah cukup
-  D.binaOrang('pengganas', { senjata: true, senjataJenis: 'moden' }).g.traverse((o) => { if (o.isMesh) terangJauh(o.material); });
 
   const saiz = BAYANG[G.kualiti];
   lampu = G.lampu.filter((l, i) => { l.visible = !G.pelita[i].padam; return l.visible; });
@@ -115,10 +112,9 @@ function kemaskini() {
   kuatPantulan();
   // enjin memalapkan pelita sedikit demi sedikit pada setiap bingkai sehingga padam; tetapkan semula
   const malam = 2.2 * (1 - G.subuh);
-  uJauh.value = KUAT_JAUH * (1 - G.subuh) * (1 - Math.min(1, G.apiMaks)); // api menerangi musuh dengan sendirinya
+  uJauh.value = KUAT_JAUH[G.kualiti] * (1 - G.subuh) * (1 - Math.min(1, G.apiMaks)); // api menerangi musuh dengan sendirinya
   lampu.forEach((l, i) => { l.intensity = malam * (0.95 + 0.05 * Math.sin(G.masa * 9 + i * 3) * Math.sin(G.masa * 3.7 + i)); });
   if (!BAYANG[G.kualiti].length) return;
-  if (G.kualiti === 'sederhana') for (const { o } of [...G.musuh, ...G.rakan]) if (!o.berbayang) { o.berbayang = true; o.g.traverse((m) => { if (m.isMesh) m.castShadow = m.receiveShadow = true; }); }
   // Bayang pelita dan bayang langit dikemas kini bergilir-gilir. Bingkai pertama membina kedua-duanya.
   const giliran = bingkai++ % 2 === 0, langit = G.bulan.shadow;
   if (bingkai === 1) return;
@@ -129,4 +125,4 @@ function kemaskini() {
 
 const padamJauh = () => { uJauh.value = 0; };
 
-export const Malam = { suasana, persekitaran, sediaPelita, pasang, kemaskini, padamJauh };
+export const Malam = { suasana, persekitaran, sediaPelita, pasang, kemaskini, terangJauh, padamJauh };
