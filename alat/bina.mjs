@@ -26,14 +26,24 @@ async function halaman() {
 await rm(LAMAN || KELUAR, { recursive: true, force: true });
 if (LAMAN) await cp(dari('web'), LAMAN, { recursive: true });
 await mkdir(KELUAR, { recursive: true });
-// Percubaan diletakkan pada laman yang sama dengan permainan sekarang, jadi kemajuan pemain disimpan di bawah nama lain.
-const simpananSendiri = {
-  name: 'simpanan-sendiri',
+// Dua perkara dalam menu.js berbeza dalam percubaan. Fail asalnya tidak diubah.
+const TUKAR_MENU = [
+  // percubaan berada pada laman yang sama dengan permainan sekarang, jadi kemajuan pemain disimpan di bawah nama lain
+  ["'perangSejarah.v1'", "'perangSejarah.percubaan.v1'"],
+  // kualiti permulaan mengikut kad grafik (percubaan/js/kad.js). Pilihan yang disimpan pemain tetap didahulukan.
+  ["kualiti: sentuhan ? 'sederhana' : 'tinggi'", "kualiti: sentuhan ? 'sederhana' : window.Percubaan.kualitiPermulaan()"]
+];
+const tukarMenu = {
+  name: 'tukar-menu',
   setup(b) {
     b.onLoad({ filter: /web[\\/]js[\\/]menu\.js$/ }, async ({ path: fail }) => {
-      const bahagian = (await readFile(fail, 'utf8')).split("'perangSejarah.v1'");
-      if (bahagian.length !== 2) throw new Error("bina.mjs: jangka tepat satu 'perangSejarah.v1' dalam menu.js");
-      return { contents: bahagian.join("'perangSejarah.percubaan.v1'"), loader: 'js' };
+      let contents = await readFile(fail, 'utf8');
+      for (const [a, b] of TUKAR_MENU) {
+        const bahagian = contents.split(a);
+        if (bahagian.length !== 2) throw new Error('bina.mjs: jangka tepat satu ' + a + ' dalam menu.js');
+        contents = bahagian.join(b);
+      }
+      return { contents, loader: 'js' };
     });
   }
 };
@@ -45,7 +55,7 @@ await build({
   entryPoints: [dari('percubaan/js/masuk.js')], outfile: ke('permainan.js'),
   // KTX2Loader memerlukan alamat; laluan sebenar ditetapkan dalam aset.js
   define: { 'import.meta.url': 'document.baseURI', SAIZ_BASIS: JSON.stringify(saizBasis) },
-  plugins: [simpananSendiri],
+  plugins: [tukarMenu],
   bundle: true, minify: true, format: 'iife', target: 'es2020', legalComments: 'eof', logLevel: 'warning', logOverride: { 'large-output': 'silent' }
 });
 await writeFile(ke('index.html'), await halaman());

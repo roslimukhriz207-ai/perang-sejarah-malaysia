@@ -1,5 +1,6 @@
 // Susunan muat sahaja. Ikut susunan <script> dalam web/index.html.
 import './enjin.js';
+import './kad.js'; // sebelum menu.js
 import '../../web/js/grafik.js';
 import '../../web/js/sejarah.js';
 import '../../web/js/bunyi.js';

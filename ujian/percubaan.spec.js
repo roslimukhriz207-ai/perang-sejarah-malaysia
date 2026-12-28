@@ -766,6 +766,138 @@ test.describe('malam tanpa bulan', () => {
   });
 });
 
+test.describe('ketajaman automatik', () => {
+  // seperti komputer riba pemilik: skrin 2864 x 1468 titik, dan 21 ms bagi setiap sejuta titik
+  test.use({ viewport: { width: 1432, height: 734 }, deviceScaleFactor: 2 });
+  // Kad grafik tiruan. Lukisan sebenar dimatikan; masa sebingkai dikira daripada bilangan titik yang akan dilukis.
+  const kadTiruan = (p, msSejuta, paling = 1000 / 90) => p.keadaan(([msSejuta, paling]) => {
+    const r = window.__uji.G().renderer, asal = r.setPixelRatio;
+    Object.assign(window, { __ubah: 0, __bingkai: 0, __kosong: 0, __belumLukis: false });
+    r.setPixelRatio = function (n) { window.__ubah++; window.__belumLukis = true; return asal.call(this, n); };
+    r.render = () => { window.__belumLukis = false; };
+    window.requestAnimationFrame = (fn) => setTimeout(() => {
+      window.__bingkai++; fn(performance.now());
+      if (window.__belumLukis) { window.__kosong++; window.__belumLukis = false; } // kanvas dikosongkan tetapi tidak dilukis semula
+    }, Math.max(paling, r.domElement.width * r.domElement.height / 1e6 * msSejuta));
+  }, [msSejuta, paling]);
+  const lebar = (p) => p.keadaan(() => window.__uji.G().renderer.domElement.width);
+  const laju = async (p, saat) => { const n = () => p.keadaan(() => window.__bingkai), a = await n(); await p.maju(saat * 1000); return (await n() - a) / saat; };
+  const mula = async (p, kualiti, laluan = '/') => { await p.buka({ akar: PERCUBAAN, kualiti, laluan }); await p.mula('darurat'); await p.keadaan(() => { window.__uji.G().pemain.kebal = 1e9; }); };
+
+  test('komputer riba: Sederhana menjadi lancar, kemudian kekal pada satu ketajaman', async ({ p }) => {
+    await mula(p, 'sederhana');
+    expect(await lebar(p)).toBe(1790);
+    await kadTiruan(p, 21.4);
+    await p.maju(4000);
+    const h = await p.keadaan(() => {
+      const G = window.__uji.G(), P = G.pasca, k = G.renderer.domElement, ao = P.comp.passes.find((x) => x.configuration && x.configuration.aoRadius);
+      return { kanvas: [k.width, k.height], komposer: [P.comp.renderTarget1.width, P.comp.renderTarget1.height], ao: [ao.beautyRenderTarget.width, ao.beautyRenderTarget.height], gred: P.gred.uniforms.uResolusi.value.toArray(), nisbah: G.camera.aspect };
+    });
+    expect(h.kanvas[0]).toBeGreaterThan(1145); // lebih tajam daripada Rendah
+    expect(h.nisbah).toBeCloseTo(1432 / 734, 5);
+    for (const n of ['komposer', 'ao', 'gred']) for (const i of [0, 1]) expect(Math.abs(h[n][i] - h.kanvas[i]), JSON.stringify(h)).toBeLessThanOrEqual(1);
+    const ubah = await p.keadaan(() => window.__ubah), fps = await laju(p, 56);
+    expect(fps).toBeGreaterThanOrEqual(40); expect(fps).toBeLessThanOrEqual(58);
+    expect(ubah).toBeLessThanOrEqual(2);
+    expect(await p.keadaan(() => [window.__ubah, window.__kosong])).toEqual([ubah, 0]);
+  });
+
+  test('kad yang laju kekal tajam, dan kad yang sangat perlahan tidak menjadi terlalu kabur', async ({ p }) => {
+    await mula(p, 'tinggi');
+    await kadTiruan(p, 1, 1000 / 60); await p.maju(20000);
+    expect([await lebar(p), await p.keadaan(() => window.__ubah)]).toEqual([2864, 0]);
+    await kadTiruan(p, 300); await p.maju(30000);
+    const k = await p.keadaan(() => { const c = window.__uji.G().renderer.domElement; return c.width * c.height; });
+    expect(k).toBeGreaterThan(390000); expect(k).toBeLessThan(410000);
+  });
+
+  test('Rendah menjadi lebih tajam jika komputer masih ada kelajuan', async ({ p }) => {
+    await mula(p, 'rendah');
+    expect(await lebar(p)).toBe(1145);
+    await kadTiruan(p, 17); await p.maju(60000);
+    expect(await lebar(p)).toBeGreaterThan(1300); expect(await lebar(p)).toBeLessThanOrEqual(1790);
+    const ubah = await p.keadaan(() => window.__ubah);
+    expect(await laju(p, 30)).toBeGreaterThanOrEqual(40);
+    expect(await p.keadaan(() => window.__ubah)).toBe(ubah); // tidak berulang-alik
+  });
+
+  test('had 30 bingkai oleh pelayar tidak mengaburkan gambar', async ({ p }) => {
+    await mula(p, 'sederhana');
+    await kadTiruan(p, 5, 1000 / 30); await p.maju(30000);
+    expect(await lebar(p)).toBe(1790);
+    expect(await p.keadaan(() => window.__ubah)).toBeLessThanOrEqual(2);
+  });
+
+  test('jeda panjang tidak dikira sebagai perlahan, dan main semula mengekalkan ketajaman', async ({ p }) => {
+    await mula(p, 'sederhana');
+    await kadTiruan(p, 21.4); await p.maju(6000);
+    const dahulu = await lebar(p);
+    await p.jeda(); await p.maju(5000); await p.sambung(); await p.maju(5000);
+    expect(await lebar(p)).toBe(dahulu);
+    await p.jeda(); await p.keluar(); await p.mula('darurat');
+    expect(await lebar(p)).toBe(dahulu);
+  });
+
+  test('membesarkan tetingkap semasa bermain tidak menjadikan gambar terlalu kabur', async ({ p }) => {
+    await p.page.setViewportSize({ width: 700, height: 400 });
+    await mula(p, 'sederhana');
+    await kadTiruan(p, 21.4); await p.maju(4000);
+    await p.page.setViewportSize({ width: 1432, height: 734 });
+    await expect.poll(() => lebar(p)).toBeGreaterThan(1000);
+    await p.maju(4000);
+    expect(await lebar(p)).toBeGreaterThan(1300);
+    expect(await laju(p, 10)).toBeGreaterThanOrEqual(40);
+  });
+
+  test('grafik asal (?asal=1) tidak diubah', async ({ p }) => {
+    await mula(p, 'sederhana', '/?asal=1');
+    await kadTiruan(p, 21.4); await p.maju(10000);
+    expect([await lebar(p), await p.keadaan(() => window.__ubah)]).toEqual([1790, 0]);
+  });
+});
+
+test.describe('kualiti permulaan', () => {
+  const kad = (p, nama) => p.page.addInitScript((nama) => {
+    const asal = WebGL2RenderingContext.prototype.getParameter;
+    WebGL2RenderingContext.prototype.getParameter = function (n) { return n === 0x9246 ? nama : asal.call(this, n); }; // UNMASKED_RENDERER_WEBGL
+  }, nama);
+  const dipilih = (p) => p.keadaan(() => document.querySelector('#pilihKualiti [aria-pressed="true"]').dataset.k);
+  const tanpaSimpanan = (p) => p.page.addInitScript(() => localStorage.removeItem('perangSejarah.percubaan.v1'));
+  const IRIS = 'ANGLE (Intel, Intel(R) Iris(R) Xe Graphics (0x00009A49) Direct3D11 vs_5_0 ps_5_0, D3D11)';
+
+  test('dipilih mengikut kad grafik', async ({ p }) => {
+    await p.buka({ akar: PERCUBAAN });
+    const h = await p.keadaan(() => Object.fromEntries([
+      'ANGLE (NVIDIA, NVIDIA GeForce GTX 1660 (0x00002184) Direct3D11 vs_5_0 ps_5_0, D3D11)', 'ANGLE (NVIDIA, NVIDIA GeForce RTX 3050 Laptop GPU Direct3D11 vs_5_0 ps_5_0, D3D11)',
+      'ANGLE (AMD, AMD Radeon RX 6600 (0x000073FF) Direct3D11 vs_5_0 ps_5_0, D3D11)', 'ANGLE (Intel, Intel(R) Arc(TM) A750 Graphics (0x000056A1) Direct3D11 vs_5_0 ps_5_0, D3D11)',
+      'ANGLE (Intel, Intel(R) Iris(R) Xe Graphics (0x00009A49) Direct3D11 vs_5_0 ps_5_0, D3D11)', 'ANGLE (AMD, AMD Radeon(TM) Graphics (0x00001638) Direct3D11 vs_5_0 ps_5_0, D3D11)',
+      'ANGLE (NVIDIA, NVIDIA GeForce MX250 (0x00001D13) Direct3D11 vs_5_0 ps_5_0, D3D11)', 'ANGLE (Apple, ANGLE Metal Renderer: Apple M2, Unspecified Version)', 'Apple GPU', '',
+      'ANGLE (Intel, Intel(R) UHD Graphics 620 (0x00005917) Direct3D11 vs_5_0 ps_5_0, D3D11)', 'ANGLE (Intel, Intel(R) HD Graphics 4000 (0x00000166) Direct3D11 vs_5_0 ps_5_0, D3D11)',
+      'ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)', 'ANGLE (Microsoft, Microsoft Basic Render Driver (0x0000008C) Direct3D11 vs_5_0 ps_5_0, D3D11)', 'llvmpipe (LLVM 15.0.7, 256 bits)'
+    ].map((n) => [n, window.Percubaan.kualitiBagi(n)])));
+    expect(Object.values(h), JSON.stringify(h, null, 1)).toEqual([...Array(4).fill('tinggi'), ...Array(6).fill('sederhana'), ...Array(5).fill('rendah')]);
+  });
+
+  test('komputer riba dengan grafik terbina bermula pada Sederhana', async ({ p }) => {
+    await kad(p, IRIS); await p.buka({ akar: PERCUBAAN, kualiti: 'tinggi', }); await tanpaSimpanan(p); await p.page.reload();
+    expect(await dipilih(p)).toBe('sederhana');
+  });
+
+  test('pilihan pemain yang disimpan sentiasa digunakan', async ({ p }) => {
+    await kad(p, IRIS); await p.buka({ akar: PERCUBAAN, kualiti: 'tinggi' });
+    expect(await dipilih(p)).toBe('tinggi');
+  });
+
+  test.describe('skrin tajam', () => {
+    test.use({ viewport: { width: 1432, height: 734 }, deviceScaleFactor: 2 });
+    test('grafik terbina bermula dekat dengan ketajaman akhirnya', async ({ p }) => {
+      await kad(p, IRIS); await p.buka({ akar: PERCUBAAN, kualiti: 'sederhana' }); await p.mula('darurat');
+      const [w, h] = await p.keadaan(() => { const c = window.__uji.G().renderer.domElement; return [c.width, c.height]; });
+      expect(w * h).toBeGreaterThan(1050000); expect(w * h).toBeLessThan(1150000);
+    });
+  });
+});
+
 test.describe('pembilang dan ujian kelajuan', () => {
   test.use({ viewport: { width: 480, height: 270 } });
   // tekan F3 dan pulangkan sama ada pelayar dihalang daripada membuka kotak cariannya
@@ -820,13 +952,14 @@ test.describe('pembilang dan ujian kelajuan', () => {
     expect(Math.max(...tengah.map((h) => h.musuh))).toBeGreaterThan(2);
     expect(Math.abs(arah[10] - arah[0])).toBeCloseTo(4 * Math.PI * 50 / 60, 0); // dua pusingan penuh dalam 60 saat
     const k = await p.keadaan(() => window.Ukur.keputusan);
-    expect(Object.keys(k).sort()).toEqual(['kadGrafik', 'kualiti', 'lebar', 'lukisan', 'purata', 'segiTiga', 'terendah1', 'tinggi']);
+    expect(Object.keys(k).sort()).toEqual(['kadGrafik', 'kualiti', 'lebar', 'lukisan', 'purata', 'segiTiga', 'terendah1', 'tersekat', 'tinggi']);
     for (const [n, v] of Object.entries(k)) expect(v, n).toBeTruthy();
     expect(k.purata).toBeCloseTo(60, 0); expect(k.terendah1).toBeLessThanOrEqual(k.purata + 0.1);
     expect([k.lukisan, k.segiTiga]).toEqual([6, 1400]);
-    expect(k.kualiti).toBe('rendah'); expect([k.lebar, k.tinggi]).toEqual([384, 216]); // kualiti rendah melukis pada 0.8
+    expect(k.kualiti).toBe('rendah'); expect([k.lebar, k.tinggi]).toEqual([480, 270]); // 60 bingkai sesaat, jadi ketajaman naik daripada 0.8 kepada had skrin
+    expect(k.tersekat).toEqual([]);
     const teks = await panel(p).getByRole('textbox').inputValue();
-    for (const v of ['bingkai sesaat', '384 × 216', 'Rendah', k.kadGrafik]) expect(teks).toContain(v);
+    for (const v of ['bingkai sesaat', '480 × 270', 'Rendah', k.kadGrafik]) expect(teks).toContain(v);
     await p.keadaan(() => { window.__salin = null; Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async (t) => { window.__salin = t; } } }); });
     await panel(p).getByRole('button', { name: 'Salin' }).click();
     expect(await p.keadaan(() => window.__salin)).toBe(teks);
@@ -836,6 +969,28 @@ test.describe('pembilang dan ujian kelajuan', () => {
     // selepas balai terbakar keputusannya tidak boleh dibandingkan lagi
     await p.keadaan(() => { window.__uji.G().peringkat = 3; }); await f3(p); await f3(p);
     await expect(panel(p).getByRole('button', { name: 'Ujian kelajuan 60 saat' })).toBeHidden();
+  });
+
+  test('ujian kelajuan menyenaraikan setiap kali permainan tersekat', async ({ p }) => {
+    await p.buka({ akar: PERCUBAAN });
+    await p.mula('darurat');
+    await p.keadaan(() => {
+      const mula = performance.now(), sekat = [[10000, 150], [30000, 220]]; // dua bingkai yang lambat
+      let bila = -1, lama = 0;
+      window.requestAnimationFrame = (fn) => { // semua fungsi dalam bingkai yang sama mendapat masa yang sama
+        const kini = performance.now();
+        if (kini !== bila) { bila = kini; lama = sekat.length && kini - mula > sekat[0][0] ? sekat.shift()[1] : 1000 / 60; }
+        return setTimeout(() => fn(performance.now()), lama);
+      };
+      window.Ukur.ujian60();
+    });
+    await p.maju(62000);
+    const k = await p.keadaan(() => window.Ukur.keputusan), teks = await panel(p).getByRole('textbox').inputValue();
+    expect(k.tersekat.map((x) => x.ms), teks).toEqual([150, 220]);
+    expect(k.tersekat[0].saat).toBeCloseTo(10, 0); expect(k.tersekat[1].saat).toBeCloseTo(30, 0);
+    for (const x of k.tersekat) expect(Object.keys(x).sort()).toEqual(['arah', 'geometri', 'lukisan', 'ms', 'pemproses', 'saat', 'shader', 'tajam', 'tekstur']);
+    expect(teks).toContain('Tersekat: 2 kali'); expect(teks).toMatch(/10\.\d s: 150 ms/); expect(teks).toMatch(/30\.\d s: 220 ms/);
+    expect(teks).toContain('Kerja pemproses:');
   });
 
   test('ujian kelajuan dihentikan jika pemain menjeda atau keluar', async ({ p }) => {

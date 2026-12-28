@@ -87,7 +87,8 @@ Cerita disampaikan melalui watak dalam peristiwa sebenar, dengan tarikh dan temp
 Misi *Malam di Bukit Kepong* dengan grafik nyata, untuk komputer. Selepas digabungkan ke `main`, salinan ini diterbitkan di `/percubaan/` di bawah alamat permainan, tanpa pautan daripada menu.
 
 - `npm run bina` membina salinan percubaan ke `binaan/percubaan/`. `node alat/bina.mjs --laman` membina seluruh laman ke `binaan/laman/`. Kedua-duanya tidak disimpan dalam git.
-- Tekan **F3** semasa bermain untuk melihat kelajuan. Panel itu juga mempunyai ujian kelajuan 60 saat. Keputusannya tidak dihantar ke mana-mana.
+- Tekan **F3** semasa bermain untuk melihat kelajuan. Panel itu juga mempunyai ujian kelajuan 60 saat. Ujian itu juga menyenaraikan setiap kali permainan tersekat. Keputusannya tidak dihantar ke mana-mana.
+- **Ketajaman automatik** (`percubaan/js/tajam.js`): bilangan titik yang dilukis disesuaikan supaya permainan kekal lancar. Kualiti permulaan dipilih mengikut kad grafik (`percubaan/js/kad.js`), kecuali jika pemain sudah menyimpan pilihannya.
 - Kemajuan dan tetapan percubaan disimpan berasingan daripada permainan sekarang.
 - Tambah `?asal=1` pada alamat untuk melihat grafik asal dalam enjin yang sama. `node alat/gambar.mjs` mengambil gambar sebelum dan selepas ke `binaan/gambar/`.
 - Model dibina dengan skrip Blender dalam `alat/model/`, kemudian dimampatkan ke `percubaan/aset/` dengan `node alat/model/mampat.mjs <nama>`. Sumber, pencipta dan lesen setiap fail ada dalam [docs/ASET.md](docs/ASET.md). Rujukan sejarahnya ada dalam [docs/rujukan/bukit-kepong.md](docs/rujukan/bukit-kepong.md).
