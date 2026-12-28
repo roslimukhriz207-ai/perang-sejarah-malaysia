@@ -4,6 +4,7 @@ import { Aset, RalatGrafik } from './aset.js';
 import { Pemuat } from './pemuat.js';
 import { Pantulan } from './pantulan.js';
 import { Orang } from './orang.js';
+import { Pelakon } from './pelakon.js';
 import { Senjata } from './senjata.js';
 import { Latar } from './latar.js';
 import { Malam } from './malam.js';
@@ -13,7 +14,7 @@ import { Tajam } from './tajam.js';
 import { panaskan } from './panas.js';
 
 const asal = new URLSearchParams(location.search).get('asal') === '1';
-const perlu = ['konstabel', 'raifel-no4', 'tangan', 'karung', 'rumput', ...['laterit', 'rumput', 'daun'].flatMap((n) => [n + '-warna', n + '-normal', n + '-arm'])];
+const perlu = ['polis', 'tambahan', 'penyerang', 'wanita', 'budak_l', 'budak_p', 'kampung', 'raifel-no4', 'sten', 'bren', 'tangan', 'karung', 'rumput', ...['laterit', 'rumput', 'daun'].flatMap((n) => [n + '-warna', n + '-normal', n + '-arm'])];
 Object.assign(window.Percubaan, { asal, perlu });
 
 const P = window.Permainan, mulaAsal = P.mula, hentiAsal = P.henti;
@@ -54,22 +55,19 @@ P.mula = (opsyen, cb) => {
   cuba();
   return true;
 };
-P.henti = () => { batal(); hentiAsal(); Aset.lepas(); };
+P.henti = () => { batal(); hentiAsal(); Pelakon.tamat(); Aset.lepas(); };
 
 // ---------- grafik nyata dalam misi Bukit Kepong ----------
-// Hanya dua konstabel tanpa nama berwajah nyata. Yang kedua berdiri di kubu hadapan, dekat dengan pemain.
-const KONSTABEL = [
-  { rupa: {} },
-  { x: 1.6, z: -9.0, y: 0, rupa: { songkok: false, warnaKulit: '#dcc8ba' } }
-];
+// Konstabel kedua berdiri di kubu hadapan, dekat dengan pemain, bukan di serambi.
+const DI_KUBU = { x: 1.6, z: -9.0, y: 0 };
 
 function pasangNyata() {
-  const D = window.Dunia, misi = window.MISI['bukit-kepong'], pasangMisi = misi.pasang, animAsal = D.animOrang;
-  const kemaskiniMisi = misi.kemaskini, rakanMisi = misi.rakan, petaMisi = misi.binaPeta, cahayaMisi = misi.binaCahaya;
+  const D = window.Dunia, misi = window.MISI['bukit-kepong'], pasangMisi = misi.pasang, animAsal = D.animOrang, binaAsal = D.binaOrang;
+  const kemaskiniMisi = misi.kemaskini, rakanMisi = misi.rakan, petaMisi = misi.binaPeta, cahayaMisi = misi.binaCahaya, ulangMisi = misi.ulang;
   const Grafik = window.Grafik, { binaPasca, binaPersekitaran } = Grafik;
-  let G = null, raifel = null;
+  let G = null, senjata = [], nama = null; // nama: rakan yang sedang dibina
   misi.pasang = (api) => {
-    let n = 0;
+    let konstabel = 0;
     G = api.G;
     Pantulan.kosongkan();
     // enjin memanggil dua fungsi ini di antara pasang() dan binaPeta(); misi lain tetap mendapat yang asal
@@ -77,12 +75,11 @@ function pasangNyata() {
     Grafik.binaPersekitaran = (r) => Malam.persekitaran(binaPersekitaran, r);
     G.renderer.shadowMap.enabled = G.kualiti !== 'rendah';
     misi.suasana = Malam.suasana(G.kualiti);
-    const binaRakan = (jenis, x, z, y, nama) => {
-      const k = nama === 'Konstabel' && KONSTABEL[n++];
-      if (!k) return api.binaRakan(jenis, x, z, y, nama);
-      const binaAsal = D.binaOrang;
-      D.binaOrang = (_, opsyen) => Orang.bina('konstabel', { ...k.rupa, bayang: opsyen.bayang, bidik: !G.jelajah });
-      try { return api.binaRakan(jenis, k.x ?? x, k.z ?? z, k.y ?? y, nama); } finally { D.binaOrang = binaAsal; }
+    const binaRakan = (jenis, x, z, y, n) => {
+      const t = n === 'Konstabel' && ++konstabel === 2 ? { ...DI_KUBU } : { x, z, y };
+      if (t.y < 0.5) Object.assign(t, Latar.dalamKubu(t.x, t.z));
+      nama = n;
+      try { return api.binaRakan(jenis, t.x, t.z, t.y, n); } finally { nama = null; }
     };
     pasangMisi(Object.create(api, { binaRakan: { value: binaRakan } }));
   };
@@ -96,9 +93,11 @@ function pasangNyata() {
   };
   misi.binaCahaya = () => { cahayaMisi(); Malam.pasang(); };
   // enjin membina model senjata sebelum memanggil rakan()
-  misi.rakan = () => { rakanMisi(); raifel = Senjata.gantiRaifel(G.model.raifel); };
-  misi.kemaskini = (dt) => { kemaskiniMisi(dt); raifel.kemaskini(G); Malam.kemaskini(); };
-  // dalam mod jelajah tiada musuh, jadi konstabel berdiri dengan raifel diturunkan
+  misi.rakan = () => { Pelakon.sedia(G); rakanMisi(); senjata = [Senjata.gantiRaifel(G.model.raifel), Senjata.gantiSten(G.model.sten)]; };
+  misi.ulang = () => { Pelakon.lepasSampan(); ulangMisi(); };
+  misi.kemaskini = (dt) => { kemaskiniMisi(dt); for (const s of senjata) s.kemaskini(G); Pelakon.kemaskini(dt); Malam.kemaskini(); };
+  D.binaOrang = (jenis, opsyen) => Pelakon.orang(jenis, nama) || binaAsal(jenis, opsyen);
+  // dalam mod jelajah tiada musuh, jadi anggota polis berdiri dengan raifel diturunkan
   D.animOrang = (o, dt, laju, tunduk, bidik) => (o.nyata ? Orang.anim(o, dt, laju, G.jelajah ? 0 : tunduk, bidik && !G.jelajah) : animAsal(o, dt, laju, tunduk, bidik));
 }
 if (!asal) pasangNyata();
@@ -108,7 +107,7 @@ for (const misi of Object.values(window.MISI)) {
   const { pasang } = misi;
   misi.pasang = (api) => {
     const { G } = api, bacaJam = G.jam.getDelta;
-    Malam.padamJauh(); Ukur.sedia(api);
+    Malam.padamJauh(); Pelakon.tamat(); Ukur.sedia(api);
     if (!asal) Tajam.sedia(G);
     let sejuk = !asal;
     // enjin membaca jamnya pada permulaan setiap bingkai, sebelum apa-apa dilukis

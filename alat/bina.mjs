@@ -26,12 +26,15 @@ async function halaman() {
 await rm(LAMAN || KELUAR, { recursive: true, force: true });
 if (LAMAN) await cp(dari('web'), LAMAN, { recursive: true });
 await mkdir(KELUAR, { recursive: true });
-// Dua perkara dalam menu.js berbeza dalam percubaan. Fail asalnya tidak diubah.
+// Tiga perkara dalam menu.js berbeza dalam percubaan. Fail asalnya tidak diubah.
 const TUKAR_MENU = [
   // percubaan berada pada laman yang sama dengan permainan sekarang, jadi kemajuan pemain disimpan di bawah nama lain
   ["'perangSejarah.v1'", "'perangSejarah.percubaan.v1'"],
   // kualiti permulaan mengikut kad grafik (percubaan/js/kad.js). Pilihan yang disimpan pemain tetap didahulukan.
-  ["kualiti: sentuhan ? 'sederhana' : 'tinggi'", "kualiti: sentuhan ? 'sederhana' : window.Percubaan.kualitiPermulaan()"]
+  ["kualiti: sentuhan ? 'sederhana' : 'tinggi'", "kualiti: sentuhan ? 'sederhana' : window.Percubaan.kualitiPermulaan()"],
+  // nota 'Apa yang direka' sentiasa terbuka, juga selepas kemajuan dipadam (percubaan/js/nota.js)
+  ['suara: true }, baca());', 'suara: true }, baca()); window.Percubaan.sediaCatatan(data);'],
+  ['data.catatan = []; data.selesai = [];', 'data.catatan = []; data.selesai = []; window.Percubaan.sediaCatatan(data);']
 ];
 const tukarMenu = {
   name: 'tukar-menu',
