@@ -4,7 +4,9 @@
 
     wajah     kepala, mata, kening dan rambut setiap orang, dengan tekstur; hasilnya binaan/model/kerja/<kumpulan>-wajah.blend
     kepala    eksport kepala sahaja, untuk memeriksa wajah sebelum pakaian dibuat
+    pakaian   jahit semua pakaian kumpulan itu (almari.py)
 """
+import subprocess
 import sys
 
 import bpy
@@ -12,6 +14,7 @@ import bmesh  # selepas bpy
 import numpy as np
 from mathutils import Vector
 
+import almari
 import badan
 import jala
 import resipi
@@ -55,6 +58,33 @@ def kulit_kepala_penuh(tubuh):
             bmesh.ops.delete(b, geom=p, context='FACES')
     bmesh.ops.delete(b, geom=[v for v in b.verts if not v.link_faces], context='VERTS')
     o = jala.objek('kulit', b)
+    jala.pindah_berat(tubuh, o)
+    return o
+
+
+def kulit_badan(tubuh, had):
+    """Leher bawah, lengan bawah, tangan dan (bagi yang perlu) kaki. Semua kawasan yang ditutup pakaian dibuang di sini, sebelum apa-apa disimpan."""
+    b = jala.kumpulan(tubuh, 'body')
+    asas = b.verts.layers.float_vector['asas']
+    bahu, siku, tangan = Vector((0.177, -0.012, 1.312)), Vector((0.334, -0.011, 1.134)), Vector((0.458, -0.186, 1.016))
+
+    def simpan(v):
+        x, y, z = v[asas]
+        p = Vector((abs(x), y, z))
+        if p.x > 0.20 and z > 0.70:
+            t = (p - bahu).dot((siku - bahu).normalized()) / (siku - bahu).length
+            u = (p - siku).dot((tangan - siku).normalized()) / (tangan - siku).length
+            return (t if t < 1 and u < 0.05 else 1 + max(u, 0)) > had['lengan']
+        if z > 1.20:
+            return had['leher'] < z < 1.432 and p.x < 0.12
+        return bool(had['kaki']) and had['kaki'][0] <= z < had['kaki'][1]
+    bmesh.ops.delete(b, geom=[v for v in b.verts if not simpan(v)], context='VERTS')
+    bmesh.ops.delete(b, geom=[v for v in b.verts if not v.link_faces], context='VERTS')
+    b.normal_update()
+    for v in b.verts:       # di bawah tepi jala kepala supaya sambungannya tidak bercelah
+        if 1.20 < v[asas].z:
+            v.co -= v.normal * 0.0016 * min(max((v[asas].z - 1.385) / 0.02, 0), 1)
+    o = jala.objek('kulit_badan', b)
     jala.pindah_berat(tubuh, o)
     return o
 
@@ -175,6 +205,7 @@ def peringkat_wajah(k):
     _salin_vektor(b, 'asas', 'FLOAT_VECTOR', asas)
     _salin_vektor(b, 'nombor', 'INT', np.arange(len(asas)))
     kulit = kulit_kepala_penuh(b)
+    kulit_badan(b, resipi.KULIT[k])
     skala = tekstur.susun([kulit])
     nombor = np.empty(len(kulit.data.vertices), np.int32)
     kulit.data.attributes['nombor'].data.foreach_get('value', nombor)
@@ -237,6 +268,31 @@ def peringkat_wajah(k):
     simpan(k + '-wajah')
 
 
+def peringkat_pakaian(k):
+    """Setiap set pakaian dijahit serentak dalam proses sendiri, kemudian dikumpulkan ke dalam satu fail."""
+    lain = {i: subprocess.Popen([sys.executable, __file__, k, f'set{i}']) for i in range(1, len(almari.KUMPULAN[k]))}
+    buka(k + '-wajah')
+    almari.jahit(k, resipi.KUMPULAN[k])
+    ada = set(bpy.data.objects.keys())
+    for i, p in lain.items():
+        if p.wait():
+            raise SystemExit(f'set {i} gagal')
+        fail = KERJA / f'{k}-set{i}.blend'
+        with bpy.data.libraries.load(str(fail)) as (dari, ke):
+            ke.objects = [n for n in dari.objects if n not in ada]
+        for o in ke.objects:
+            bpy.context.scene.collection.objects.link(o)
+        fail.unlink()
+    almari.kira()
+    simpan(k + '-pakaian')
+
+
+def peringkat_set(k, i):
+    buka(k + '-wajah')
+    almari.jahit(k, resipi.KUMPULAN[k], i)
+    simpan(f'{k}-set{i}')
+
+
 def bahagian_wajah(k):
     return [b + n for n in resipi.KUMPULAN[k] for b in ('kulit_', 'mata_', 'kening_', 'rambut_')]
 
@@ -264,9 +320,12 @@ def peringkat_kepala(k):
     eksport(k, bahagian_wajah(k), False)
 
 
-PERINGKAT = {'wajah': peringkat_wajah, 'kepala': peringkat_kepala}
+PERINGKAT = {'wajah': peringkat_wajah, 'pakaian': peringkat_pakaian, 'kepala': peringkat_kepala}
 
 if __name__ == '__main__':
     for nama in sys.argv[2:] or PERINGKAT:
-        PERINGKAT[nama](sys.argv[1])
+        if nama.startswith('set'):
+            peringkat_set(sys.argv[1], int(nama[3:]))
+        else:
+            PERINGKAT[nama](sys.argv[1])
         print('peringkat siap:', sys.argv[1], nama)

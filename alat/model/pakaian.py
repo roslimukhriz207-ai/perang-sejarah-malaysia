@@ -51,7 +51,8 @@ def _cekak(co, pokok, z, arah_z, jarak):
     return keluar
 
 
-def baju(badan, rangka, pelanggar, pokok, kembang=0.03, lenturan=3.0):
+def baju(badan, rangka, pelanggar, pokok, kembang=0.03, lenturan=3.0, lengan=None, segi=4900):
+    """lengan: None untuk lengan pendek, atau (titik, arah) hujung lengan panjang di sebelah kiri (+X)."""
     b = jala.kumpulan(badan, 'helper-tights')
     jala.potong(b, (0, 0, 0.925), (0, 0, -1))
     hujung = (SIKU - BAHU).length - 0.05   # lima sentimeter di atas siku
@@ -59,14 +60,17 @@ def baju(badan, rangka, pelanggar, pokok, kembang=0.03, lenturan=3.0):
     for s, n in ((1, 'l'), (-1, 'r')):
         a, c = Vector((BAHU.x * s, BAHU.y, BAHU.z)), Vector((SIKU.x * s, SIKU.y, SIKU.z))
         u = (c - a).normalized()
-        jala.potong(b, a + u * (hujung + 0.06), u, _berat_lengan(badan, b, n))
-        satah.append((a + u * hujung, u, s))
+        titik = a + u * hujung
+        if lengan:
+            titik, u = Vector((lengan[0].x * s, *lengan[0].yz)), Vector((lengan[1].x * s, *lengan[1].yz))
+        jala.potong(b, titik + u * 0.06, u, _berat_lengan(badan, b, n))
+        satah.append((titik, u, s))
     jala.terbesar(b)
     # garis leher: condong, tinggi di belakang
     nl = Vector((0, -0.42, 1)).normalized()
     jala.potong(b, (0, 0.0, 1.398), nl, lambda f: abs(f.calc_center_median().x) < 0.12 and f.calc_center_median().z > 1.3)
     jala.lembut(b, 3, 0.5)
-    b = jala.seragam(b, 4900)
+    b = jala.seragam(b, segi)
     for titik, u, s in satah:
         jala.pangkas(b, titik, u, lambda v: v.co.x * s > 0.19)
     jala.terbesar(b)
