@@ -110,7 +110,7 @@ function bayangSederhana(o) {
 function kemaskini() {
   if (G.jelajah) return;
   kuatPantulan();
-  // enjin memalapkan pelita sedikit demi sedikit pada setiap bingkai sehingga padam; tetapkan semula
+  // kelipan pelita dalam misi ini lebih lembut daripada kelipan enjin; mulai peringkat 4 enjin menetapkannya semula
   const malam = 2.2 * (1 - G.subuh);
   uJauh.value = KUAT_JAUH[G.kualiti] * (1 - G.subuh) * (1 - Math.min(1, G.apiMaks)); // api menerangi musuh dengan sendirinya
   lampu.forEach((l, i) => { l.intensity = malam * (0.95 + 0.05 * Math.sin(G.masa * 9 + i * 3) * Math.sin(G.masa * 3.7 + i)); });
