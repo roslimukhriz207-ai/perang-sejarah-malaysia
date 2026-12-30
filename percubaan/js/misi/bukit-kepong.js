@@ -148,14 +148,16 @@ if (new URLSearchParams(location.search).get('asal') !== '1') window.MISI['bukit
     if (kualiti !== 'rendah' && D.binaKabusTanah) G.kabusTanah = D.binaKabusTanah(scene, { x: 0, z: 0, w: 140, d: 110 });
 
     // titik perlindungan musuh
+    const TEBAL = { balak: 0.35, tong: 0.32, tunggul: 0.5, kereta: 0.75 }; // separuh tebal kotak setiap jenis
     function setPerlindungan(senaraiTitik, sasaranX, sasaranZ) {
       return senaraiTitik.map(([x, z]) => {
         const dx = sasaranX - x, dz = sasaranZ - z, d = Math.hypot(dx, dz);
-        const ox = x + dx / d * 0.95, oz = z + dz / d * 0.95;
         const jenis = ['balak', 'tong', 'tunggul', 'balak', 'kereta'][Math.floor(R() * 5)];
+        // cukup jauh ke hadapan supaya orang di belakangnya tidak berdiri di dalam kotaknya, walaupun ia menghadap serong
+        const depan = Math.max(0.95, (TEBAL[jenis] + 0.41) / Math.max(Math.abs(dx), Math.abs(dz)) * d), ox = x + dx / d * depan, oz = z + dz / d * depan;
         const kb = tempat.perlindungan(ox, oz, dx / d, dz / d, jenis, R);
         G.kotak.push(kb);
-        return { x, z, diambil: null };
+        return { x, z, diambil: null, kotak: kb };
       });
     }
     G.perlindungan = {};
@@ -164,6 +166,9 @@ if (new URLSearchParams(location.search).get('asal') !== '1') window.MISI['bukit
 
     // pokok dan belukar: tidak di atas jalan, di dalam bangunan, atau di tempat musuh berlindung dan menembak
     const P = D.rawakBenih(1951), titik = Object.entries(SUSUN.perlindungan).flatMap(([n, t]) => t.map((q) => [q, SUSUN.posisi[SUSUN.sasaran[n]]]));
+    // set yang juga menembak kubu lain: dari tenggara ke kubu timur (peringkat 2), dan dari timur ke kubu sungai (peringkat 4)
+    for (const t of Object.values(SUSUN.tenggara)) for (const [n, i] of t) titik.push([SUSUN.perlindungan[n][i], SUSUN.posisi.timur]);
+    for (const q of SUSUN.perlindungan.timurJauh) titik.push([q, SUSUN.posisi.sungai]);
     const binaan = Object.values(B).flatMap((b) => b.kotak).concat(SUSUN.kampungJauh.map(([x, z]) => ({ x0: x - 4, x1: x + 4, z0: z - 4, z1: z + 4 })));
     const padat = G.kotak.filter((k) => !k.lalu); // tempat berlindung, kubu dan pagar
     const jarakKotak = (k, x, z) => Math.hypot(Math.max(k.x0 - x, 0, x - k.x1), Math.max(k.z0 - z, 0, z - k.z1));
@@ -175,7 +180,7 @@ if (new URLSearchParams(location.search).get('asal') !== '1') window.MISI['bukit
       if (z < s.dekat + 0.5 && z > s.jauh - 4) return false;
       if (binaan.some((k) => jarakKotak(k, x, z) < ruang)) return false;
       if (padat.some((k) => jarakKotak(k, x, z) < 0.35)) return false;
-      return ruang < 1 || !titik.some(([q, ke]) => Math.hypot(q[0] - x, q[1] - z) < 1.7 || jarakGaris(x, z, q, ke) < 0.65);
+      return !titik.some(([q, ke]) => Math.hypot(q[0] - x, q[1] - z) < 1.7 || jarakGaris(x, z, q, ke) < 0.65);
     };
     // cuba() memberi tempat rawak; pokok ditanam sehingga cukup bilangannya
     const tanam = (n, ruang, cuba, asal = []) => { for (let i = 0; asal.length < n && i < n * 60; i++) { const t = cuba(); if (lapang(t.x, t.z, ruang)) asal.push(t); } return asal; };
@@ -425,7 +430,51 @@ if (new URLSearchParams(location.search).get('asal') !== '1') window.MISI['bukit
     return ['selatanJauh'];
   }
   function asalArah(arah) { return { sungai: 'timur', sungaiBarat: 'barat', tenggara: 'selatan' }[arah] || arah; }
-  function undur(m) { return m.arah === 'timur' || m.arah === 'sungai' ? { x: 70, z: m.z } : (m.arah === 'sungaiBarat' ? { x: -70, z: m.z } : { x: m.x, z: 75 }); }
+  // tujuan mesti di dalam had peta (G.had), jika tidak mereka berlari setempat di tepi peta dan tidak pernah hilang
+  function undur(m) { return m.arah === 'timur' || m.arah === 'sungai' ? { x: 61, z: m.z } : (m.arah === 'sungaiBarat' ? { x: -61, z: m.z } : { x: m.x, z: 69 }); }
+
+  // Enjin menggerakkan musuh lurus ke tujuannya dan menolaknya keluar dari kotak, jadi mereka tersekat di belakang tempat berlindung sendiri.
+  // Di sini musuh yang laluannya dihalang oleh kotak yang dekat berjalan ke bucu yang memberi jalan paling pendek mengelilinginya.
+  const SENTUH = 0.34, BUCU = 0.39; // jejari musuh dalam enjin ialah 0.35
+  const potong = (k, ax, az, bx, bz) => { // adakah garis a ke b melalui kotak yang dibesarkan sebanyak SENTUH?
+    let t0 = 0, t1 = 1;
+    for (const [a, d, r0, r1] of [[ax, bx - ax, k.x0 - SENTUH, k.x1 + SENTUH], [az, bz - az, k.z0 - SENTUH, k.z1 + SENTUH]]) {
+      if (Math.abs(d) < 1e-6) { if (a <= r0 || a >= r1) return false; continue; }
+      const p = (r0 - a) / d, q = (r1 - a) / d;
+      t0 = Math.max(t0, Math.min(p, q)); t1 = Math.min(t1, Math.max(p, q));
+    }
+    return t1 - t0 > 1e-4;
+  };
+  function keliling(k, x, z, t) { // bucu pertama pada jalan paling pendek dari (x, z) ke t, atau null
+    const c = [[k.x0 - BUCU, k.z0 - BUCU], [k.x1 + BUCU, k.z0 - BUCU], [k.x1 + BUCU, k.z1 + BUCU], [k.x0 - BUCU, k.z1 + BUCU]], j = (a, b, p, q) => Math.hypot(a - p, b - q);
+    let baik = null, had = Infinity;
+    for (let i = 0; i < 4; i++) {
+      const [cx, cz] = c[i], mula = j(x, z, cx, cz);
+      if (mula < 0.05 || potong(k, x, z, cx, cz)) continue;
+      let baki = potong(k, cx, cz, t.x, t.z) ? Infinity : j(cx, cz, t.x, t.z);
+      for (const n of [(i + 1) % 4, (i + 3) % 4]) baki = Math.min(baki, j(cx, cz, ...c[n]) + j(...c[n], t.x, t.z) + (potong(k, ...c[n], t.x, t.z) ? 50 : 0));
+      if (mula + baki < had) { had = mula + baki; baik = c[i]; }
+    }
+    return baik;
+  }
+  function elakKotak(dt) {
+    for (const m of G.musuh) {
+      const t = m.keadaan === 'undur' ? undur(m) : m.keadaan === 'mara' ? m.sasaran : null;
+      if (!t) continue;
+      const dx = t.x - m.x, dz = t.z - m.z, d = Math.hypot(dx, dz);
+      if (d < 0.5) continue;
+      let dekat = null, had = 1.2; // kotak terdekat yang menghalang
+      for (const k of G.kotak) {
+        if (k.lalu) continue;
+        const j = Math.hypot(m.x - hadkan(m.x, k.x0, k.x1), m.z - hadkan(m.z, k.z0, k.z1));
+        if (j < had && potong(k, m.x, m.z, t.x, t.z)) { had = j; dekat = k; }
+      }
+      const c = dekat && keliling(dekat, m.x, m.z, t);
+      if (!c) continue;
+      const l = Math.hypot(c[0] - m.x, c[1] - m.z), laju = m.keadaan === 'undur' ? 4.2 : m.ditembak > 0 ? 3.8 : 2.6; // sama seperti enjin
+      m.x += ((c[0] - m.x) / l - dx / d) * laju * dt; m.z += ((c[1] - m.z) / l - dz / d) * laju * dt; // enjin menambah langkah lurus selepas ini
+    }
+  }
 
   // Pagar menahan pemain sahaja. Satu langkah paling jauh 0.28 m, jadi jarak ini tidak boleh dilangkau.
   const JARAK_PAGAR = 0.34;
@@ -439,7 +488,7 @@ if (new URLSearchParams(location.search).get('asal') !== '1') window.MISI['bukit
   }
 
   function kemaskini(dt) {
-    tahanPagar();
+    tahanPagar(); elakKotak(dt);
     G.rakan.forEach(teruskan); if (G.keluarga) G.keluarga.forEach(teruskan);
     if (G.bantuan) G.bantuan.forEach((s, i) => { s.position.x = Math.max(12 + i * 7, s.position.x - dt * 7); s.position.y = -1.0 + Math.sin(G.masa * 1.4 + i) * 0.05; });
   }

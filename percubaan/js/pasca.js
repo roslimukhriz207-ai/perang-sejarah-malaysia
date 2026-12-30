@@ -28,7 +28,9 @@ class LukisSenjata extends Pass {
 // Argumen dan nilai pulangan sama seperti Grafik.binaPasca. asal = fungsi enjin itu sendiri.
 function bina(asal, renderer, scene, camera, sceneModel, kameraModel, kualiti) {
   const P = asal(renderer, scene, camera, sceneModel, kameraModel, kualiti);
-  if (!P || !P.hdr) return P; // kad grafik lama tanpa sasaran HDR: kekalkan kesan asal
+  if (!P) return P;
+  tajamkanTepi(P.gred);
+  if (!P.hdr) return P; // kad grafik lama tanpa sasaran HDR: kekalkan kesan asal
   const w = window.innerWidth, h = window.innerHeight, nisbah = renderer.getPixelRatio(), ao = new BayangSentuhan(scene, camera, w * nisbah, h * nisbah);
   ao.autoDetectTransparency = false;
   Object.assign(ao.configuration, { gammaCorrection: false, transparencyAware: false, aoRadius: 1.2, intensity: 3, halfRes: kualiti === 'sederhana' });
@@ -37,7 +39,6 @@ function bina(asal, renderer, scene, camera, sceneModel, kameraModel, kualiti) {
   P.comp.insertPass(ao, 0);
   P.comp.insertPass(new LukisSenjata(sceneModel, kameraModel), 1);
   P.lukis = ao;
-  tajamkanTepi(P.gred);
   P.saiz(w, h);
   return P;
 }

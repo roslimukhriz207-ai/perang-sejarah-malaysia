@@ -24,6 +24,9 @@ test.describe('pokok dan belukar', () => {
         const jarak = (k, x, z) => Math.hypot(Math.max(k.x0 - x, 0, x - k.x1), Math.max(k.z0 - z, 0, z - k.z1));
         const garis = (x, z, [ax, az], [bx, bz]) => { const dx = bx - ax, dz = bz - az, t = Math.min(Math.max(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz), 0), 1); return Math.hypot(x - ax - dx * t, z - az - dz * t); };
         const titik = Object.entries(S.perlindungan).flatMap(([n, t]) => t.map((q) => ({ q, ke: S.posisi[S.sasaran[n]] })));
+        // set yang juga menembak kubu lain: dari tenggara ke kubu timur (peringkat 2), dan dari timur ke kubu sungai (peringkat 4)
+        for (const t of Object.values(S.tenggara)) for (const [n, i] of t) titik.push({ q: S.perlindungan[n][i], ke: S.posisi.timur });
+        for (const q of S.perlindungan.timurJauh) titik.push({ q, ke: S.posisi.sungai });
         const rumahJauh = S.kampungJauh.map(([x, z]) => ({ x0: x - 4, x1: x + 4, z0: z - 4, z1: z + 4 }));
         const bangunan = Object.values(S.bina).flatMap((b) => b.kotak).concat(rumahJauh), padat = G.kotak.filter((k) => !k.lalu);
         for (const [jenis, t] of Object.entries(senarai)) {
@@ -34,7 +37,7 @@ test.describe('pokok dan belukar', () => {
             if (z < S.sungai.dekat && z > S.sungai.jauh) silap('di dalam sungai');
             if (x > S.halaman.x0 && x < S.halaman.x1 && z > S.halaman.z0 && z < S.halaman.z1) silap('di dalam pagar');
             if (bangunan.some((k) => jarak(k, x, z) < (jenis === 'semak' ? 0.3 : 0.8))) silap('di dalam bangunan');
-            if (jenis === 'semak') { if (padat.some((k) => jarak(k, x, z) < 0.1)) silap('di dalam benda pejal'); continue; }
+            if (jenis === 'semak' && padat.some((k) => jarak(k, x, z) < 0.1)) silap('di dalam benda pejal');
             if (titik.some(({ q }) => Math.hypot(q[0] - x, q[1] - z) < 1.5)) silap('di tempat musuh berlindung');
             // tembakan menembusi batang, jadi batang tidak boleh menyembunyikan musuh yang berlindung daripada kubu yang diserangnya
             if (titik.some(({ q, ke }) => garis(x, z, q, [ke.x, ke.z]) < 0.5)) silap('menghalang pandangan ke tempat berlindung');
@@ -78,9 +81,11 @@ test.describe('pokok dan belukar', () => {
     }
   });
 
-  for (const mod of ['jelajah', undefined]) {
-    test(`gambar pokok sama terang dan sama besar dengan pokok penuh: ${mod || 'malam'}`, async ({ p }) => {
-      await p.buka({ akar: PERCUBAAN, kualiti: 'sederhana' });
+  // kad grafik lama tidak mempunyai sasaran HDR, jadi ia melukis tanpa bayang sentuhan
+  for (const [kualiti, mod, lama] of [['sederhana', 'jelajah'], ['sederhana'], ['tinggi', 'jelajah'], ['tinggi'], ['rendah', 'jelajah'], ['rendah'], ['sederhana', 'jelajah', true]]) {
+    test(`gambar pokok sama terang dan sama besar dengan pokok penuh: ${kualiti}, ${mod || 'malam'}${lama ? ', kad grafik lama' : ''}`, async ({ p }) => {
+      if (lama) await p.page.addInitScript(() => { const asal = WebGL2RenderingContext.prototype.getExtension; WebGL2RenderingContext.prototype.getExtension = function (n) { return /color_buffer/.test(n) ? null : asal.call(this, n); }; });
+      await p.buka({ akar: PERCUBAAN, kualiti });
       await p.mula('darurat', mod);
       const h = await p.keadaan(() => {
         const G = window.__uji.G(), T = window.THREE, P = G.pokok, r = G.renderer, kosong = r.render, k = r.domElement, c = document.createElement('canvas'); c.width = k.width; c.height = k.height;
@@ -96,31 +101,43 @@ test.describe('pokok dan belukar', () => {
         };
         for (const jenis of ['getah', 'hutan', 'kelapa', 'semak']) {
           // tiga pokok bagi setiap jenis, dilihat bersendirian dari jarak pertukaran
-          const t = P.senarai[jenis], pilih = [0.2, 0.5, 0.8].map((f) => t[Math.floor(t.length * f)]);
-          for (const e of pilih) {
+          // (jika benda lain melindunginya, ambil pokok yang berikutnya)
+          const t = P.senarai[jenis], had = { semak: 60, kelapa: G.kualiti === 'sederhana' ? 500 : 250 }[jenis] || 1500;
+          for (const f of [0.2, 0.5, 0.8]) for (let cuba = 0; cuba < 12; cuba++) {
+            const e = t[(Math.floor(t.length * f) + cuba) % t.length];
             const jarak = jejari * (P.lebih[jenis] || 1), a = 2.2 + e.x, mata = new T.Vector3(e.x + Math.cos(a) * jarak, (e.y || 0) + 1.6, e.z + Math.sin(a) * jarak), sasar = new T.Vector3(e.x, (e.y || 0) + (jenis === 'semak' ? 0.5 : 5), e.z);
             G.kameraUji = () => { G.camera.position.copy(mata); G.camera.lookAt(sasar); G.camera.updateMatrixWorld(true); };
             const asing = asingkan(e);
             const ambil = (n) => { P.jejari.value = n; G.kameraUji(); P.kemas(true); return gambar(); };
-            ambil(30); const dekat = ambil(30), jauh = ambil(1); P.jauh.visible = false; const tiada = ambil(1); P.jauh.visible = true; asing();
+            // luas diukur tanpa bayang matahari pokok itu di atas tanah; terang diukur dengan bayangnya
+            const bayang = [P.jauh, ...P.jenis.flatMap((v) => v.jala)].filter((o) => o.castShadow), hidup = (y) => bayang.forEach((o) => { o.castShadow = y; });
+            ambil(90); const dekat = ambil(90); ambil(1); const jauh = ambil(1); hidup(false); ambil(90); const rata = ambil(90); ambil(1); const rataJauh = ambil(1); P.jauh.visible = false; const tiada = ambil(1); P.jauh.visible = true; hidup(true); asing();
             // terang: piksel yang diliputi oleh kedua-duanya sahaja; luas: semua piksel yang diliputi
             let ld = 0, lj = 0, nd = 0, nj = 0, n = 0;
             for (let i = 0; i < dekat.length; i += 4) {
-              const bd = Math.abs(dekat[i] - tiada[i]) + Math.abs(dekat[i + 1] - tiada[i + 1]) + Math.abs(dekat[i + 2] - tiada[i + 2]) > 6, bj = Math.abs(jauh[i] - tiada[i]) + Math.abs(jauh[i + 1] - tiada[i + 1]) + Math.abs(jauh[i + 2] - tiada[i + 2]) > 6;
-              nd += bd; nj += bj; if (bd && bj) { n++; ld += L(dekat, i); lj += L(jauh, i); }
+              const beza = (g) => Math.abs(g[i] - tiada[i]) + Math.abs(g[i + 1] - tiada[i + 1]) + Math.abs(g[i + 2] - tiada[i + 2]) > 6;
+              nd += beza(rata); nj += beza(rataJauh);
+              const bd = beza(dekat), bj = beza(jauh);
+              if (bd && bj) { n++; ld += L(dekat, i); lj += L(jauh, i); }
             }
+            if (n < had && cuba < 11) continue;
             hasil.push({ jenis, terang: +(lj / ld).toFixed(3), luas: +(nj / nd).toFixed(3), piksel: n, aras: +(ld / n).toFixed(1) });
+            break;
           }
         }
         P.jejari.value = jejari;
+        hasil.push(!!(G.pasca && G.pasca.hdr));
         return hasil;
       });
+      expect(h.pop()).toBe(kualiti !== 'rendah' && !lama);
       for (const e of h) {
-        expect(e.piksel, JSON.stringify(h)).toBeGreaterThan({ semak: 60, kelapa: 500 }[e.jenis] || 1500);
-        expect(Math.abs(e.terang - 1), JSON.stringify(h)).toBeLessThan(0.1);
+        expect(e.piksel, JSON.stringify(h)).toBeGreaterThanOrEqual({ semak: 60, kelapa: kualiti === 'sederhana' ? 500 : 250 }[e.jenis] || 1500);
+        // Sederhana (tahap yang disyorkan) paling ketat. Bagi tahap lain, satu pokok boleh lari 15% kerana arah cahaya, tetapi purata setiap jenis tidak boleh.
+        expect(Math.abs(e.terang - 1), JSON.stringify(h)).toBeLessThan(kualiti === 'sederhana' && !lama ? 0.1 : 0.15);
         // paku pakis yang nipis hanya belasan piksel tingginya pada jarak ini, jadi luasnya boleh lari lebih banyak
         expect(e.luas, JSON.stringify(h)).toBeGreaterThan(e.jenis === 'semak' ? 0.5 : 0.8); expect(e.luas, JSON.stringify(h)).toBeLessThan(1.25);
       }
+      for (const jenis of new Set(h.map((e) => e.jenis))) { const t = h.filter((e) => e.jenis === jenis); expect(Math.abs(t.reduce((j, e) => j + e.terang, 0) / t.length - 1), jenis + ' ' + JSON.stringify(h)).toBeLessThan(0.08); }
     });
   }
 
@@ -149,15 +166,18 @@ test.describe('pokok dan belukar', () => {
           hasil[nama] = { segi, panggilan, musuh: G.musuh.length };
           if (nama !== 'timur') continue;
           // seorang musuh berdiri 20 m di timur kubu: beza kecerahannya dengan latar
-          const m = G.musuh[0], sedia = () => { letak(); G.musuh.forEach((x) => x !== m && Object.assign(x, { x: 0, z: -300 })); Object.assign(m, { x: pos.x + 19.6, z: pos.z + 4 }); };
-          G.sceneModel.visible = false;
+          // pakaian mereka berbeza-beza, jadi keenam-enamnya diukur
+          G.sceneModel.visible = false; hasil.nampak = [];
+          for (const m of G.musuh.slice(0, 6)) {
+          const sedia = () => { letak(); G.musuh.forEach((x) => x !== m && Object.assign(x, { x: 0, z: -300 })); Object.assign(m, { x: pos.x + 19.6, z: pos.z + 4 }); };
           sedia(); window.__maju(100); sedia(); const a = gambar(); m.o.g.visible = false; sedia(); const d = gambar(); m.o.g.visible = true;
           const q = (y) => { const w = new T.Vector3(m.x, y, m.z).project(G.camera); return [(w.x + 1) / 2 * k.width, (1 - w.y) / 2 * k.height]; }, [x0, y0] = q(1.75), [, y1] = q(0), l = (y1 - y0) * 0.22; let n = 0, beza = 0;
           for (let y = y0 | 0; y < y1; y++) for (let x = (x0 - l) | 0; x < x0 + l; x++) {
             const i = (y * k.width + x) * 4, L = (z) => 0.2126 * z[i] + 0.7152 * z[i + 1] + 0.0722 * z[i + 2];
-            if ([0, 1, 2].reduce((t, e) => t + Math.abs(a[i + e] - d[i + e]), 0) > 4) { n++; beza += L(a) - L(d); }
+            if ([0, 1, 2].reduce((t, e) => t + Math.abs(a[i + e] - d[i + e]), 0) > 4) { n++; beza += Math.abs(L(a) - L(d)); }
           }
-          hasil.nampak = { bahagian: +(n / ((y1 - y0) * 2 * l)).toFixed(2), beza: +(beza / Math.max(n, 1)).toFixed(1) };
+          hasil.nampak.push({ wajah: m.o.g.userData.wajah, bahagian: +(n / ((y1 - y0) * 2 * l)).toFixed(2), beza: +(beza / Math.max(n, 1)).toFixed(1) });
+          }
           G.sceneModel.visible = true;
         }
         return hasil;
@@ -167,8 +187,9 @@ test.describe('pokok dan belukar', () => {
         expect(h[nama].segi, nama + ' ' + JSON.stringify(h)).toBeLessThanOrEqual(segi);
         expect(h[nama].panggilan, nama + ' ' + JSON.stringify(h)).toBeLessThanOrEqual(panggilan);
       }
-      expect(h.nampak.bahagian, JSON.stringify(h)).toBeGreaterThan(0.2); // seorang yang berdiri tanpa terlindung memenuhi kira-kira 26% daripada kotak yang mengelilinginya
-      expect(h.nampak.beza, JSON.stringify(h)).toBeGreaterThan(8);
+      expect(h.nampak.length).toBe(6);
+      for (const e of h.nampak) expect(e.bahagian, JSON.stringify(h)).toBeGreaterThan(0.15); // seorang yang berdiri memenuhi kira-kira 17 hingga 27% daripada kotak yang mengelilinginya
+      for (const e of h.nampak) expect(e.beza, JSON.stringify(h)).toBeGreaterThan(8);
     });
   }
 });

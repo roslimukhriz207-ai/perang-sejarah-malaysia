@@ -16,7 +16,8 @@ const RAGAM = { getah: ['getah0', 'getah1'], hutan: ['hutan0', 'hutan1'], kelapa
 
 const uJejari = { value: 12 }, uMata = { value: new THREE.Vector3() }, uCahaya = { value: new THREE.Vector2(0, 1) }, uMasa = { value: 0 };
 // Bayang sentuhan (pasca.js) menggelapkan celah tajuk pokok penuh, tetapi gambar yang rata tiada celah. Nilai ini menyamakan kecerahannya; diukur oleh ujian/pokok.spec.js.
-const teduh = (nama, kualiti) => (kualiti === 'rendah' || nama.startsWith('rumpun') ? 1 : nama.startsWith('getah') ? 0.61 : nama.startsWith('hutan') ? 0.57 : nama.startsWith('belukar') ? 0.72 : 0.88);
+const TEDUH = { ada: { getah: 0.61, hutan: 0.57, belukar: 0.72, lain: 0.84 }, tiada: { getah: 0.9, hutan: 0.92, kelapa: 0.95, belukar: 0.94, lain: 1 } }; // dengan dan tanpa bayang sentuhan
+const teduh = (nama, bayang) => { const t = TEDUH[bayang ? 'ada' : 'tiada']; return nama.startsWith('rumpun') ? 1 : t[nama.slice(0, -1)] || t.lain; };
 const vek4 = (f) => ({ value: NAMA.map((n) => new THREE.Vector4(...f(petak[n]))) });
 const uPetak = vek4((p) => p.petak), uBentuk = vek4((p) => [p.lebar, p.tinggi, p.arah, p.lajur]), uLain = vek4((p) => [...p.pinggang, 1, 1]); // tinggi dan lebar pinggang, pekali jejari, teduh
 const seragam = { uJejari, uMata, uCahaya, uMasa, uPetak, uBentuk, uLain };
@@ -163,7 +164,7 @@ function bina(G, senarai) {
 function siapkan(G, rumpun, geoRumput, bahanRumput) {
   const P = G.pokok, model = Aset.klon('pokok').akar, bayang = G.kualiti === 'tinggi', akar = new THREE.Group(), bahan = {}, k = JEJARI_RUMPUT[G.kualiti] / JEJARI[G.kualiti];
   akar.name = 'pokok'; uJejari.value = JEJARI[G.kualiti];
-  NAMA.forEach((n, i) => { uLain.value[i].z = n.startsWith('rumpun') ? k : skalaJenis(n); uLain.value[i].w = teduh(n, G.kualiti); });
+  NAMA.forEach((n, i) => { uLain.value[i].z = n.startsWith('rumpun') ? k : skalaJenis(n); uLain.value[i].w = teduh(n, G.pasca && G.pasca.hdr); });
   uMasa.value = 0;
   P.jenis = NAMA.filter((n) => !n.startsWith('rumpun')).map((nama) => {
     const n = P.titik.filter((e) => e.model === nama).length, jala = [], skala = skalaJenis(nama);
@@ -186,7 +187,7 @@ function siapkan(G, rumpun, geoRumput, bahanRumput) {
   const b = bahanJauh();
   P.jauh = jauh(P.titik, b, 'pokokJauh'); P.rumputJauh = jauh(rumpun, b, 'rumpun');
   P.jauh.castShadow = bayang; P.jauh.customDepthMaterial = bayangJauh();
-  P.rumputJauh.receiveShadow = true;
+  P.jauh.receiveShadow = P.rumputJauh.receiveShadow = true;
   akar.add(P.jauh, P.rumputJauh);
   P.akar = akar; P.jejari = uJejari; P.kemas = (paksa) => kemas(G, paksa);
   // satu contoh sahaja sehingga kemas() pertama, supaya panas.js menyediakan shadernya tanpa melukis seluruh hutan

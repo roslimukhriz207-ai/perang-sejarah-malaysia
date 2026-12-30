@@ -330,10 +330,10 @@ def ambil_gambar(tugas):
         if nama[:-1] in ('getah', 'hutan'):
             al = buang_terapung(al, k(kayu))
         # selepas ujian alfa 0.5 pada satu piksel, luas daun mesti sama dengan luas sebenarnya
-        lo, hi = 1.0, 6.0
+        lo, hi, tebal = 1.0, 6.0, 1.2 if nama.startswith('paku') else 1.0                 # pelepah paku yang nipis hilang apabila gambar dikecilkan
         for _ in range(20):
             g = (lo + hi) / 2
-            lo, hi = (g, hi) if (al * g > 0.5).mean() < al.mean() else (lo, g)
+            lo, hi = (g, hi) if (al * g > 0.5).mean() < al.mean() * tebal else (lo, g)
         al = np.clip(al * g, 0, 1)
         from scipy import ndimage
         d = ndimage.distance_transform_edt(al < 0.35, return_distances=False, return_indices=True)

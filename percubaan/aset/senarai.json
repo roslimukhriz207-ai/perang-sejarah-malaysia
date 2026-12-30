@@ -79,14 +79,14 @@
  },
  "jauh-normal": {
   "fail": "jauh-normal.ktx2",
-  "bait": 1450856,
-  "sha": "ff492db2dea8f476d450105084acf8f867fe1a19e3f1430a831aa8fbd0849428",
+  "bait": 1451910,
+  "sha": "a6dce0f9886c43070c516dcd50ca8deae81819fc5e46ac2d2c0ff7ef313e8818",
   "jenis": "ktx2"
  },
  "jauh-warna": {
   "fail": "jauh-warna.ktx2",
-  "bait": 1218520,
-  "sha": "2d281ae143e9c8be7def3d5920a3409f0615aadad064694396f75628d7f4dec7",
+  "bait": 1218502,
+  "sha": "076956d114362246ff739894c750efdfeeb714bcbc48dc37b75f3615f3882043",
   "jenis": "ktx2"
  },
  "jeti": {

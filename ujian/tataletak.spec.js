@@ -15,8 +15,7 @@ async function mula(p, mod) {
   await p.keadaan(() => {
     const S = window.MISI['bukit-kepong'].susun, G = window.__uji.G();
     const jarakKotak = (x, z, k) => Math.hypot(Math.max(k.x0 - x, 0, x - k.x1), Math.max(k.z0 - z, 0, z - k.z1));
-    // kotak pelindung musuh dikenali kerana ia terletak kira-kira 1 m dari satu titik perlindungan
-    const titik = Object.values(S.perlindungan).flat(), pelindung = (k) => titik.some(([x, z]) => Math.hypot((k.x0 + k.x1) / 2 - x, (k.z0 + k.z1) / 2 - z) < 1.05 && k.y1 < 1.4);
+    const milik = new Set(Object.values(G.perlindungan).flat().map((t) => t.kotak)), pelindung = (k) => milik.has(k); // kotak di hadapan setiap titik perlindungan musuh
     const pejal = G.kotak.filter((k) => !k.lalu), tetap = pejal.filter((k) => !pelindung(k));
     const dekat = (x, z, senarai = pejal) => Math.min(...senarai.map((k) => jarakKotak(x, z, k)));
     const sisi = (a, b, c, d, e, f) => Math.sign((c - a) * (f - b) - (d - b) * (e - a));
@@ -185,4 +184,37 @@ test.describe('misi yang sama di tempat yang baharu', () => {
     }
     expect(await p.keadaan(() => window.__uji.G().catatanDibuka)).toEqual(expect.arrayContaining(titik));
   });
+});
+
+// Musuh berjalan lurus ke tempat berlindung yang seterusnya, dan ditolak keluar oleh kotak. Tanpa mengelak, mereka berlari setempat di belakang karung sendiri.
+test('setiap musuh sampai ke setiap tempat berlindung, dan dapat berundur', async ({ p }) => {
+  await p.buka({ akar: PERCUBAAN });
+  await p.mula('darurat');
+  const h = await p.keadaan(() => {
+    const G = window.__uji.G(), C = G.perlindungan, hasil = [], semua = [];
+    G.pemain.kebal = 1e9; G.adaKedua = true; G.peringkat = 1; G.misi.peringkat[1].mula();
+    for (let i = 0; i < 400 && G.musuh.length < 1; i++) { G.rakan.forEach((r) => { r.tembakSeterusnya = 2; }); document.querySelector('#lapisCatatan.aktif button')?.click(); window.__maju(100); }
+    G.gelombang.dimunculkan = G.gelombang.jumlah;
+    const contoh = G.musuh[0], tambah = (nama, x, z, lagi) => semua.push(Object.assign({}, contoh, { nama, x, z, tahap: 99, ditembak: 0, nyawa: 1e9 }, lagi));
+    const maju = (set) => set.slice(1).forEach((n, i) => { for (const a of C[set[i]]) for (const b of C[n]) if (a !== b) tambah(`${set[i]} ${a.x},${a.z} -> ${n} ${b.x},${b.z}`, a.x, a.z, { keadaan: 'mara', sasaran: { x: b.x, z: b.z } }); });
+    // laluan setiap arah, sama seperti laluan() dalam misi
+    maju(['selatanJauh', 'selatanTengah', 'selatanDekat']); maju(['tenggaraJauh', 'tenggaraDekat']); maju(['timurJauh', 'timurDekat']); maju(['timurJauh', 'sungaiTimur']); maju(['barat', 'sungaiBarat']);
+    for (const [arah, sets] of Object.entries({ selatan: ['selatanJauh', 'selatanTengah', 'selatanDekat'], timur: ['timurJauh', 'timurDekat'], sungai: ['timurJauh', 'sungaiTimur'], sungaiBarat: ['barat', 'sungaiBarat'] })) {
+      for (const n of sets) for (const a of C[n]) tambah(`undur ${arah} ${a.x},${a.z}`, a.x, a.z, { keadaan: 'undur', arah });
+    }
+    // dari tempat muncul ke set pertama: beberapa titik di setiap sisi
+    for (const [asal, set] of [['selatan', 'selatanJauh'], ['timur', 'timurJauh'], ['barat', 'barat']]) for (let i = 0; i < 6; i++) for (const b of C[set]) { const t = G.titikMuncul[asal](); tambah(`muncul ${asal} ${t.x.toFixed(1)},${t.z.toFixed(1)} -> ${b.x},${b.z}`, t.x, t.z, { keadaan: 'mara', sasaran: { x: b.x, z: b.z } }); }
+    for (const m of semua) { const t = m.keadaan === 'undur' ? G.misi.undur(m) : m.sasaran; m.masaHad = Math.hypot(t.x - m.x, t.z - m.z) / (m.keadaan === 'undur' ? 4.2 : 2.6) + 4; }
+    G.musuh.splice(0, G.musuh.length, ...semua);
+    let masa = 0; const tamat = new Set();
+    for (; masa < 45; masa += 0.05) {
+      G.rakan.forEach((r) => { r.tembakSeterusnya = 9; }); window.__maju(50);
+      for (const m of semua) if (!tamat.has(m)) { if (m.keadaan !== 'mara' && m.keadaan !== 'undur') tamat.add(m); else if (masa > m.masaHad) { tamat.add(m); hasil.push(m.nama + ` | berhenti di ${m.x.toFixed(1)},${m.z.toFixed(1)}`); } else if (m.keadaan === 'undur') m.nyawa = 1e9; }
+      for (const m of semua) if (m.keadaan === 'berlindung' || m.keadaan === 'hilang') m.keadaan = 'skrip';
+      if (tamat.size === semua.length) break;
+    }
+    return { bil: semua.length, tamat: tamat.size, tersekat: hasil };
+  });
+  expect(h.bil).toBeGreaterThan(150); expect(h.tamat).toBe(h.bil);
+  expect(h.tersekat, h.tersekat.length + ' tersekat').toEqual([]);
 });

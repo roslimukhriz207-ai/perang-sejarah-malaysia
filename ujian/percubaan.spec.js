@@ -634,7 +634,7 @@ test.describe('pelakon dalam misi', () => {
       const G = window.__uji.G(), T = window.THREE, v = new T.Vector3(), rawak = Math.random, orang = G.musuh.slice(0, 6), hasil = [];
       G.gelombang.dimunculkan = G.gelombang.jumlah = 99;
       const kereta = (b) => Math.max(b.x1 - b.x0, b.z1 - b.z0) > 2.3; // lantai kereta lembu 0.5 m dari tanah, jadi kaki boleh berada di bawahnya
-      const titik = Object.values(G.perlindungan).flat().map(({ x, z }) => { const k = G.kotak.find((b) => b.y0 < 0.4 && Math.abs(Math.hypot((b.x0 + b.x1) / 2 - x, (b.z0 + b.z1) / 2 - z) - 0.95) < 0.02); return k && { x, z, putar: Math.atan2((k.x0 + k.x1) / 2 - x, (k.z0 + k.z1) / 2 - z) }; }).filter(Boolean);
+      const titik = Object.values(G.perlindungan).flat().map(({ x, z, kotak }) => { const k = kotak; return { x, z, putar: Math.atan2((k.x0 + k.x1) / 2 - x, (k.z0 + k.z1) / 2 - z) }; });
       const semua = titik.flatMap((t) => [0.1, 0.5, 0.9].map((r) => ({ ...t, r })));
       for (let i = 0; i < semua.length; i += 6) {
         const ini = semua.slice(i, i + 6); G.pemain.kebal = 1e9;
