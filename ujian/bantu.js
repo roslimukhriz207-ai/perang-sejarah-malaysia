@@ -86,8 +86,9 @@ class Permainan {
   }
   // Salinan percubaan memuatkan fail dahulu. Tunggu dari Node, kerana pemasa pelayar mungkin palsu.
   // Had ini hanya menangkap permainan yang tersekat. Empat permainan Tinggi serentak tanpa kad grafik mengambil kira-kira 60 saat untuk bermula.
+  // Pada skrin tajam, satu permainan Tinggi mengambil kira-kira 2 minit di pelayan GitHub yang perlahan.
   tungguMula() {
-    return base.expect.poll(() => this.page.evaluate(() => !!(window.__uji && window.__uji.G())), { timeout: 120000, message: 'permainan bermula' }).toBe(true);
+    return base.expect.poll(() => this.page.evaluate(() => !!(window.__uji && window.__uji.G())), { timeout: 240000, message: 'permainan bermula' }).toBe(true);
   }
   kePeringkat(n) {
     return this.page.evaluate((i) => {
