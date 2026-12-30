@@ -2,7 +2,17 @@
 // satu shader semasa bermain boleh membuat permainan tersekat 100 hingga 300 ms.
 // Seluruh adegan dilukis sekali, termasuk yang di belakang kamera, yang tersorok, versi jauh, dan semua orang yang belum
 // muncul. Gambar itu tidak pernah dilihat: enjin melukis bingkai pertama yang sebenar di atasnya sebelum pelayar memaparkannya.
+import * as THREE from 'three';
 import { Pelakon } from './pelakon.js';
+
+// three.js berkongsi satu bahan bayang bagi semua benda, dan tidak menyedari apabila benda dua sisi dilukis selepas benda
+// satu sisi. Shader yang disediakan lalu bergantung pada susunan lukisan, dan satu lagi boleh muncul semasa bermain.
+// Dengan bahan bayang sendiri bagi benda dua sisi, melukis semuanya sekali sudah mencukupi.
+const jauhDua = new THREE.MeshDistanceMaterial(), dalamDua = new THREE.MeshDepthMaterial();
+function bayangDuaSisi(o) {
+  const b = o.isMesh ? [].concat(o.material) : [];
+  if (b.length && b.every((m) => m.side === THREE.DoubleSide && m.shadowSide === null && !(m.alphaTest > 0))) { o.customDistanceMaterial = jauhDua; o.customDepthMaterial = dalamDua; }
+}
 
 // lampu yang benar-benar menyala; bilangannya menentukan shader, jadi ia tidak boleh berubah
 const nyala = (o) => { for (; o; o = o.parent) if (!o.visible) return false; return true; };
@@ -19,7 +29,7 @@ export function panaskan(G) {
       if (!adegan.visible) continue;
       const gelap = [];
       adegan.traverse((o) => { if (o.isLight && !nyala(o)) gelap.push(o); });
-      adegan.traverse((o) => { tukar(o, 'visible', true); tukar(o, 'frustumCulled', false); });
+      adegan.traverse((o) => { tukar(o, 'visible', true); tukar(o, 'frustumCulled', false); bayangDuaSisi(o); });
       gelap.forEach((o) => tukar(o, 'visible', false));
     }
     if (G.pasca) G.pasca.comp.render();

@@ -1480,6 +1480,25 @@ test.describe('semua grafik disediakan sebelum permainan bermula', () => {
     expect(await bilangan(p)).toEqual(awal);
   });
 
+  // compile() dalam ujian di bawah tidak menyentuh peta bayang, jadi bayang disemak dengan melukis bingkai sebenar
+  test('bayang orang yang dekat dan jauh sudah disediakan', async ({ p }) => {
+    await p.buka({ akar: PERCUBAAN, kualiti: 'sederhana' });
+    await p.mula('darurat');
+    const h = await p.keadaan(() => {
+      const { G } = window.__uji, g = G(), r = g.renderer, awal = r.info.programs.length, kosong = r.render, jauh = new Set();
+      g.pemain.kebal = 1e9;
+      for (const z of [-13, 8, 24, -13]) {
+        Object.assign(g.pemain, { x: 0, z });
+        r.render = window.__lukisAsal;
+        for (let i = 0; i < 16; i++) window.__maju(17); // bayang langit hanya dikemas kini setiap lapan bingkai
+        r.render = kosong;
+        g.rakan.forEach((k) => jauh.add(k.o.hampir));
+      }
+      return { baharu: r.info.programs.slice(awal).map((x) => x.type), keduaDua: jauh.size };
+    });
+    expect(h).toEqual({ baharu: [], keduaDua: 2 });
+  });
+
   test('tiada shader baharu sepanjang misi, termasuk kebakaran', async ({ p }) => {
     test.setTimeout(120000);
     await p.buka({ akar: PERCUBAAN, kualiti: 'sederhana' });
