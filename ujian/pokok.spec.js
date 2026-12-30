@@ -218,3 +218,26 @@ test('setiap benda dilukis sekali sahaja dalam satu bingkai, walaupun pelita tan
   expect(h.pelita, JSON.stringify(h)).toBe(true); expect(h.jumlah).toBeGreaterThan(20);
   expect(h.ganda, JSON.stringify(h)).toEqual([]);
 });
+
+test('daun yang nipis tidak bertepi ungu, tetapi pemain yang cedera masih melihat warna yang terpisah', async ({ p }) => {
+  await p.buka({ akar: PERCUBAAN, kualiti: 'sederhana' });
+  await p.mula('darurat', 'jelajah');
+  const h = await p.keadaan(() => {
+    const G = window.__uji.G(), r = G.renderer, k = document.createElement('canvas'), x = k.getContext('2d', { willReadFrequently: true });
+    G.jeda = true; G.sceneModel.visible = false; G.camera.fov = 35; G.camera.updateProjectionMatrix();
+    // pelepah kelapa di hadapan langit yang cerah, dekat tepi gambar
+    const e = [...G.pokok.senarai.kelapa].sort((a, b) => a.z - b.z)[0];
+    G.camera.position.set(e.x - 3, 1.6, e.z + 12); G.camera.rotation.set(0.5, 0.1, 0, 'YXZ'); G.camera.updateMatrixWorld(); G.pokok.kemas(true);
+    const ukur = (cedera) => {
+      G.pemain.kesanCedera = cedera; r.render = window.__lukisAsal; for (let i = 0; i < 3; i++) window.__maju(17);
+      const d = r.domElement; k.width = d.width; k.height = d.height; x.drawImage(d, 0, 0); r.render = () => {};
+      const a = x.getImageData(0, 0, k.width, k.height).data; let ungu = 0, gelap = 0;
+      for (let i = 0; i < a.length; i += 4) { if (a[i] + a[i + 1] + a[i + 2] < 330) gelap++; if (Math.min(a[i], a[i + 2]) - a[i + 1] > 14) ungu++; }
+      return { ungu, gelap };
+    };
+    return { biasa: ukur(0), cedera: ukur(0.8) };
+  });
+  expect(h.biasa.gelap, JSON.stringify(h)).toBeGreaterThan(3000); // pelepah memang kelihatan
+  expect(h.biasa.ungu / h.biasa.gelap, JSON.stringify(h)).toBeLessThan(0.002);
+  expect(h.cedera.ungu, JSON.stringify(h)).toBeGreaterThan(h.biasa.ungu * 5 + 100);
+});

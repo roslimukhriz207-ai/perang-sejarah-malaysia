@@ -37,8 +37,18 @@ function bina(asal, renderer, scene, camera, sceneModel, kameraModel, kualiti) {
   P.comp.insertPass(ao, 0);
   P.comp.insertPass(new LukisSenjata(sceneModel, kameraModel), 1);
   P.lukis = ao;
+  tajamkanTepi(P.gred);
   P.saiz(w, h);
   return P;
+}
+
+// Enjin sentiasa memisahkan sedikit warna merah dan biru di tepi gambar (0.0006). Pada daun yang hanya beberapa piksel lebarnya, langit yang cerah
+// lalu mewarnakan daun itu ungu dan mengaburkannya. Di sini pemisahan itu muncul apabila pemain cedera sahaja (diuji dalam pokok.spec.js).
+const ABERASI = 'uAberasi * (1.0 + r2*6.0)';
+function tajamkanTepi(gred) {
+  const m = gred.material;
+  m.fragmentShader = m.fragmentShader.replace(ABERASI, 'max(uAberasi - 0.0006, 0.0) * (1.0 + r2*6.0)');
+  m.needsUpdate = true;
 }
 
 export const Pasca = { bina };
