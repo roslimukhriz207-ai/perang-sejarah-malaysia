@@ -105,7 +105,7 @@ if (new URLSearchParams(location.search).get('asal') !== '1') window.MISI['bukit
       G.kotak.push(...kotak);
       return D.binaRumah(scene, { x, z, w, d, serambi: false, bayang, ...o });
     };
-    G.balai = rumah('balai', { tinggiLantai: 1.1, tinggiDinding: 2.7, bumbung: 'zink', tanda: true, cahayaDalam: 0xd08a3a });
+    G.balai = rumah('balai', { model: 'balai' });
     G.berek = rumah('berek', { tinggiLantai: 1.0, tinggiDinding: 2.4, bumbung: 'atap', cahayaDalam: 0xa86a2a });
     rumah('dapur', { tinggiLantai: 0.12, tinggiDinding: 2.0, bumbung: 'atap' });
     rumah('pejabat', { tinggiLantai: 1.5, tinggiDinding: 2.3, bumbung: 'atap', cahayaDalam: 0x8a5a26 });
@@ -320,7 +320,7 @@ if (new URLSearchParams(location.search).get('asal') !== '1') window.MISI['bukit
   // Enjin menggerakkan orang terus ke satu tujuan. Berikan titik seterusnya sebelum dia sampai, supaya dia tidak berhenti di tengah jalan.
   function lari(r, titik) { r.laluan = titik.slice(); r.tuju = r.laluan.shift(); }
   function teruskan(r) {
-    if (r.y > 0) { r.y = hadkan(1.1 * (r.x + 10.2) / 1.2, 0, 1.1); r.o.g.position.y = r.y; } // menuruni tangga anjung
+    if (r.y > 0) { r.y = hadkan(1.1 * (r.x + 10) / 1.05, 0, 1.1); r.o.g.position.y = r.y; } // menuruni tangga anjung
     if (r.laluan && r.laluan.length && (!r.tuju || Math.hypot(r.tuju.x - r.x, r.tuju.z - r.z) < 0.5)) r.tuju = r.laluan.shift();
   }
   function keluargaLari() {

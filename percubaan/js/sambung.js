@@ -7,6 +7,7 @@ import { Orang } from './orang.js';
 import { Pelakon } from './pelakon.js';
 import { Senjata } from './senjata.js';
 import { Latar } from './latar.js';
+import { Tempat } from './tempat.js';
 import { Malam } from './malam.js';
 import { Pasca } from './pasca.js';
 import { Ukur } from './ukur.js';
@@ -14,7 +15,7 @@ import { Tajam } from './tajam.js';
 import { panaskan } from './panas.js';
 
 const asal = new URLSearchParams(location.search).get('asal') === '1';
-const perlu = ['polis', 'tambahan', 'penyerang', 'wanita', 'budak_l', 'budak_p', 'kampung', 'raifel-no4', 'sten', 'bren', 'tangan', 'karung', 'rumput', ...['laterit', 'rumput', 'daun'].flatMap((n) => [n + '-warna', n + '-normal', n + '-arm'])];
+const perlu = ['polis', 'tambahan', 'penyerang', 'wanita', 'budak_l', 'budak_p', 'kampung', 'raifel-no4', 'sten', 'bren', 'tangan', 'karung', 'rumput', 'balai', ...['laterit', 'rumput', 'daun', 'papan', 'zink'].flatMap((n) => [n + '-warna', n + '-normal', n + '-arm'])];
 Object.assign(window.Percubaan, { asal, perlu });
 
 const P = window.Permainan, mulaAsal = P.mula, hentiAsal = P.henti;
@@ -83,7 +84,7 @@ function pasangNyata() {
     // kualiti rendah tiada peta pantulan dalam enjin, dan tanpanya logam raifel menjadi hitam
     G.persekitaran = G.persekitaran || Malam.persekitaran(binaPersekitaran, G.renderer);
     G.scene.environment = G.sceneModel.environment = G.persekitaran;
-    Latar.binaPeta(petaMisi, G);
+    Tempat.binaPeta(() => Latar.binaPeta(petaMisi, G), G);
     Malam.sediaPelita(G);
   };
   misi.binaCahaya = () => { cahayaMisi(); Malam.pasang(); };

@@ -710,24 +710,25 @@ test.describe('pelakon dalam misi', () => {
         letak(); lukis(); r.info.autoReset = false;
         for (let i = 0; i < 2; i++) { letak(); r.info.reset(); lukis(); beban.push([r.info.render.triangles, r.info.render.calls]); }
         // kejelasan: purata kecerahan seorang musuh berbanding latar di belakangnya
-        const k = r.domElement, c = document.createElement('canvas'), m = G.musuh[0], jelas = {}; c.width = k.width; c.height = k.height;
+        const k = r.domElement, c = document.createElement('canvas'), jelas = {}; c.width = k.width; c.height = k.height;
         const cg = c.getContext('2d', { willReadFrequently: true }), gambar = () => { lukis(); cg.drawImage(k, 0, 0); return Uint8ClampedArray.from(cg.getImageData(0, 0, k.width, k.height).data); };
         G.sceneModel.visible = false;
-        for (const jarak of [20, 35]) {
-          const sedia = () => { letak(); G.musuh.slice(1).forEach((x) => Object.assign(x, { x: 0, z: -300 })); Object.assign(m, { x: -11.5, z: -6.1 + jarak }); };
+        // Pada 35 m, satu tempat sahaja bergantung pada rumput atau batang pokok di hadapannya, jadi sembilan tempat diukur dan nilai tengahnya diambil.
+        for (const [jarak, tempat] of [[20, [-11.5]], [35, [-24, -20, -16, -11.5, -8, -4, 0, 4, 8]]]) jelas[jarak] = tempat.map((tx, i) => {
+          const m = G.musuh[i % 6], sedia = () => { letak(); G.musuh.forEach((x) => x !== m && Object.assign(x, { x: 0, z: -300 })); Object.assign(m, { x: tx, z: -6.1 + Math.sqrt(jarak ** 2 - (tx + 12) ** 2) }); };
           sedia(); window.__maju(17); sedia(); const a = gambar(), v = m.o.g.position.clone(); m.o.g.visible = false; sedia(); const d = gambar(); m.o.g.visible = true;
           const q = (y) => { const w = new T.Vector3(v.x, y, v.z).project(G.camera); return [(w.x + 1) / 2 * k.width, (1 - w.y) / 2 * k.height]; }, [x0, y0] = q(1.75), [, y1] = q(0), l = (y1 - y0) * 0.22; let n = 0, beza = 0;
           for (let y = y0 | 0; y < y1; y++) for (let x = (x0 - l) | 0; x < x0 + l; x++) {
             const i = (y * k.width + x) * 4, L = (z) => 0.2126 * z[i] + 0.7152 * z[i + 1] + 0.0722 * z[i + 2];
             if ([0, 1, 2].reduce((t, e) => t + Math.abs(a[i + e] - d[i + e]), 0) > 4) { n++; beza += L(a) - L(d); }
           }
-          jelas[jarak] = beza / Math.max(n, 1);
-        }
+          return beza / Math.max(n, 1);
+        }).sort((a, b) => a - b)[tempat.length >> 1];
         return { segi: Math.max(...beban.map((b) => b[0])), panggilan: Math.max(...beban.map((b) => b[1])), jelas };
       }, `(${barisan.toString()})`);
       expect(h.segi, JSON.stringify(h)).toBeLessThanOrEqual(segi);
       expect(h.panggilan, JSON.stringify(h)).toBeLessThanOrEqual(panggilan);
-      const dahulu = { rendah: [29.8, 26.8], sederhana: [12.0, 8.8], tinggi: [11.6, 8.6] }[kualiti]; // diukur dengan cara yang sama pada watak lama
+      const dahulu = { rendah: [29.8, 38.0], sederhana: [12.0, 10.6], tinggi: [11.6, 10.6] }[kualiti]; // 20 m: watak lama; 35 m: diukur dengan cara yang sama sebelum susun atur baharu
       expect(h.jelas[20], JSON.stringify(h)).toBeGreaterThanOrEqual(dahulu[0] * 0.9);
       expect(h.jelas[35], JSON.stringify(h)).toBeGreaterThanOrEqual(dahulu[1] * 0.9);
     });

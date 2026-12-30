@@ -95,7 +95,7 @@ function petaDaun(scene) {
 }
 
 function gambarAdunan(scene) {
-  const data = new Uint8Array(N * N * 4), h1 = hingar(5), h2 = hingar(6), h3 = hingar(7), daun = petaDaun(scene);
+  const data = new Uint8Array(N * N * 4), h1 = hingar(5), h2 = hingar(6), h3 = hingar(7), daun = petaDaun(scene), teduh = Object.values(susun.bina).flatMap((b) => b.kotak);
   for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
     const x = X0 + (i + 0.5) / N * LUAS, z = Z0 + (j + 0.5) / N * LUAS, k = (j * N + i) * 4;
     const kasar = h1(x * 0.9, z * 0.9) * 0.6 + h2(x * 2.7, z * 2.7) * 0.4 - 0.5;
@@ -105,6 +105,8 @@ function gambarAdunan(scene) {
     let laterit = jalan;
     for (const [px, pz, r] of susun.pijak) laterit = Math.max(laterit, (1 - landai(Math.hypot(x - px, z - pz) + kasar * 1.8, r * 0.55, r * 1.15)) * 0.92);
     for (const g of susun.denai) laterit = Math.max(laterit, (1 - landai(jarakGaris(x, z, g) + kasar * 0.7, 0.15, 0.75)) * 0.7);
+    // tiada rumput di bawah lantai bangunan
+    for (const k of teduh) laterit = Math.max(laterit, (1 - landai(Math.hypot(Math.max(k.x0 - x, 0, x - k.x1), Math.max(k.z0 - z, 0, z - k.z1)) + kasar * 0.8, -0.1, 0.6)) * 0.8);
     // tompok kecil yang gondol di antara rumput
     laterit = Math.max(laterit, landai(h1(x * 0.21 + 40, z * 0.21) + kasar * 0.25, 0.80, 0.95) * 0.6);
     const d = daun(x, z), luruh = d > 0 ? landai(d + kasar * 0.8, 0.12, 0.55) * (1 - laterit) : 0;

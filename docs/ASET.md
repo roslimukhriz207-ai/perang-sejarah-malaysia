@@ -20,7 +20,7 @@ Muat turun asal dipin dalam `alat/model/sumber.json` (alamat dan SHA-256). `alat
 
 ## Model
 
-Seragam polis, but, songkok, tali pinggang, kantung dan lencana dibuat sendiri dalam `alat/model/konstabel.py`, dan semua animasi dalam `alat/model/gerak.py`. Tangan pemain dibentuk daripada badan yang sama dalam `alat/model/tangan.py`. Raifel dibuat sendiri dalam `alat/model/raifel.py`; bentuknya dibandingkan dengan gambar REL/16298 dan REL/04420 di Australian War Memorial, tetapi gambar itu tidak digunakan dalam permainan. Senapang Sten dan Bren dibuat sendiri dalam `alat/model/sten.py` dan `alat/model/bren.py` daripada ukuran yang diterbitkan; bentuknya dibandingkan dengan gambar REL/08300, REL/04834, REL/10167 dan REL/02493 di Australian War Memorial, yang juga tidak digunakan dalam permainan. Karung pasir dibuat sendiri dalam `alat/model/karung.py` dan rumpun rumput dalam `alat/model/rumput.py`.
+Seragam polis, but, songkok, tali pinggang, kantung dan lencana dibuat sendiri dalam `alat/model/konstabel.py`, dan semua animasi dalam `alat/model/gerak.py`. Tangan pemain dibentuk daripada badan yang sama dalam `alat/model/tangan.py`. Raifel dibuat sendiri dalam `alat/model/raifel.py`; bentuknya dibandingkan dengan gambar REL/16298 dan REL/04420 di Australian War Memorial, tetapi gambar itu tidak digunakan dalam permainan. Senapang Sten dan Bren dibuat sendiri dalam `alat/model/sten.py` dan `alat/model/bren.py` daripada ukuran yang diterbitkan; bentuknya dibandingkan dengan gambar REL/08300, REL/04834, REL/10167 dan REL/02493 di Australian War Memorial, yang juga tidak digunakan dalam permainan. Karung pasir dibuat sendiri dalam `alat/model/karung.py` dan rumpun rumput dalam `alat/model/rumput.py`. Balai polis dan huruf papan tandanya dibuat sendiri dalam `alat/model/balai.py` dengan alat dalam `alat/model/tukang.py`; rupanya mengikut penerangan dalam `docs/rujukan/bukit-kepong.md`, dan tiada gambar muzium digunakan.
 
 Semua orang dalam misi ini dibuat dalam `alat/model/orang.py`: wajah dan bentuk badan dalam `resipi.py`, pakaian dalam `busana.py` dan `almari.py`, warna dalam `cat.py`. Corak batik, kain pelekat dan bunga pada gaun dilukis oleh skrip kita sendiri dan tidak disalin daripada mana-mana reka bentuk sebenar. Semua wajah ialah rekaan; tiada gambar orang sebenar digunakan, termasuk untuk mereka yang namanya disebut dalam permainan. Fail-fail ini tidak mengandungi permukaan atau gambar badan di bawah pakaian.
 
@@ -55,6 +55,13 @@ Semua orang dalam misi ini dibuat dalam `alat/model/orang.py`: wajah dan bentuk 
 | `kampung.glb` | Kulit, mata, kening, bulu mata dan rambut | https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html | Data Collection AB, Joel Palmius, Jonas Hauquier (MakeHuman Team) | CC0 |
 | `kampung.glb` | Tenunan baju Melayu, sarung dan seluar | https://polyhaven.com/a/denim_fabric_03 | colormass, Rico Cilliers | CC0 |
 | `karung.glb` | Tenunan guni pada karung pasir | https://polyhaven.com/a/hessian_230 | colormass, Rico Cilliers | CC0 |
+| `papan-warna.ktx2` | Papan bangunan, warna | https://polyhaven.com/a/weathered_plank_siding | Dimitrios Savva | CC0 |
+| `papan-normal.ktx2` | Papan bangunan, bentuk permukaan | https://polyhaven.com/a/weathered_plank_siding | Dimitrios Savva | CC0 |
+| `papan-arm.ktx2` | Papan bangunan, bayang, kekasaran, logam | https://polyhaven.com/a/weathered_plank_siding | Dimitrios Savva | CC0 |
+| `zink-warna.ktx2` | Bumbung zink, warna | https://polyhaven.com/a/corrugated_iron_02 | Jenelle van Heerden, Sergej Majboroda | CC0 |
+| `zink-normal.ktx2` | Bumbung zink, bentuk permukaan | https://polyhaven.com/a/corrugated_iron_02 | Jenelle van Heerden, Sergej Majboroda | CC0 |
+| `zink-arm.ktx2` | Bumbung zink, bayang, kekasaran, logam | https://polyhaven.com/a/corrugated_iron_02 | Jenelle van Heerden, Sergej Majboroda | CC0 |
+| `balai.glb` | Balai polis Bukit Kepong dan papan tandanya | Dibuat sendiri: `alat/model/balai.py` | Projek ini | CC0 |
 | `rumput.glb` | Rumpun rumput; warna diambil daripada gambar tanah berumput | https://polyhaven.com/a/sparse_grass | Amal Kumar | CC0 |
 
 ## Kod pihak ketiga dalam permainan

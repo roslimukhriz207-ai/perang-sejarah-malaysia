@@ -31,7 +31,14 @@ const TEKSTUR = {
   'rumput-arm': ['sparse_grass_arm', 'data', 1024],
   'daun-warna': ['brown_mud_leaves_01_diff', 'warna', 2048],
   'daun-normal': ['brown_mud_leaves_01_nor_gl', 'normal', 1024],
-  'daun-arm': ['brown_mud_leaves_01_arm', 'data', 1024]
+  'daun-arm': ['brown_mud_leaves_01_arm', 'data', 1024],
+  // kayu dan zink dikongsi oleh semua bangunan
+  'papan-warna': ['weathered_plank_siding_diff', 'warna', 1024],
+  'papan-normal': ['weathered_plank_siding_nor_gl', 'normal', 1024],
+  'papan-arm': ['weathered_plank_siding_arm', 'data', 1024],
+  'zink-warna': ['corrugated_iron_02_diff', 'warna', 1024],
+  'zink-normal': ['corrugated_iron_02_nor_gl', 'normal', 1024],
+  'zink-arm': ['corrugated_iron_02_arm', 'data', 1024]
 };
 
 // Model yang dipegang pemain dilihat dari sangat dekat, jadi warnanya juga UASTC supaya tidak berpetak-petak.

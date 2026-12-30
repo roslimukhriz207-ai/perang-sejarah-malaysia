@@ -1,4 +1,10 @@
 {
+ "balai": {
+  "fail": "balai.glb",
+  "bait": 601712,
+  "sha": "84c1b5878079790755bac316b088a08a5c2955eaf48453fa11af20749d47dffd",
+  "jenis": "glb"
+ },
  "bren": {
   "fail": "bren.glb",
   "bait": 1420000,
@@ -63,6 +69,24 @@
   "fail": "laterit-warna.ktx2",
   "bait": 754726,
   "sha": "118b1a198a0fe2dd30da062700d6e9736fc2f5312e4d198f79d15e554dc405c6",
+  "jenis": "ktx2"
+ },
+ "papan-arm": {
+  "fail": "papan-arm.ktx2",
+  "bait": 516609,
+  "sha": "901dbe99c382737391830365c7c09dac15cbece79160ad905c28696724b31b0b",
+  "jenis": "ktx2"
+ },
+ "papan-normal": {
+  "fail": "papan-normal.ktx2",
+  "bait": 611439,
+  "sha": "5881b884d9752245b9dd850d3d7e4ffd37c64f2b84b1011ff24e1366e237da62",
+  "jenis": "ktx2"
+ },
+ "papan-warna": {
+  "fail": "papan-warna.ktx2",
+  "bait": 168085,
+  "sha": "182b067b2933769a55e44c6b20ae43115988337016512459f704e7bdfc75c845",
   "jenis": "ktx2"
  },
  "penyerang": {
@@ -130,5 +154,23 @@
   "bait": 5263068,
   "sha": "89e23edfab59ae05463d6e76f48e8578c97feb83c3e7decd284afbd64324067f",
   "jenis": "glb"
+ },
+ "zink-arm": {
+  "fail": "zink-arm.ktx2",
+  "bait": 1064531,
+  "sha": "6015d456a91c6275836819e31a9a8fd9457af3fba689e971e91e80c10f25589d",
+  "jenis": "ktx2"
+ },
+ "zink-normal": {
+  "fail": "zink-normal.ktx2",
+  "bait": 408686,
+  "sha": "f3ee1f7d6a38b92040b583e9d875d43d47b2cdcfd3caacc0a6fe38bab2f9e1db",
+  "jenis": "ktx2"
+ },
+ "zink-warna": {
+  "fail": "zink-warna.ktx2",
+  "bait": 164360,
+  "sha": "84f4cacf404ac6058ddc5b866c5ff589a4fddf22f39ccd886dd473c2af6324f1",
+  "jenis": "ktx2"
  }
 }

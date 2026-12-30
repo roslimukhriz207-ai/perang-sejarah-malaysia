@@ -37,9 +37,9 @@ test('senarai.json sepadan dengan saiz dan SHA-256 setiap fail', () => {
   }
 });
 
-test('muat turun percubaan tidak melebihi 60 MB', () => {
+test('muat turun percubaan tidak melebihi 85 MB', () => { // had dalam pelan: 60 MB selepas watak, 85 MB selepas tempat
   const jumlah = semuaFail(BINAAN).reduce((n, f) => n + fs.statSync(f).size, 0);
-  expect(jumlah).toBeLessThanOrEqual(60 * 1e6);
+  expect(jumlah).toBeLessThanOrEqual(85 * 1e6);
 });
 
 // ---------- laman ----------
@@ -108,6 +108,20 @@ async function piksel32(gambar, tahap = 1) {
   return piksel;
 }
 const segiTiga = (akar) => jala(akar).reduce((n, o) => n + o.getMesh().listPrimitives().reduce((m, p) => m + (p.getIndices() || p.getAttribute('POSITION')).getCount() / 3, 0), 0);
+
+// ---------- bangunan ----------
+test('balai: ringan, berkongsi gambar kayu dan zink, dan hanya papan tanda yang mempunyai gambar sendiri', async () => {
+  const akar = await bacaModel('balai');
+  expect(segiTiga(akar)).toBeLessThanOrEqual(40000);
+  expect(jala(akar).map((n) => n.getName()).sort()).toEqual(['batu', 'dalam', 'papan', 'tanda', 'zink']); // nama ini memilih bahan dalam tempat.js
+  for (const n of jala(akar)) for (const p of n.getMesh().listPrimitives()) expect(p.listSemantics().sort(), n.getName()).toEqual(['COLOR_0', 'NORMAL', 'POSITION', 'TEXCOORD_0', 'TEXCOORD_1']);
+  expect(akar.listTextures().length).toBe(1);
+  // lantai, bumbung dan anjung mengikut ukuran susun atur: 14 x 8 m, anjung dan tangga di hujung barat
+  const semua = jala(akar).flatMap((n) => bucu(akar, n)), had = (s) => [Math.min(...semua.map((v) => v[s])), Math.max(...semua.map((v) => v[s]))];
+  const [x0, x1] = had('x'), [y0, y1] = had('y'), [z0, z1] = had('z');
+  expect(x0).toBeGreaterThan(-10.2); expect(x0).toBeLessThan(-9.8); expect(x1).toBeLessThan(7.9); expect(z0).toBeGreaterThan(-4.9); expect(z1).toBeLessThan(4.9);
+  expect(y0).toBeGreaterThanOrEqual(-0.2); expect(y1).toBeGreaterThan(5.2); expect(y1).toBeLessThan(6.3);
+});
 
 // ---------- pelakon: enam belas orang dalam tujuh fail ----------
 const PELAKON = {

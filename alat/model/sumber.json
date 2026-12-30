@@ -500,6 +500,54 @@
       "sumber": "https://polyhaven.com/a/natural_walnut_veneer",
       "pencipta": "Jenelle van Heerden",
       "lesen": "CC0"
+    },
+    {
+      "ke": "polyhaven/weathered_plank_siding_diff.jpg",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/weathered_plank_siding/weathered_plank_siding_diff_2k.jpg",
+      "sha256": "e34b0bd8e5f7c5dafd62001074115be28edf8fa88043650dbafef8c7b34b13e7",
+      "sumber": "https://polyhaven.com/a/weathered_plank_siding",
+      "pencipta": "Dimitrios Savva",
+      "lesen": "CC0"
+    },
+    {
+      "ke": "polyhaven/weathered_plank_siding_nor_gl.jpg",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/weathered_plank_siding/weathered_plank_siding_nor_gl_2k.jpg",
+      "sha256": "e950b30c36fcea80e793116e9c83001c95c39725f4af4c3684fc29491d86d7ae",
+      "sumber": "https://polyhaven.com/a/weathered_plank_siding",
+      "pencipta": "Dimitrios Savva",
+      "lesen": "CC0"
+    },
+    {
+      "ke": "polyhaven/weathered_plank_siding_arm.jpg",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/weathered_plank_siding/weathered_plank_siding_arm_2k.jpg",
+      "sha256": "6b458ca67d5da38e083e182733dc19d8c2a9bb14a84b35b35fb6f9ccaf9a09a3",
+      "sumber": "https://polyhaven.com/a/weathered_plank_siding",
+      "pencipta": "Dimitrios Savva",
+      "lesen": "CC0"
+    },
+    {
+      "ke": "polyhaven/corrugated_iron_02_diff.jpg",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/corrugated_iron_02/corrugated_iron_02_diff_2k.jpg",
+      "sha256": "1bd2b9900e066d7e6cbacc5093aa4204db71c1bbe13b42a3d8ad23d04fa8075a",
+      "sumber": "https://polyhaven.com/a/corrugated_iron_02",
+      "pencipta": "Jenelle van Heerden, Sergej Majboroda",
+      "lesen": "CC0"
+    },
+    {
+      "ke": "polyhaven/corrugated_iron_02_nor_gl.jpg",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/corrugated_iron_02/corrugated_iron_02_nor_gl_2k.jpg",
+      "sha256": "a7972360f64fb44beee57750b0ad6bee1f3b64268cd9f649b5e92e1de4de0632",
+      "sumber": "https://polyhaven.com/a/corrugated_iron_02",
+      "pencipta": "Jenelle van Heerden, Sergej Majboroda",
+      "lesen": "CC0"
+    },
+    {
+      "ke": "polyhaven/corrugated_iron_02_arm.jpg",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/corrugated_iron_02/corrugated_iron_02_arm_2k.jpg",
+      "sha256": "80ae7f8b9ff7521898049cb79b7cfb82a0bb95bf0cba312ffe1d0e5760f45dcb",
+      "sumber": "https://polyhaven.com/a/corrugated_iron_02",
+      "pencipta": "Jenelle van Heerden, Sergej Majboroda",
+      "lesen": "CC0"
     }
   ]
 }
