@@ -395,11 +395,12 @@ test.describe('konstabel nyata', () => {
 test.describe('pelakon dalam misi', () => {
   test.use({ viewport: { width: 640, height: 360 } });
 
-  // Mulakan gelombang selatan dan tunggu sehingga ada `bil` orang musuh.
+  // Mulakan gelombang selatan dan tunggu sehingga ada `bil` orang musuh. Rakan tidak menembak semasa menunggu:
+  // dalam enjin setiap tembakan rakan ada peluang kecil menumpaskan musuh, jadi ujian akan gagal secara rawak.
   const gelombang = (p, bil, peringkat = 1) => p.keadaan(([bil, n]) => {
     const { G: g } = window.__uji, G = g();
     G.pemain.kebal = 1e9; G.adaKedua = true; G.peringkat = n; G.misi.peringkat[n].mula();
-    for (let i = 0; i < 400 && G.musuh.length < bil; i++) { document.querySelector('#lapisCatatan.aktif button')?.click(); window.__maju(100); }
+    for (let i = 0; i < 400 && G.musuh.length < bil; i++) { G.rakan.forEach((r) => { r.tembakSeterusnya = 2; }); document.querySelector('#lapisCatatan.aktif button')?.click(); window.__maju(100); }
     return G.musuh.length;
   }, [bil, peringkat]);
   // Letak enam musuh di tempat yang sama seperti ukuran sebelum watak nyata: 6, 13 dan 20 m di hadapan kubu.
@@ -576,7 +577,7 @@ test.describe('pelakon dalam misi', () => {
       const jatuh = G.musuh.slice(0, 3).map((m) => m.o); ulang();
       const h = { selepas: dalam(), rakan: G.scene.children.filter((c) => c.userData.wajah).length };
       G.adaKedua = true;
-      for (let i = 0; i < 400 && G.musuh.length < 6; i++) window.__maju(100);
+      for (let i = 0; i < 400 && G.musuh.length < 6; i++) { G.rakan.forEach((r) => { r.tembakSeterusnya = 2; }); window.__maju(100); } // rakan tidak menembak, seperti dalam gelombang()
       // semua orang yang jatuh tadi digunakan semula dan berdiri tegak; tunduk paling rendah masih melebihi 0.8 m
       for (const o of jatuh) if (!G.musuh.some((m) => m.o === o)) h.belum = true;
       return { ...h, dalam: dalam(), musuh: G.musuh.length, rendah: Math.min(...G.musuh.map((m) => kepala(m.o))), badan: Math.max(...G.musuh.map((m) => Math.abs(m.o.badan.rotation.x) + Math.abs(m.o.badan.position.z))) };
