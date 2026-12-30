@@ -1321,7 +1321,7 @@ test.describe('malam tanpa bulan', () => {
           env: [G.scene, G.sceneModel].map((s) => !!s.environment) };
       });
       expect(h.nyala).toEqual([{ x: 5, z: -12.6 }, { x: 16, z: -21 }]);
-      expect(h.malap).toBeGreaterThan(1.5); // enjin asal memalapkan pelita sehingga padam dalam beberapa saat
+      expect(h.malap).toBeGreaterThan(1.5); // pelita tidak menjadi malap sendiri selepas beberapa saat
       expect(h.padam).toBe(3);
       expect(h.bayang).toEqual(bayang); expect(h.hidup).toBe(bayang.length > 0);
       if (bayang.length) expect(h.penghalang).toBeGreaterThan(20);

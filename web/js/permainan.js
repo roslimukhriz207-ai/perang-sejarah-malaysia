@@ -605,6 +605,11 @@ window.Permainan = (function () {
   };
   const _c1 = new T.Color(), _c2 = new T.Color();
   function campurWarna(a, b, t) { _c1.set(a); _c2.set(b); return _c1.lerp(_c2, t).clone(); }
+  // Pelita berkelip di sekitar kecerahan asalnya. Kecerahan dikira daripada masa permainan, bukan daripada bingkai
+  // sebelumnya, jadi pelita tidak menjadi malap sendiri dan kelipannya sama pada setiap kadar bingkai.
+  function kelipPelita() {
+    G.lampu.forEach((l, i) => { l.intensity = G.pelita[i].padam ? 0 : G.lampuAsas * (1 + 0.08 * Math.sin(G.masa * 9 + i * 3) * Math.sin(G.masa * 3.7 + i)); });
+  }
   function setSuasana(t, mod) {
     const WS = Object.assign({}, WARNA_SUASANA, G.misi.suasana || {});
     let A = WS.malam, B = WS.subuh;
@@ -629,7 +634,7 @@ window.Permainan = (function () {
     air.uKilauX.value = (mod === 'petang' || siang || t > 0.5) ? 40 : -60;
     }
     const malam = (mod === 'petang' || siang) ? 0 : 1 - t;
-    G.lampu.forEach((l, i) => l.intensity = (G.pelita[i] && G.pelita[i].padam) ? 0 : 2.2 * malam);
+    G.lampuAsas = 2.2 * malam; kelipPelita();
     G.pelita.forEach(p => { p.sprite.material.opacity = p.padam ? 0 : (G.pasca ? 0.28 : 0.7) * malam; });
     G.dedahan = mod === 'petang' ? 1.05 : (siang ? lerp(1.1, 1.2, t) : lerp(1.5, 1.1, t));
     G.rimAsas = mod === 'petang' ? [0.85, 0.7, 0.5] : (siang ? [0.6, 0.62, 0.66] : [lerp(0.3, 0.8, t), lerp(0.38, 0.6, t), lerp(0.62, 0.5, t)]);
@@ -1228,8 +1233,7 @@ window.Permainan = (function () {
       if (t.umur <= 0) t.l.visible = false;
     }
     for (const k of G.kilatMusuh) { if (k.umur > 0) { k.umur -= dt; if (k.umur <= 0) k.s.visible = false; } }
-    // pelita berkelip
-    G.lampu.forEach((l, i) => { if (l.intensity > 0.05) l.intensity *= 0.96 + Math.sin(G.masa * 9 + i * 3) * 0.04 + 0.04 * Math.random(); });
+    kelipPelita();
     // air & kabus
     if (G.air) G.air.mat.uniforms.uMasa.value = G.masa;
     D.kemaskini(G.masa);
