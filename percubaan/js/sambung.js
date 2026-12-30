@@ -58,16 +58,12 @@ P.mula = (opsyen, cb) => {
 P.henti = () => { batal(); hentiAsal(); Pelakon.tamat(); Aset.lepas(); };
 
 // ---------- grafik nyata dalam misi Bukit Kepong ----------
-// Konstabel kedua berdiri di kubu hadapan, dekat dengan pemain, bukan di serambi.
-const DI_KUBU = { x: 1.6, z: -9.0, y: 0 };
-
 function pasangNyata() {
   const D = window.Dunia, misi = window.MISI['bukit-kepong'], pasangMisi = misi.pasang, animAsal = D.animOrang, binaAsal = D.binaOrang;
   const kemaskiniMisi = misi.kemaskini, rakanMisi = misi.rakan, petaMisi = misi.binaPeta, cahayaMisi = misi.binaCahaya, ulangMisi = misi.ulang;
   const Grafik = window.Grafik, { binaPasca, binaPersekitaran } = Grafik;
   let G = null, senjata = [], nama = null; // nama: rakan yang sedang dibina
   misi.pasang = (api) => {
-    let konstabel = 0;
     G = api.G;
     Pantulan.kosongkan();
     // enjin memanggil dua fungsi ini di antara pasang() dan binaPeta(); misi lain tetap mendapat yang asal
@@ -76,10 +72,9 @@ function pasangNyata() {
     G.renderer.shadowMap.enabled = G.kualiti !== 'rendah';
     misi.suasana = Malam.suasana(G.kualiti);
     const binaRakan = (jenis, x, z, y, n) => {
-      const t = n === 'Konstabel' && ++konstabel === 2 ? { ...DI_KUBU } : { x, z, y };
-      if (t.y < 0.5) Object.assign(t, Latar.dalamKubu(t.x, t.z));
+      const t = y < 0.5 ? Latar.dalamKubu(x, z) : { x, z };
       nama = n;
-      try { return api.binaRakan(jenis, t.x, t.z, t.y, n); } finally { nama = null; }
+      try { return api.binaRakan(jenis, t.x, t.z, y, n); } finally { nama = null; }
     };
     pasangMisi(Object.create(api, { binaRakan: { value: binaRakan } }));
   };

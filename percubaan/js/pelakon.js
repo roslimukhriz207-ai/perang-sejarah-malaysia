@@ -131,7 +131,9 @@ function lepasSampan() {
 }
 
 // Orang yang berlari ke arah yang sama tidak bertindih: yang di belakang menunggu sedikit.
-const RENGGANG = 0.65, baki = (r) => (r.tuju ? Math.hypot(r.tuju.x - r.x, r.tuju.z - r.z) : 0) + (r.selepas ? 9 : 0);
+const RENGGANG = 0.65;
+// baki jarak ke penghujung laluan; laluan: titik yang belum dituju, daripada misi
+const baki = (r) => [r.tuju, ...(r.laluan || [])].filter(Boolean).reduce(([j, x, z], t) => [j + Math.hypot(t.x - x, t.z - z), t.x, t.z], [r.selepas ? 9 : 0, r.x, r.z])[0];
 function renggangkan(lari) {
   for (const r of lari) if (r.tuju) for (const q of lari) {
     const dx = r.x - q.x, dz = r.z - q.z, d = Math.hypot(dx, dz);

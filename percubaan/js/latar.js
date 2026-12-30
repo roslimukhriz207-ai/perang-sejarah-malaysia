@@ -59,11 +59,7 @@ function kubuPasir(scene, cx, cz, jejari, sudutMula, sudutAkhir, bayang) {
 // ---------- gambar adunan tanah ----------
 // Merah = laterit, hijau = daun luruh, biru = lembap, alfa = variasi terang. Selebihnya rumput.
 const N = 1024, X0 = -60, Z0 = -36, LUAS = 120;
-const LALUAN = { x: 1.5, z0: -14, z1: 38 };
-// tempat yang sering dipijak: [x, z, jejari]
-const PIJAK = [[0, -9.6, 3.0], [14.6, -12.6, 2.7], [-14.6, -12.6, 2.7], [10.6, -32, 2.7], [0, -15.4, 2.6], [21, -21.4, 1.8], [-25, -22.4, 1.7]];
-// denai antara tangga balai dan kubu sisi
-const DENAI = [[1, -15, 14, -13], [-1, -15, -14, -13], [6, -17, 19, -21]];
+let susun = null; // misi.susun: jalan raya, tempat yang selalu dipijak, denai dan bangunan dalam misi semasa
 
 function hingar(benih) {
   const R = D.rawakBenih(benih), S = 256, a = new Float32Array(S * S);
@@ -103,18 +99,19 @@ function gambarAdunan(scene) {
   for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
     const x = X0 + (i + 0.5) / N * LUAS, z = Z0 + (j + 0.5) / N * LUAS, k = (j * N + i) * 4;
     const kasar = h1(x * 0.9, z * 0.9) * 0.6 + h2(x * 2.7, z * 2.7) * 0.4 - 0.5;
-    // laluan: tepinya tidak lurus, dan tengahnya paling haus
-    const hujung = Math.max(LALUAN.z0 - z, 0, z - LALUAN.z1);
-    let laterit = 1 - landai(Math.hypot(Math.max(Math.abs(x) - LALUAN.x, 0), hujung) + kasar * 0.9 , -0.15, 0.75);
-    for (const [px, pz, r] of PIJAK) laterit = Math.max(laterit, (1 - landai(Math.hypot(x - px, z - pz) + kasar * 1.8, r * 0.55, r * 1.15)) * 0.92);
-    for (const g of DENAI) laterit = Math.max(laterit, (1 - landai(jarakGaris(x, z, g) + kasar * 0.7, 0.15, 0.75)) * 0.7);
+    // jalan raya: tepinya tidak lurus, dan dua lorong roda lebih haus daripada tengahnya
+    const tepiJalan = Math.max(susun.jalan.z0 - z, z - susun.jalan.z1, 0), tengah = Math.abs(z - (susun.jalan.z0 + susun.jalan.z1) / 2);
+    const jalan = (1 - landai(tepiJalan + kasar * 0.9, -0.15, 0.75)) * (1 - 0.35 * (1 - landai(tengah + kasar * 0.5, 0.15, 0.6)));
+    let laterit = jalan;
+    for (const [px, pz, r] of susun.pijak) laterit = Math.max(laterit, (1 - landai(Math.hypot(x - px, z - pz) + kasar * 1.8, r * 0.55, r * 1.15)) * 0.92);
+    for (const g of susun.denai) laterit = Math.max(laterit, (1 - landai(jarakGaris(x, z, g) + kasar * 0.7, 0.15, 0.75)) * 0.7);
     // tompok kecil yang gondol di antara rumput
     laterit = Math.max(laterit, landai(h1(x * 0.21 + 40, z * 0.21) + kasar * 0.25, 0.80, 0.95) * 0.6);
     const d = daun(x, z), luruh = d > 0 ? landai(d + kasar * 0.8, 0.12, 0.55) * (1 - laterit) : 0;
     const lembap = landai(h3(x * 0.16, z * 0.16) + kasar * 0.22, 0.70, 0.86) * (0.35 + 0.65 * laterit);
-    // di luar gambar hanya ada rumput, jadi semuanya hilang di tepi
+    // Tepi gambar berulang hingga ke hujung dunia, jadi semuanya hilang di tepi kecuali jalan raya, yang diteruskan.
     const tepi = landai(Math.min(x - X0, X0 + LUAS - x, z - Z0, Z0 + LUAS - z), 0.4, 4);
-    data[k] = laterit * tepi * 255; data[k + 1] = luruh * tepi * 255; data[k + 2] = lembap * tepi * 255;
+    data[k] = Math.max(laterit * tepi, jalan) * 255; data[k + 1] = luruh * tepi * 255; data[k + 2] = lembap * tepi * 255;
     data[k + 3] = 128 + (h2(x * 0.11, z * 0.11) * 0.7 + h3(x * 0.5, z * 0.5) * 0.3 - 0.5) * 255 * tepi;
   }
   const t = new THREE.DataTexture(data, N, N, THREE.RGBAFormat);
@@ -190,32 +187,23 @@ function bahanTanah(scene, penuh) {
   return Pantulan.tambah(D.tandaLinear(m));
 }
 
-// Satah tanah, laluan dan halaman tidak bernama dalam misi, jadi dicari mengikut ukurannya.
 function tanah(scene, G) {
-  const jumpa = {};
-  scene.traverse((o) => {
-    const g = o.isMesh && o.geometry.parameters; if (!g) return;
-    if (g.width === 320 && g.height === 320) jumpa.tanah = o;
-    else if (g.width === 3 && g.height === 52) jumpa.laluan = o;
-    else if (o.geometry.type === 'CircleGeometry' && g.radius === 16) jumpa.halaman = o;
-  });
-  if (!jumpa.tanah || !jumpa.laluan || !jumpa.halaman) throw new Error('latar.js: tanah, laluan atau halaman tidak dijumpai');
-  jumpa.laluan.visible = jumpa.halaman.visible = false;
-  jumpa.tanah.material = bahanTanah(scene, G.kualiti !== 'rendah');
-  return jumpa.tanah;
+  const o = scene.getObjectByName('tanah');
+  o.material = bahanTanah(scene, G.kualiti !== 'rendah');
+  return o;
 }
 
 // ---------- rumput ----------
 const BILANGAN = { tinggi: 6000, sederhana: 2500, rendah: 600 };
 const SEL = 32; // meter: rumput dibahagikan supaya kawasan di luar pandangan tidak dilukis
 
-// Peraturan misi, tetapi halaman balai juga berumput. Laluan dan kubu dikosongkan 1.2 m.
+// Tiada rumput di atas jalan raya, di dalam bangunan atau di tanah yang gondol. Jalan raya dan kubu dikosongkan 1.2 m.
 function bolehRumput(G) {
   const kotak = G.kotak.filter((k) => !k.lalu).map((k) => ({ k, jarak: k.rendah && k.y1 === 1.08 ? 1.2 : 0.6 }));
   const { data } = G.adunTanah.image;
   return (x, z) => {
     if (z < -34 || Math.abs(x) > 62 || z > 70) return false;
-    if (Math.abs(x) < LALUAN.x + 1.2 && z > LALUAN.z0 - 1.2 && z < LALUAN.z1 + 1.2) return false;
+    if (z > susun.jalan.z0 - 1.2 && z < susun.jalan.z1 + 1.2) return false;
     for (const { k, jarak } of kotak) if (x > k.x0 - jarak && x < k.x1 + jarak && z > k.z0 - jarak && z < k.z1 + jarak) return false;
     if (x < X0 || x >= X0 + LUAS || z >= Z0 + LUAS) return true;
     return data[(Math.floor((z - Z0) / LUAS * N) * N + Math.floor((x - X0) / LUAS * N)) * 4] < 90; // bukan di atas tanah gondol
@@ -239,8 +227,8 @@ function rumput(scene, bil, terima, R) {
   const kumpulan = new Map(), m = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), p = new THREE.Vector3(), e = new THREE.Euler(), tompok = hingar(12);
   let n = 0;
   for (let cubaan = 0; n < bil && cubaan < bil * 40; cubaan++) {
-    // lebih separuh ditanam di hadapan balai, tempat pemain berada
-    const dekat = R() < 0.6, x = dekat ? (R() - 0.5) * 52 : (R() - 0.5) * 96, z = dekat ? -17 + R() * 36 : -33.5 + R() * 80;
+    // lebih separuh ditanam di sekitar balai, tempat pemain berada
+    const dekat = R() < 0.6, x = dekat ? (R() - 0.5) * 52 : (R() - 0.5) * 96, z = dekat ? -34 + R() * 50 : -33.5 + R() * 80;
     if (tompok(x * 0.35, z * 0.35) < R() * 0.75 || !terima(x, z)) continue;
     const jenis = Math.floor(R() * 3), kunci = jenis + ':' + Math.floor(x / SEL) + ':' + Math.floor(z / SEL), sk = 0.8 + R() * 0.7;
     m.compose(p.set(x, 0, z), q.setFromEuler(e.set((R() - 0.5) * 0.2, R() * 6.283, (R() - 0.5) * 0.2)), s.set(sk, sk * (0.75 + R() * 0.5), sk));
@@ -260,7 +248,7 @@ function rumput(scene, bil, terima, R) {
 
 // Bina peta misi dengan karung baharu, kemudian ganti tanah dan tanam rumput.
 function binaPeta(peta, G) {
-  kubu = [];
+  kubu = []; susun = G.misi.susun;
   const { binaKubuPasir, binaRumput } = D;
   D.binaKubuPasir = kubuPasir; D.binaRumput = () => null;
   try { peta(); } finally { Object.assign(D, { binaKubuPasir, binaRumput }); }
@@ -283,7 +271,8 @@ const LUANG = 0.75;
 function elakKubu(r) {
   if (!r.tuju && !r.selepas) return;
   const { x, z } = r;
-  for (const [cx, cz, jejari, mula, akhir] of kubu) {
+  for (const k of kubu) {
+    const [cx, cz, jejari, mula, akhir] = k;
     const jauh = (q) => Math.hypot(q.x - cx, q.z - cz), d = jauh(r);
     if (r.tuju && !r.selepas && !r.masuk && d > jejari && jauh(r.tuju) < jejari + 0.4) {
       const a = (mula + akhir) / 2 + Math.PI; // tengah bukaan
@@ -292,13 +281,13 @@ function elakKubu(r) {
     let sudut = Math.atan2(r.z - cz, r.x - cx); if (sudut < mula) sudut += Math.PI * 2;
     const tepi = 0.5 / jejari;
     if (!r.masuk && d > jejari - 0.3 && d < jejari + LUANG && (sudut < akhir + tepi || sudut > mula + Math.PI * 2 - tepi)) {
-      const R = jejari + LUANG, susur = r.tembok === cx, langkah = susur ? Math.hypot(x - r.lx, z - r.lz) : 0;
+      const R = jejari + LUANG, susur = r.tembok === k, langkah = susur ? Math.hypot(x - r.lx, z - r.lz) : 0;
       let a = susur ? Math.atan2(r.lz - cz, r.lx - cx) : Math.atan2(r.z - cz, r.x - cx);
       const beza = r.tuju ? Math.atan2(Math.sin(Math.atan2(r.tuju.z - cz, r.tuju.x - cx) - a), Math.cos(Math.atan2(r.tuju.z - cz, r.tuju.x - cx) - a)) : 0;
       if (!susur || Math.abs(beza) < 2) r.arah = Math.sign(beza); // hampir bertentangan: jangan berpatah balik
       a += r.arah * Math.min(langkah / R, Math.abs(beza));
-      r.tembok = cx; r.x = cx + Math.cos(a) * R; r.z = cz + Math.sin(a) * R;
-    } else if (r.tembok === cx && d > jejari + LUANG + 0.3) r.tembok = null;
+      r.tembok = k; r.x = cx + Math.cos(a) * R; r.z = cz + Math.sin(a) * R;
+    } else if (r.tembok === k && d > jejari + LUANG + 0.3) r.tembok = null;
   }
   if (r.selepas && (!r.tuju || Math.hypot(r.tuju.x - r.x, r.tuju.z - r.z) < 0.6)) { r.tuju = r.selepas; r.selepas = null; r.masuk = true; }
   const dx = r.x - (r.lx ?? x), dz = r.z - (r.lz ?? z), g = r.o.g;

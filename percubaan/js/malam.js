@@ -6,7 +6,6 @@ const D = window.Dunia;
 const MALAM = { kabut: '#070b12', atas: '#04070e', ufuk: '#0a121e', hemiL: '#26354f', hemiT: '#0c0f08', hemi: 0.85, bulan: '#8fa3c8', bulanI: 0.10, tumpat: 0.016 };
 // kualiti rendah dilukis tanpa gred warna, jadi gambarnya lebih gelap; cahaya langitnya dikuatkan
 const suasana = (kualiti) => ({ malam: { ...MALAM, hemi: MALAM.hemi * (kualiti === 'rendah' ? 2.4 : 1) } });
-const NYALA = [[5, -12.6], [16, -21]]; // pelita yang menyala; yang pertama paling dekat dengan pemain
 const JARAK = 18, KUAT = 7;
 const BAYANG = { tinggi: [1024, 1024], sederhana: [512], rendah: [] };
 const landai = (x, a, b) => { const t = Math.min(Math.max((x - a) / (b - a), 0), 1); return t * t * (3 - 2 * t); };
@@ -54,7 +53,7 @@ function sediaPelita(permainan) {
   G = permainan; lampu = []; pokok = []; bingkai = 0;
   kuatPantulan();
   if (G.jelajah) return;
-  const nyala = NYALA.map(([x, z]) => G.pelita.find((p) => p.x === x && p.z === z)), gelap = new THREE.MeshStandardMaterial({ color: 0x2b2620, roughness: 0.35 });
+  const nyala = G.pelita.filter((p) => p.nyala), gelap = new THREE.MeshStandardMaterial({ color: 0x2b2620, roughness: 0.35 });
   const padam = G.pelita.filter((p) => !nyala.includes(p));
   padam.forEach((p) => { p.padam = true; p.lampu.material = gelap; });
   G.pelita = [...nyala, ...padam];
