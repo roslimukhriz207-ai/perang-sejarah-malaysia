@@ -1,9 +1,9 @@
-// Bangunan nyata di Bukit Kepong. Modelnya dibina oleh alat/model/tukang.py; bahannya dipasang di sini supaya semua bangunan berkongsi gambar.
+// Bangunan dan benda nyata di Bukit Kepong. Modelnya dibina dengan alat/model/tukang.py; bahannya dipasang di sini supaya semuanya berkongsi gambar.
 import * as THREE from 'three';
 import { Aset } from './aset.js';
 import { Pantulan } from './pantulan.js';
 
-const D = window.Dunia, rumahAsal = D.binaRumah;
+const D = window.Dunia, perlindunganAsal = D.binaPerlindungan;
 
 // Atribut daripada tukang.py. color: warna dan alfa (cat, karat atau kotoran); uv1: x = cahaya sekeliling, y = nombor rawak setiap keping.
 const PEMBUKA = `
@@ -41,7 +41,26 @@ kasarB = mix(kasarB * 0.95, 0.95, karat); logamB = 0.55 * (1.0 - karat);`,
 float bintik = hingarB(vDunia.xy * 7.0 + vDunia.zz * 5.0) * 0.5 + hingarB(vDunia.zy * 23.0 + vDunia.xx * 11.0) * 0.3 + hingarB(vDunia.xz * 60.0 + vDunia.yy * 40.0) * 0.2;
 float percik = (1.0 - smoothstep(0.02, 0.42, vDunia.y + bintik * 0.16)) * 0.75;
 diffuseColor.rgb = mix(vColor.rgb * (0.55 + 0.6 * bintik), vec3(0.20, 0.085, 0.042) * (0.7 + 0.5 * bintik), percik);
-kasarB = 0.92;`
+kasarB = 0.92;`,
+  // atap daun yang sudah lama: kelabu di tempat yang terdedah, perang di celah, dan lumut di sana sini
+  atap: `
+float helaiB = terangB(diffuseColor.rgb) / 0.0856, tuaB = hingarB(vDunia.xz * 0.9 + vDunia.yy * 1.1) * 0.6 + hingarB(vDunia.xz * 4.0 + vDunia.yy * 3.0) * 0.4;
+diffuseColor.rgb = vColor.rgb * mix(vec3(0.150, 0.098, 0.056), vec3(0.120, 0.108, 0.088), tuaB) * (0.18 + 0.86 * helaiB) * (0.8 + 0.4 * vKeping.y);
+diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.040, 0.056, 0.022) * (0.4 + 0.7 * helaiB), smoothstep(0.62, 0.95, tuaB * 0.7 + vColor.a) * 0.55);
+kasarB = 0.95;`,
+  // kulit kayu; hujung yang dipotong menunjukkan gelang tahunan, dan uv di situ ialah jarak dari pusat batang
+  kulit: `
+if (vColor.a > 0.5) {
+  float jejariB = length(vMapUv), sudutB = atan(vMapUv.y, vMapUv.x), gelang = sin((jejariB + 0.012 * hingarB(vec2(sudutB * 1.6, 3.0))) * 420.0) * 0.5 + 0.5;
+  diffuseColor.rgb = vColor.rgb * mix(vec3(0.30, 0.20, 0.13), vec3(0.52, 0.42, 0.34), smoothstep(0.0, 0.8, gelang)) * (0.7 + 0.4 * hingarB(vMapUv * 45.0)) * (0.72 + 0.28 * smoothstep(0.3, 0.05, jejariB)) * (1.0 - 0.35 * smoothstep(0.004, 0.0, abs(fract(sudutB * 1.4 + vKeping.y) - 0.5) * jejariB));
+} else diffuseColor.rgb *= vColor.rgb * 0.92;
+kasarB = 0.93;`,
+  // besi bercat, tanah liat dan kain kanvas: warnanya daripada bucu; alfa = karat
+  besi: `
+float jalur = hingarB(vMapUv * vec2(31.0, 17.0) + vKeping.y * 23.0) * 0.6 + hingarB(vMapUv * 110.0) * 0.4;
+float karat = smoothstep(0.55, 0.88, jalur * 0.62 + vColor.a);
+diffuseColor.rgb = mix(vColor.rgb * (0.72 + 0.5 * jalur), vec3(0.125, 0.048, 0.020) * (0.5 + jalur), karat);
+kasarB = mix(0.62, 0.94, karat);`
 };
 // Bangunan yang terbakar menjadi arang dari bucu yang terdedah dahulu. uHangus 0 hingga 1.
 const HANGUS = `
@@ -56,18 +75,20 @@ function bahan(jenis, hangus, penuh, asal) {
   const m = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0, vertexColors: true });
   if (jenis === 'tanda') m.map = asal.map;
   else {
-    const g = jenis === 'batu' ? 'papan' : jenis, t = (n) => { const x = Aset.tekstur(g + '-' + n); x.wrapS = x.wrapT = THREE.RepeatWrapping; x.anisotropy = penuh ? 8 : 2; return x; };
+    const g = { batu: 'papan', besi: 'zink' }[jenis] || jenis, t = (n) => { const x = Aset.tekstur(g + '-' + n); x.wrapS = x.wrapT = THREE.RepeatWrapping; x.anisotropy = penuh ? 8 : 2; return x; };
     m.map = t('warna');
-    if (jenis !== 'batu') { m.roughnessMap = t('arm'); if (penuh) m.normalMap = t('normal'); }
+    if (jenis === 'papan' || jenis === 'zink') m.roughnessMap = t('arm');
+    if (penuh && jenis !== 'batu' && jenis !== 'besi') m.normalMap = t('normal');
   }
   if (jenis === 'zink') m.side = THREE.DoubleSide;
   m.name = jenis; m.userData.hangus = hangus;
   m.onBeforeCompile = (sh) => {
     sh.uniforms.uHangus = hangus;
-    sh.vertexShader = 'attribute vec2 uv1;\nvarying vec2 vKeping;\nvarying vec3 vDunia;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvKeping = uv1; vDunia = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+    sh.vertexShader = 'attribute vec2 uv1;\nvarying vec2 vKeping;\nvarying vec3 vDunia;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvec4 duniaB = vec4(transformed, 1.0);\n#ifdef USE_INSTANCING\nduniaB = instanceMatrix * duniaB;\n#endif\nvKeping = uv1; vDunia = (modelMatrix * duniaB).xyz;');
     let f = PEMBUKA + sh.fragmentShader;
     for (const [lama, baharu] of [
       ['#include <color_fragment>', 'float kasarB = 0.8, logamB = 0.0;\n' + (m.roughnessMap ? 'kasarB = texture2D(roughnessMap, vRoughnessMapUv).g;\n' : '') + (WARNA[jenis] || '') + HANGUS],
+      ...(jenis === 'kulit' ? [['#include <normal_fragment_maps>', 'vec3 rataB = normal;\n#include <normal_fragment_maps>\nif (vColor.a > 0.5) normal = rataB;']] : []), // hujung yang dipotong licin
       ['#include <roughnessmap_fragment>', 'float roughnessFactor = clamp(kasarB, 0.05, 1.0);'],
       ['#include <metalnessmap_fragment>', 'float metalnessFactor = logamB;'],
       // cahaya sekeliling terhalang sepenuhnya; lampu terus hanya sedikit, kerana bayangnya dilukis oleh peta bayang
@@ -79,37 +100,123 @@ function bahan(jenis, hangus, penuh, asal) {
   return Pantulan.tambah(D.tandaLinear(m));
 }
 
-// Argumen dan nilai pulangan seperti Dunia.binaRumah, ditambah o.model: nama fail aset. Kotak pejalnya datang daripada misi.susun.
-function rumah(scene, o) {
-  const model = Aset.klon(o.model).akar, hangus = { value: 0 }, group = new THREE.Group(), jenis = new Map();
-  group.name = o.model;
+// bilik yang diterangi lampu minyak: cahayanya sudah dibakar. Enjin menukar warnanya apabila bangunan terbakar.
+function bahanDalam() {
+  const m = D.tandaLinear(new THREE.MeshBasicMaterial({ map: Aset.tekstur('papan-warna'), vertexColors: true }));
+  m.name = 'dalam';
+  m.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb *= ' + (G.jelajah ? '3.5' : '14.0') + ';'); }; // gambar kayu itu gelap; pada waktu siang bilik hanya mendapat cahaya dari tingkap
+  m.customProgramCacheKey = () => 'bilik' + G.jelajah;
+  return m;
+}
+
+// Penutup perahu: hanya kedalamannya ditulis, selepas bahagian dalam perahu dan sebelum air, jadi air tidak dilukis di dalam perahu.
+const TUTUP = 1, AIR = 2;
+const bahanTutup = () => Object.assign(new THREE.MeshBasicMaterial({ colorWrite: false, side: THREE.DoubleSide }), { name: 'tutup' });
+
+// ---------- peta yang sedang dibina ----------
+let G = null, sama = null, barisan = null; // sama: bahan yang dikongsi oleh benda yang tidak terbakar; barisan: benda yang dilukis sekali gus
+const penuh = () => G.kualiti !== 'rendah', bayang = () => G.kualiti === 'tinggi';
+
+// Pasang bahan pada setiap jala. Bahan dipilih mengikut nama jala, bukan nama bahan: pemampat menggabungkan bahan yang serupa.
+function pasangBahan(model, jenis, hangus) {
   model.traverse((x) => {
     if (!x.isMesh) return;
-    const nama = x.name; // bukan nama bahan: pemampat menggabungkan bahan yang serupa
-    if (nama === 'dalam') {
-      // bilik yang diterangi lampu minyak: cahayanya sudah dibakar. Enjin menukar warnanya apabila bangunan terbakar.
-      const m = x.material = D.tandaLinear(new THREE.MeshBasicMaterial({ map: Aset.tekstur('papan-warna'), vertexColors: true }));
-      m.name = nama;
-      m.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb *= 14.0;'); }; // gambar kayu itu gelap
-      m.customProgramCacheKey = () => 'bilik';
-      return;
-    }
-    if (!jenis.has(nama)) jenis.set(nama, bahan(nama, hangus, o.penuh, x.material));
-    x.material = jenis.get(nama);
-    x.castShadow = !!o.bayang && nama !== 'tanda'; x.receiveShadow = !!o.bayang;
+    if (!jenis.has(x.name)) jenis.set(x.name, x.name === 'dalam' ? bahanDalam() : x.name === 'tutup' ? bahanTutup() : bahan(x.name, hangus, penuh(), x.material));
+    x.material = jenis.get(x.name);
+    if (x.name === 'tutup') x.renderOrder = TUTUP;
+    if (x.name === 'dalam' || x.name === 'tutup') return;
+    x.castShadow = bayang() && x.name !== 'tanda'; x.receiveShadow = bayang();
   });
-  group.add(model);
-  group.position.set(o.x, 0, o.z);
+  return model;
+}
+
+// Bangunan yang boleh terbakar: bahannya sendiri, supaya bangunan lain tidak turut hangus. Bentuk pulangannya seperti Dunia.binaRumah.
+function rumah(nama, x, z, putar = 0) {
+  const hangus = { value: 0 }, group = new THREE.Group();
+  group.name = nama;
+  group.add(pasangBahan(Aset.klon(nama).akar, new Map(), hangus));
+  group.position.set(x, 0, z); group.rotation.y = putar;
   group.userData.hangus = hangus;
-  scene.add(group);
+  G.tempat.add(group);
   return { group, kotak: [] };
 }
 
-// Bina peta dengan bangunan nyata. Bangunan tanpa model masih dibina oleh enjin.
-function binaPeta(peta, G) {
-  D.binaRumah = (scene, o) => (o.model ? rumah(scene, { ...o, penuh: G.kualiti !== 'rendah' }) : rumahAsal(scene, o));
-  try { peta(); } finally { D.binaRumah = rumahAsal; }
+// Satu benda biasa. induk null: pemanggil meletakkannya sendiri.
+function benda(nama, x = 0, y = 0, z = 0, putar = 0, induk = G.tempat) {
+  const o = pasangBahan(Aset.klon(nama).akar, sama, { value: 0 });
+  o.name = nama; o.position.set(x, y, z); o.rotation.y = putar;
+  if (induk) induk.add(o);
+  return o;
 }
 
-export const Tempat = { rumah, binaPeta };
+// Benda yang banyak dilukis sekali gus, jadi ia dikumpulkan dahulu dan dibina oleh binaBarisan().
+const _m = new THREE.Matrix4(), _p = new THREE.Vector3(), _q = new THREE.Quaternion(), _s = new THREE.Vector3(), ATAS = new THREE.Vector3(0, 1, 0);
+function letak(nama, x, y, z, putar = 0, skala = 1) {
+  if (!barisan.has(nama)) barisan.set(nama, []);
+  barisan.get(nama).push(new THREE.Matrix4().compose(_p.set(x, y, z), _q.setFromAxisAngle(ATAS, putar), _s.setScalar(skala)));
+}
+function binaBaris(nama, matriks, induk = G.tempat) {
+  const model = pasangBahan(Aset.klon(nama).akar, sama, { value: 0 }), jala = [];
+  model.updateMatrixWorld(true);
+  model.traverse((x) => {
+    if (!x.isMesh) return;
+    const im = new THREE.InstancedMesh(x.geometry, x.material, matriks.length);
+    im.name = nama + '_' + x.name; im.castShadow = x.castShadow; im.receiveShadow = x.receiveShadow;
+    matriks.forEach((m, i) => im.setMatrixAt(i, _m.multiplyMatrices(m, x.matrixWorld)));
+    induk.add(im); jala.push(im);
+  });
+  return jala;
+}
+
+// Titik berlindung musuh: kotak pejalnya daripada enjin, jadi permainan tidak berubah. Benda diputar supaya panjangnya sama dengan kotak itu.
+const LINDUNG = { balak: 'balak', tong: 'tong', kereta: 'kereta', tunggul: 'tunggul' };
+let acakLindung = null;
+function perlindungan(x, z, arahX, arahZ, jenis, R) {
+  const kotak = perlindunganAsal(new THREE.Scene(), x, z, arahX, arahZ, jenis, R), melintang = Math.abs(arahX) < Math.abs(arahZ);
+  letak(LINDUNG[jenis], x, 0, z, (melintang || jenis === 'tunggul' ? 0 : Math.PI / 2) + (acakLindung() < 0.5 ? Math.PI : 0) + (jenis === 'tunggul' ? acakLindung() * 6.28 : 0));
+  return kotak;
+}
+
+// Peti Sten: terbuka, dan senapangnya hilang apabila pemain mengambilnya. Kedudukannya ialah pusat peti, seperti peti lama.
+function petiSten(x, z) {
+  const g = new THREE.Group(), [asal] = Object.values(Aset.jauh('sten')), sten = new THREE.Mesh(asal.geometry, Pantulan.tambah(asal.material.clone()));
+  D.tandaLinear(sten.material);
+  g.name = 'petiSten';
+  g.add(benda('peti_sten', 0, -0.23, 0, 0, null), sten);
+  sten.rotation.set(0, Math.PI / 2, Math.PI / 2 - 0.12); sten.position.set(0.14, 0.13, 0.02);
+  sten.visible = !G.adaKedua;
+  g.position.set(x, 0.23, z);
+  G.tempat.add(g);
+  return Object.assign(g, { ambil() { sten.visible = false; } });
+}
+
+// ---------- lampu ----------
+// Tiang di sudut halaman: mentol di bawah tudung besi biasa. Lampu di tangga: pelita tangan yang digantung pada tiang.
+const GANTUNG = { sudut: ['tiang_lampu', 0.36, 3.335], tangga: ['tiang_pelita', 0.30, 2.13] };
+function lampuTiang(x, z, jenis, putar = 0) {
+  const [model, luar, y] = GANTUNG[jenis], px = x + Math.cos(putar) * luar, pz = z - Math.sin(putar) * luar;
+  letak(model, x, 0, z, putar);
+  const nyala = D.tandaLinear(new THREE.MeshBasicMaterial()); nyala.color.setRGB(5.5, 3.0, 1.1);
+  let lampu;
+  if (jenis === 'sudut') { lampu = new THREE.Mesh(new THREE.SphereGeometry(0.042, 12, 8), nyala); lampu.position.set(px, y, pz); G.tempat.add(lampu); }
+  else {
+    const o = Aset.klon('pelita').akar;
+    o.traverse((m) => { if (m.isMesh) { if (/glass/.test(m.name)) { m.material = nyala; lampu = m; } else { m.material = Pantulan.tambah(m.material); m.castShadow = m.receiveShadow = false; } } }); // terlalu dekat dengan nyala: bayangnya memenuhi seluruh halaman
+    o.position.set(px, y - 0.115, pz); o.rotation.y = 0.5; o.name = 'pelita_tangga';
+    G.tempat.add(o);
+  }
+  return { x: px, y, z: pz, lampu };
+}
+
+// Bina peta: semua benda pejal dan bangunan masuk ke G.tempat.
+function binaPeta(peta, permainan) {
+  G = permainan; sama = new Map(); barisan = new Map(); acakLindung = D.rawakBenih(77);
+  G.tempat = new THREE.Group(); G.tempat.name = 'tempat'; G.scene.add(G.tempat);
+  peta();
+  for (const [nama, m] of barisan) binaBaris(nama, m);
+  barisan = null;
+  G.air.mesh.renderOrder = AIR;
+}
+
+export const Tempat = { rumah, benda, letak, binaBaris, perlindungan, petiSten, lampuTiang, binaPeta };
 window.Tempat = Tempat;

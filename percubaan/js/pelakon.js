@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { Orang } from './orang.js';
 import { Malam } from './malam.js';
 import { Latar } from './latar.js';
+import { Krew } from './krew.js';
 
 const POLIS = ['songkok', 'lencana', 'baju', 'seluar', 'tali_pinggang', 'kantung_peluru', 'stoking', 'pembalut', 'but'];
 const TAMBAHAN = ['beret', 'baju', 'seluar_panjang', 'tali_pinggang', 'but'];
@@ -104,13 +105,14 @@ function letakCahaya(sampan) {
 
 // ---------- dipanggil oleh misi ----------
 // Bina semua orang yang muncul kemudian. Dalam mod jelajah tiada pertempuran, jadi hanya anggota polis dibina, apabila misi memintanya.
-function sedia(permainan) {
+function sedia(permainan, api) {
   tamat(); G = permainan;
+  Krew.sedia(G, api, (wajah) => cari(wajah, { senjata: 'bren', meniarap: true, topi: true }));
   if (G.jelajah) return;
   while (musuh.length < BILANGAN) ciptaMusuh();
   simpanan = { 'Isteri anggota polis': [cari('isteri')], wanita: [cari('ibu')], budak: [cari('budak_l'), cari('budak_p')], kampung: [0, 1, 2, 3, 4, 5].map(ciptaSampan) };
 }
-function tamat() { G = null; semua = []; musuh = []; simpanan = {}; bilang = {}; giliran = 0; Orang.kosongkan(); }
+function tamat() { Krew.tamat(); G = null; semua = []; musuh = []; simpanan = {}; bilang = {}; giliran = 0; Orang.kosongkan(); }
 
 // Pengganti Dunia.binaOrang. Pulangkan null di luar misi ini, atau bagi watak yang tidak dikenali.
 function orang(jenis, nama) {
@@ -148,9 +150,10 @@ function kemaskini(dt) {
   for (const m of G.musuh) if (m.keadaan === 'mati') Orang.jatuh(m.o, dt, G.kotak);
   const lari = [...G.rakan, ...(G.keluarga || [])];
   renggangkan(lari); lari.forEach(Latar.elakKubu);
+  Krew.kemaskini(dt);
   for (const o of semua) {
     if (!o.g.parent) continue;
-    if (o.tetap) Orang.anim(o, dt, 0, 0, false); // enjin tidak menggerakkan orang di dalam sampan
+    if (o.tetap && o.kumpulan === 'kampung') Orang.anim(o, dt, 0, 0, false); // enjin tidak menggerakkan orang di dalam sampan
     Orang.jarak(o, G.camera, G.kualiti);
   }
   if (G.bantuan) G.bantuan.forEach(letakCahaya);

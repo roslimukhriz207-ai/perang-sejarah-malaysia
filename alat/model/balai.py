@@ -215,7 +215,7 @@ def anjung(b):
 
 def kubu_bawah(b):
     """Dinding papan tebal di bawah bahagian sungai, dengan dua lubang tembakan untuk Bren (x 0.3 dan 2.8)."""
-    x0, x1, z = -1.25, 4.35, -D / 2 + 0.05
+    x0, x1, z = -1.25, 4.35, -D / 2 - 0.07                        # di luar tapak dan kepala tiang batu
     lubang = [(x1 - 0.3 - 0.45, x1 - 0.3 + 0.45, 0.22, 0.62), (x1 - 2.8 - 0.45, x1 - 2.8 + 0.45, 0.22, 0.62)]
     f = lambda u, v: np.stack([u / 1.57, 0.1 - v / 1.57], -1)
     us, vs = np.unique(np.r_[np.linspace(0, x1 - x0, 11), [q for l in lubang for q in l[:2]]]), [0, 0.22, 0.42, 0.62, 0.80]

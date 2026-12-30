@@ -2,7 +2,7 @@
 
 Paksi: x ke timur, y ke atas, z ke selatan, meter. Asal model di atas tanah, di pusat bangunan.
 Gambar kayu dan zink dikongsi oleh semua bangunan dan dipasang oleh percubaan/js/tempat.js. Setiap bucu membawa:
-  COLOR_0     warna linear; alfa = cat (papan), karat (zink), kotoran (batu)
+  COLOR_0     warna linear; alfa = cat (papan), karat (zink, besi), kotoran (batu), lumut (atap), kayu yang dipotong (kulit)
   TEXCOORD_0  gambar kayu (1.57 m) atau zink (2.7 m)
   TEXCOORD_1  x = cahaya sekeliling yang sampai (0..1), y = nombor rawak bagi setiap keping
 """
@@ -14,7 +14,7 @@ import numpy as np
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 
-KAYU, ZINK = 1.57, 2.7                       # meter bagi satu gambar
+KAYU, ZINK, ATAP, KULIT = 1.57, 2.7, 2.6, 1.0   # meter bagi satu gambar
 BARIS, MULA_BARIS = 14, 76 / 2048            # papan dalam gambar kayu, dan sempadan papan pertama
 GELOMBANG = 28                               # gelombang dalam gambar zink
 ATAS = np.array([0.0, 1.0, 0.0])
@@ -233,6 +233,91 @@ class Bina:
             f = lambda u, v: np.stack([0.25 / GELOMBANG + v * 0.02, u / ZINK], -1)
             self.petak('zink', o + ATAS * 0.035, a, s, us, (0, lebar), f, np.array([0.85, 0.84, 0.8, karat]))
 
+    # ---------- atap ----------
+    def atap(self, asal, U, naik, lebar, panjang, baris=0.20, langkah=0.21, tebal=0.030, lumut=0.2):
+        """Satu lereng atap daun: barisan yang bertindih, setiap satu dengan hujung daun yang tidak rata. asal, U dan naik seperti lereng()."""
+        asal, U, naik = np.asarray(asal, float), satuan(U), satuan(naik)
+        N, v = np.cross(U, naik), -0.05
+        while v < panjang - 0.04:
+            us = np.linspace(0, lebar, max(2, int(lebar / langkah)) + 1)
+            us[1:-1] += self.r.uniform(-0.05, 0.05, len(us) - 2)
+            tepi = v + self.r.uniform(-0.055, 0.055, len(us)) + 0.02 * np.sin(us * 1.7 + self.r.uniform(0, 6))
+            atas = np.full(len(us), min(v + baris * 1.7, panjang))
+            angkat = tebal + self.r.uniform(-0.008, 0.014, len(us))
+            P = asal + us[:, None, None] * U + np.stack([tepi + 0.05, tepi, atas], 1)[..., None] * naik + np.stack([angkat * 0.1, angkat, np.full(len(us), 0.004)], 1)[..., None] * N
+            geser = self.r.uniform(0, 1, 2)
+            uv = np.stack([np.repeat((us / ATAP + geser[0])[:, None], 3, 1), -np.stack([tepi - 0.08, tepi, atas], 1) / ATAP + geser[1]], -1)
+            i = np.arange(len(us) - 1) * 3
+            q = np.concatenate([np.stack([i + a, i + 3 + a, i + 4 + a], -1) for a in (0, 1)] + [np.stack([i + a, i + 4 + a, i + 1 + a], -1) for a in (0, 1)])
+            w = np.ones((len(us), 3, 4))
+            w[..., :3] *= (self.r.uniform(0.82, 1.08) * self.r.uniform(0.9, 1.08, (len(us), 1)))[..., None] * np.array([0.62, 1.0, 0.78])[None, :, None]
+            w[..., 3] = np.clip(lumut + self.r.normal(0, 0.15, (len(us), 1)), 0, 1)
+            nn = np.stack([np.tile(satuan(-naik + N * 0.2), (len(us), 1)), np.tile(satuan(N - naik * 0.25), (len(us), 1)), np.tile(N, (len(us), 1))], 1)
+            self.tambah('atap', P.reshape(-1, 3), nn.reshape(-1, 3), uv.reshape(-1, 2), q, np.clip(w, 0, 1).reshape(-1, 4))
+            v += baris
+        # permukaan bawah, dilihat dari serambi
+        self.petak('atap', asal + U * lebar - N * 0.012, -U, naik, (0, lebar / 2, lebar), (0.03, panjang / 2, panjang), lambda u, v: np.stack([u / ATAP, -v / ATAP], -1), np.array([0.5, 0.5, 0.5, 0]))
+
+    def perabung(self, p, q, N1, N2, lebar=0.34):
+        """Perabung atap daun: lapisan yang dilipat di atas rabung."""
+        p, q = np.asarray(p, float), np.asarray(q, float)
+        d, L = satuan(q - p), np.linalg.norm(q - p)
+        us = np.linspace(0, L, int(L / 0.24) + 1)
+        for N, lain in ((satuan(N1), satuan(N2)), (satuan(N2), satuan(N1))):
+            s = np.cross(N, d)
+            s = s if s @ lain < 0 else -s
+            a, o = (d, p) if np.cross(d, s) @ N > 0 else (-d, q)
+            tepi = lebar + self.r.uniform(-0.05, 0.05, len(us))
+            P = o + us[:, None, None] * a + np.stack([np.zeros(len(us)), tepi], 1)[..., None] * s + np.array([0.075, 0.055])[None, :, None] * np.stack([np.tile(satuan(N + lain), (len(us), 1)), np.tile(N, (len(us), 1))], 1)
+            uv = np.stack([np.repeat((us / ATAP)[:, None], 2, 1), np.stack([np.zeros(len(us)), tepi], 1) / ATAP + 0.4], -1)
+            i = np.arange(len(us) - 1) * 2
+            q_ = np.concatenate([np.stack([i, i + 2, i + 3], -1), np.stack([i, i + 3, i + 1], -1)])
+            self.tambah('atap', P.reshape(-1, 3), N, uv.reshape(-1, 2), q_, np.array([0.95, 0.92, 0.9, 0.15]))
+
+    # ---------- bulat ----------
+    def silinder(self, bahan, p, q, r0, r1, n=10, warna=MENTAH, hujung=(True, True), warna_hujung=None, ruas=0.6, tak_rata=0.0, profil=None):
+        """Batang bulat dari p ke q. profil: senarai (t, jejari) menggantikan r0 dan r1; tak_rata: bahagian jejari yang rawak."""
+        p, q = np.asarray(p, float), np.asarray(q, float)
+        L, d = np.linalg.norm(q - p), satuan(q - p)
+        a = satuan(np.cross(d, (1, 0, 0) if abs(d[0]) < 0.8 else (0, 0, 1)))
+        b = np.cross(d, a)
+        ts, js = (np.linspace(0, 1, max(1, int(np.ceil(L / ruas))) + 1), None) if profil is None else (np.array([t for t, _ in profil]), np.array([j for _, j in profil]))
+        js = r0 + (r1 - r0) * ts if js is None else js
+        sudut = np.linspace(0, 2 * np.pi, n + 1)
+        lekuk = 1 + tak_rata * self.r.uniform(-1, 1, (len(ts), n + 1)) + tak_rata * np.sin(sudut * 2 + self.r.uniform(0, 6))
+        lekuk[:, -1] = lekuk[:, 0]
+        cs, sn = np.cos(sudut), np.sin(sudut)
+        R = js[:, None] * lekuk
+        P = p + (ts * L)[:, None, None] * d + (R * cs)[..., None] * a + (R * sn)[..., None] * b
+        cerun = np.gradient(js, ts * L) if len(ts) > 1 else np.zeros(len(ts))
+        nn = cs[None, :, None] * a + sn[None, :, None] * b - cerun[:, None, None] * d
+        nn = np.broadcast_to(nn, P.shape) / np.linalg.norm(np.broadcast_to(nn, P.shape), axis=-1, keepdims=True)
+        rmax = max(js.max(), 1e-3)
+        geser = self.r.uniform(0, 1, 2)
+        if bahan == 'papan':                                                  # urat kayu di sepanjang batang, dalam satu papan sahaja
+            baris = MULA_BARIS + self.r.integers(BARIS) / BARIS
+            uv = np.stack(np.broadcast_arrays((ts * L)[:, None] / KAYU + geser[0], baris + (0.14 + 0.72 * np.abs(sudut / np.pi - 1)) / BARIS), -1)
+        else:
+            t = {'kulit': KULIT, 'besi': ZINK}[bahan]
+            putar = max(1, round(2 * np.pi * rmax / t * 2)) / 2 if bahan == 'kulit' else 2 * np.pi * rmax / t
+            uv = np.stack(np.broadcast_arrays(sudut / (2 * np.pi) * putar + geser[0], (ts * L)[:, None] / t + geser[1]), -1)
+        m = n + 1
+        i, j = np.meshgrid(np.arange(len(ts) - 1), np.arange(n), indexing='ij')
+        k = (i * m + j).reshape(-1)
+        muka = np.concatenate([np.stack([k, k + 1, k + m + 1], -1), np.stack([k, k + m + 1, k + m], -1)])
+        self.tambah(bahan, P.reshape(-1, 3), nn.reshape(-1, 3), uv.reshape(-1, 2), muka, warna)
+        for ada, c, arah in ((hujung[0], 0, -1), (hujung[1], -1, 1)):
+            if not ada or js[c] < 1e-3:
+                continue
+            tepi = P[c, :-1]
+            pusat = tepi.mean(0)
+            t = np.concatenate([[pusat], tepi])
+            f = [(0, x + 1, (x + 1) % n + 1) if arah > 0 else (0, (x + 1) % n + 1, x + 1) for x in range(n)]
+            # bagi kulit: uv ialah jarak dari pusat, supaya gelang tahunan boleh dilukis
+            rel = np.stack([(t - pusat) @ a, (t - pusat) @ b], -1)
+            uvh = rel if bahan == 'kulit' else rel / (KAYU if bahan == 'papan' else ZINK) + geser
+            self.tambah(bahan, t, d * arah, uvh, f, warna if warna_hujung is None else warna_hujung)
+
     # ---------- bilik dalam ----------
     def bilik(self, x0, x1, y0, y1, z0, z1, lampu, sekat=(), perabot=()):
         """Bilik sebenar yang diterangi lampu minyak, dilihat melalui tingkap. Cahayanya dibakar; bahannya tidak menerima lampu lain."""
@@ -271,7 +356,7 @@ class Bina:
             muka(o + Y * h + Z * d, X, -Z, w, d, tua=tua)
 
     # ---------- siap ----------
-    def bayang(self, sinar=40, jauh=1.3, tanpa=('dalam', 'tanda')):
+    def bayang(self, sinar=40, jauh=1.3, tanpa=('dalam', 'tanda', 'tutup')):
         """Bahagian cahaya sekeliling yang sampai ke setiap bucu."""
         P, F, n = [], [], 0
         for nama, s in self.isi.items():

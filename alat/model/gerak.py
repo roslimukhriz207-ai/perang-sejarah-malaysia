@@ -532,6 +532,41 @@ def jatuh_sisi(r, t):
            siku=((0.1, -0.4, 1), (0.1, -1, 0.25)))
 
 
+# ---------- meniarap ----------
+BREN = V((-0.058, -0.855, 0.236))          # picu Bren apabila kaki penyangganya berdiri di tanah, berbanding pinggul
+
+
+def _tiarap(r, T, tulang, leher, kepala, kaki_, naik=0.0):
+    """Meniarap di belakang Bren: siku kanan di tanah, tangan kiri di bawah buntut. Klip ini dibuat untuk Bren, bukan raifel.
+    kaki_: {sisi: (buku lali, arah lutut, putaran tapak)}"""
+    r.mula(V((0.045, 0.0, 0.128 + naik)), rz(-5) @ rx(82))
+    badan(r, tulang, leher, kepala, (10, 16))
+    for s, (buku, lutut, tapak) in kaki_.items():
+        r.letak('thigh_' + s)
+        r.dua_tulang('thigh_' + s, 'calf_' + s, 'foot_' + s, V(buku), V(lutut))
+        r.D['foot_' + s] = tapak
+        r.letak('ball_' + s)
+    raifel(r, T + V((0, 0, GARIS)), V((0, -1, 0)), siku_kanan=V((-0.45, 0.10, -1)), tangan='r')
+    tangan(r, 'l', T + V((0.055, 0.215, 0.006)), (-0.88, -0.45, 0.02), (0.42, -0.90, 0.10), (0.85, -0.25, -0.65), jari=dict(index=(18, 48, 30), middle=(20, 52, 32), ring=(22, 54, 34), pinky=(24, 56, 34)), ibu=(-20, 6))
+
+
+def tiarap_bren(r, t):
+    n, g = math.sin(2 * math.pi * t / 2), math.sin(2 * math.pi * t / 4)
+    _tiarap(r, BREN, [rz(-5) @ rx(79), rz(-4) @ rx(73 - 0.3 * n), rz(-3) @ rx(66 - 0.5 * n)], rx(46), rz(1.5 * g) @ ry(-4) @ rx(12), {
+        'l': (V((0.265, 0.803, 0.058)), V((0.8, 0.0, -0.45)), rz(38) @ rx(158)),
+        'r': (V((-0.225, 0.818, 0.058)), V((-0.8, 0.0, -0.45)), rz(-38) @ rx(158))})
+
+
+def rangkak_bren(r, t):
+    """Merangkak ke hadapan dengan perut di tanah sambil menolak Bren: lutut bergilir ke sisi."""
+    w = 2 * math.pi * t / 1.2
+    kaki_ = {}
+    for s, d, u in (('l', 1, 0.5 - 0.5 * math.cos(w)), ('r', -1, 0.5 + 0.5 * math.cos(w))):
+        kaki_[s] = (V((d * (0.20 + 0.13 * u), 0.80 - 0.30 * u, 0.060 + 0.012 * u)), V((d, -0.2 * u, -0.40 + 0.46 * u)), rz(d * (30 + 30 * u)) @ rx(158))
+    goyang = 5 * math.cos(w)
+    _tiarap(r, BREN + V((0, 0.030 * math.sin(w), 0.010)), [ry(goyang) @ rx(80), ry(goyang * 0.6) @ rx(76), ry(-goyang * 0.3) @ rx(70)], rx(54), rz(-goyang * 0.5) @ rx(16), kaki_, 0.012)
+
+
 # ---------- sampan ----------
 DUDUK = 0.335            # atas papan duduk di atas dasar sampan
 GENGGAM = dict(index=(48, 72, 42), middle=(54, 78, 44), ring=(56, 80, 44), pinky=(58, 80, 42))
@@ -584,9 +619,10 @@ def duduk_dayung(r, t):
 
 SENAPANG = {'diri': (diri, 4.0), 'diri_bidik': (diri_bidik, 4.0), 'tunduk_bidik': (tunduk_bidik, 4.0), 'jalan': (jalan, 1.0), 'lari': (lari, None)}
 KOSONG = {'diri_kosong': (diri_kosong, 4.0), 'lari_kosong': (lari_kosong, None), 'cangkung_kosong': (cangkung_kosong, 4.0)}
+TIARAP = {'tiarap_bren': (tiarap_bren, 4.0), 'rangkak_bren': (rangkak_bren, 1.2)}
 JATUH = {'jatuh_belakang': (jatuh_belakang, 1.1), 'jatuh_depan': (jatuh_depan, 1.1), 'jatuh_sisi': (jatuh_sisi, 1.1)}
 DUDUK_SAMPAN = {'duduk_pelita': (duduk_pelita, 4.0), 'duduk_dayung': (duduk_dayung, 2.0)}
-KLIP = {'polis': SENAPANG, 'tambahan': SENAPANG, 'penyerang': {**SENAPANG, **JATUH}, 'wanita': {**SENAPANG, **KOSONG}, 'budak_l': KOSONG, 'budak_p': KOSONG, 'kampung': DUDUK_SAMPAN}
+KLIP = {'polis': {**SENAPANG, **TIARAP}, 'tambahan': SENAPANG, 'penyerang': {**SENAPANG, **JATUH}, 'wanita': {**SENAPANG, **KOSONG}, 'budak_l': KOSONG, 'budak_p': KOSONG, 'kampung': DUDUK_SAMPAN}
 # Cara bergerak yang berbeza daripada lelaki dewasa. Kain sarung menghadkan langkah.
 AYAM = 0.024
 GAYA = {'wanita': dict(jalan=1.0, lari=2.5, tempoh_lari=0.6, sempit=0.80, tapak=AYAM), 'budak_l': dict(lari=2.6, tempoh_lari=0.5, tapak=AYAM), 'budak_p': dict(lari=2.2, tempoh_lari=14 / FPS, tapak=AYAM), 'kampung': dict(tapak=AYAM)}

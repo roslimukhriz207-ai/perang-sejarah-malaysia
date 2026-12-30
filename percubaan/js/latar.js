@@ -125,16 +125,19 @@ function gambarAdunan(scene) {
 const TANAH = ['rumput', 'laterit', 'daun'];
 const PEMBUKA = `
 varying vec2 vTanah;
+varying vec4 vTebing; // xyz: arah permukaan, w: tinggi. Tanah biasa rata pada tinggi 0.
 uniform sampler2D tAdun, tWarna0, tWarna1, tWarna2, tArm0, tArm1, tArm2;
 #ifdef TANAH_PENUH
 uniform sampler2D tNormal0, tNormal1, tNormal2;
 #endif
 float terangT(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
 `;
-// Arah permukaan dikira terus dalam ruang dunia: satah ini rata, u ke +X dan v ke +Z.
+// Arah permukaan dikira terus dalam ruang dunia: u ke +X dan v ke +Z. Di tebing sungai, rumput bertukar menjadi lumpur yang basah.
 const WARNA = `
 vec2 u0 = vTanah / 2.0, u1 = vTanah / 1.9 + 0.37, u2 = vTanah / 1.5 + 0.61;
 vec4 adun = texture2D(tAdun, (vTanah - vec2(${X0}.0, ${Z0}.0)) / ${LUAS}.0);
+float lumpur = smoothstep(-0.06, -0.42, vTebing.w);
+adun = mix(adun, vec4(1.0, 0.0, 0.25 + 0.75 * smoothstep(-0.55, -1.0, vTebing.w), 0.25), lumpur);
 vec3 c0 = texture2D(tWarna0, u0).rgb, c1 = texture2D(tWarna1, u1).rgb, c2 = texture2D(tWarna2, u2).rgb;
 vec3 a0 = texture2D(tArm0, u0).rgb, a1 = texture2D(tArm1, u1).rgb, a2 = texture2D(tArm2, u2).rgb;
 vec3 tinggiT = clamp(vec3(terangT(c0) / 0.11, terangT(c1) / 0.14, terangT(c2) / 0.2), 0.0, 1.0);
@@ -152,14 +155,14 @@ vec3 aras = berat + tinggiT * 0.6 * step(0.004, berat);
 berat = max(aras - (max(aras.x, max(aras.y, aras.z)) - 0.38), 0.0) * step(0.004, berat);
 berat /= berat.x + berat.y + berat.z;
 float basah = adun.b * (1.0 - 0.5 * tinggiT.y * berat.y);
-diffuseColor.rgb = (c0 * berat.x + c1 * berat.y + c2 * berat.z) * mix(1.0, 0.55, basah);
+diffuseColor.rgb = (c0 * berat.x + c1 * berat.y + c2 * berat.z) * mix(1.0, 0.55, basah) * mix(1.0, 0.62, lumpur);
 vec3 armT = a0 * berat.x + a1 * berat.y + a2 * berat.z;
 `;
 const NORMAL = `
 #ifdef TANAH_PENUH
 vec2 nT = (texture2D(tNormal0, u0).xy * berat.x + texture2D(tNormal1, u1).xy * berat.y + texture2D(tNormal2, u2).xy * berat.z) * 2.0 - 1.0;
 nT *= mix(1.3, 0.5, basah);
-normal = normalize((viewMatrix * vec4(nT.x, 1.0, -nT.y, 0.0)).xyz);
+normal = normalize((viewMatrix * vec4(normalize(vTebing.xyz) + vec3(nT.x, 0.0, -nT.y), 0.0)).xyz);
 #endif
 `;
 const BAYANG = `
@@ -178,7 +181,7 @@ function bahanTanah(scene, penuh) {
   if (penuh) m.defines.TANAH_PENUH = '';
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, seragam);
-    sh.vertexShader = 'varying vec2 vTanah;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvTanah = (modelMatrix * vec4(transformed, 1.0)).xz;');
+    sh.vertexShader = 'varying vec2 vTanah;\nvarying vec4 vTebing;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvec4 duniaT = modelMatrix * vec4(transformed, 1.0);\nvTanah = duniaT.xz; vTebing = vec4(mat3(modelMatrix) * objectNormal, duniaT.y);');
     let f = PEMBUKA + sh.fragmentShader;
     for (const [asal, baharu] of [['#include <map_fragment>', WARNA], ['#include <normal_fragment_maps>', NORMAL],
       ['#include <roughnessmap_fragment>', 'float roughnessFactor = clamp(mix(armT.g, 0.22, basah * 0.85), 0.05, 1.0);'], ['#include <aomap_fragment>', BAYANG]]) f = f.replace(asal, baharu);
@@ -192,7 +195,37 @@ function bahanTanah(scene, penuh) {
 function tanah(scene, G) {
   const o = scene.getObjectByName('tanah');
   o.material = bahanTanah(scene, G.kualiti !== 'rendah');
+  if (susun.sungai) tebing(scene, o.material);
   return o;
+}
+
+// ---------- tebing sungai ----------
+// Satah tanah berakhir pada garis lurus. Jalur ini menyambungnya dengan pinggir yang tidak rata dan cerun lumpur hingga ke bawah air, di kedua-dua belah sungai.
+// Setiap baris: jarak dari pinggir rumput dan tinggi. Di tempat mendarat (susun.sungai.darat) pinggirnya dekat, supaya jeti dan perahu tidak tertimbus.
+const CERUN = [[0, -0.07], [0.22, -0.40], [0.62, -0.82], [1.1, -1.12], [2.3, -1.7]];
+function tebing(scene, bahan) {
+  const { darat, dekat, jauh } = susun.sungai, n1 = hingar(21), n2 = hingar(22), titik = [], segi = [], xs = [];
+  for (let x = -160; x < -64; x += 6) xs.push(x); for (let x = -64; x < 64; x += 0.5) xs.push(x); for (let x = 64; x <= 160; x += 6) xs.push(x);
+  for (const [z0, arah, y0, lebar] of [[dekat, -1, 0, 1.5], [jauh, 1, -0.1, 3]]) {
+    const mula = titik.length / 3, baris = CERUN.length + 2;
+    xs.forEach((x) => {
+      const landaiDarat = arah > 0 ? 1 : Math.min(1, ...darat.map(([d, r]) => landai(Math.abs(x - d), r, r + 2.5)));
+      const c = 0.12 + landaiDarat * lebar * (n1(x * 0.17 + 9, z0) * 0.75 + n2(x * 0.7, z0) * 0.25), kasar = (n2(x * 1.3, z0 + 3) - 0.5) * 0.16;
+      const letak = (d, y) => titik.push(x, y, z0 + arah * d);
+      letak(0, y0); letak(c * 0.6, y0 + 0.004);
+      for (const [d, y] of CERUN) letak(c + d * (0.8 + n2(x * 0.9, z0 + 7) * 0.5), Math.min(y0, y + (d ? kasar : 0)));
+    });
+    for (let i = 0; i < xs.length - 1; i++) for (let j = 0; j < baris - 1; j++) {
+      const a = mula + i * baris + j, b = a + baris;
+      segi.push(...(arah < 0 ? [a, b, b + 1, a, b + 1, a + 1] : [a, b + 1, b, a, a + 1, b + 1]));
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(titik, 3)); g.setIndex(segi); g.computeVertexNormals();
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(titik.length / 3 * 2), 2));
+  const o = new THREE.Mesh(g, bahan);
+  o.name = 'tebing'; o.receiveShadow = true;
+  scene.add(o);
 }
 
 // ---------- rumput ----------
@@ -204,7 +237,7 @@ function bolehRumput(G) {
   const kotak = G.kotak.filter((k) => !k.lalu).map((k) => ({ k, jarak: k.rendah && k.y1 === 1.08 ? 1.2 : 0.6 }));
   const { data } = G.adunTanah.image;
   return (x, z) => {
-    if (z < -34 || Math.abs(x) > 62 || z > 70) return false;
+    if (z < -36 || Math.abs(x) > 62 || z > 70) return false;
     if (z > susun.jalan.z0 - 1.2 && z < susun.jalan.z1 + 1.2) return false;
     for (const { k, jarak } of kotak) if (x > k.x0 - jarak && x < k.x1 + jarak && z > k.z0 - jarak && z < k.z1 + jarak) return false;
     if (x < X0 || x >= X0 + LUAS || z >= Z0 + LUAS) return true;
@@ -230,7 +263,7 @@ function rumput(scene, bil, terima, R) {
   let n = 0;
   for (let cubaan = 0; n < bil && cubaan < bil * 40; cubaan++) {
     // lebih separuh ditanam di sekitar balai, tempat pemain berada
-    const dekat = R() < 0.6, x = dekat ? (R() - 0.5) * 52 : (R() - 0.5) * 96, z = dekat ? -34 + R() * 50 : -33.5 + R() * 80;
+    const dekat = R() < 0.6, x = dekat ? (R() - 0.5) * 52 : (R() - 0.5) * 96, z = dekat ? -35.9 + R() * 51.9 : -33.5 + R() * 80;
     if (tompok(x * 0.35, z * 0.35) < R() * 0.75 || !terima(x, z)) continue;
     const jenis = Math.floor(R() * 3), kunci = jenis + ':' + Math.floor(x / SEL) + ':' + Math.floor(z / SEL), sk = 0.8 + R() * 0.7;
     m.compose(p.set(x, 0, z), q.setFromEuler(e.set((R() - 0.5) * 0.2, R() * 6.283, (R() - 0.5) * 0.2)), s.set(sk, sk * (0.75 + R() * 0.5), sk));

@@ -61,7 +61,29 @@ Semua orang dalam misi ini dibuat dalam `alat/model/orang.py`: wajah dan bentuk 
 | `zink-warna.ktx2` | Bumbung zink, warna | https://polyhaven.com/a/corrugated_iron_02 | Jenelle van Heerden, Sergej Majboroda | CC0 |
 | `zink-normal.ktx2` | Bumbung zink, bentuk permukaan | https://polyhaven.com/a/corrugated_iron_02 | Jenelle van Heerden, Sergej Majboroda | CC0 |
 | `zink-arm.ktx2` | Bumbung zink, bayang, kekasaran, logam | https://polyhaven.com/a/corrugated_iron_02 | Jenelle van Heerden, Sergej Majboroda | CC0 |
+| `atap-warna.ktx2` | Bumbung atap daun, warna | https://polyhaven.com/a/thatch_roof_angled | Rob Tuytel, Dimitrios Savva | CC0 |
+| `atap-normal.ktx2` | Bumbung atap daun, bentuk permukaan | https://polyhaven.com/a/thatch_roof_angled | Rob Tuytel, Dimitrios Savva | CC0 |
+| `kulit-warna.ktx2` | Kulit kayu, warna | https://polyhaven.com/a/bark_brown_02 | Rob Tuytel | CC0 |
+| `kulit-normal.ktx2` | Kulit kayu, bentuk permukaan | https://polyhaven.com/a/bark_brown_02 | Rob Tuytel | CC0 |
 | `balai.glb` | Balai polis Bukit Kepong dan papan tandanya | Dibuat sendiri: `alat/model/balai.py` | Projek ini | CC0 |
+| `berek.glb` | Berek keluarga polis | Dibuat sendiri: `alat/model/bangunan.py` | Projek ini | CC0 |
+| `dapur.glb` | Dapur berek | Dibuat sendiri: `alat/model/bangunan.py` | Projek ini | CC0 |
+| `pejabat.glb` | Pejabat ketua kampung | Dibuat sendiri: `alat/model/bangunan.py` | Projek ini | CC0 |
+| `rumah.glb` | Rumah kampung | Dibuat sendiri: `alat/model/bangunan.py` | Projek ini | CC0 |
+| `rumah_jauh.glb` | Rumah kampung yang jauh | Dibuat sendiri: `alat/model/bangunan.py` | Projek ini | CC0 |
+| `jeti.glb` | Jeti kayu di Sungai Muar | Dibuat sendiri: `alat/model/sungai.py` | Projek ini | CC0 |
+| `sampan.glb` | Sampan | Dibuat sendiri: `alat/model/sungai.py` | Projek ini | CC0 |
+| `bot.glb` | Bot motor polis tanpa sebarang tanda | Dibuat sendiri: `alat/model/sungai.py` | Projek ini | CC0 |
+| `balak.glb` | Timbunan balak | Dibuat sendiri: `alat/model/barang.py` | Projek ini | CC0 |
+| `tong.glb` | Tong minyak | Dibuat sendiri: `alat/model/barang.py` | Projek ini | CC0 |
+| `tunggul.glb` | Tunggul kayu | Dibuat sendiri: `alat/model/barang.py` | Projek ini | CC0 |
+| `kereta.glb` | Kereta lembu | Dibuat sendiri: `alat/model/barang.py` | Projek ini | CC0 |
+| `peti.glb` | Peti peluru | Dibuat sendiri: `alat/model/barang.py` | Projek ini | CC0 |
+| `peti_sten.glb` | Peti senapang yang terbuka | Dibuat sendiri: `alat/model/barang.py` | Projek ini | CC0 |
+| `tiang_pagar.glb` | Tiang pagar kawat berduri | Dibuat sendiri: `alat/model/barang.py` | Projek ini | CC0 |
+| `tiang_lampu.glb` | Tiang lampu di sudut halaman | Dibuat sendiri: `alat/model/barang.py` | Projek ini | CC0 |
+| `tiang_pelita.glb` | Tiang pelita di tangga balai | Dibuat sendiri: `alat/model/barang.py` | Projek ini | CC0 |
+| `pelita.glb` | Pelita tangan di tangga balai | https://polyhaven.com/a/Lantern_01 | Rajil Jose Macatangay | CC0 |
 | `rumput.glb` | Rumpun rumput; warna diambil daripada gambar tanah berumput | https://polyhaven.com/a/sparse_grass | Amal Kumar | CC0 |
 
 ## Kod pihak ketiga dalam permainan

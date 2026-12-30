@@ -38,7 +38,11 @@ const TEKSTUR = {
   'papan-arm': ['weathered_plank_siding_arm', 'data', 1024],
   'zink-warna': ['corrugated_iron_02_diff', 'warna', 1024],
   'zink-normal': ['corrugated_iron_02_nor_gl', 'normal', 1024],
-  'zink-arm': ['corrugated_iron_02_arm', 'data', 1024]
+  'zink-arm': ['corrugated_iron_02_arm', 'data', 1024],
+  'atap-warna': ['thatch_roof_angled_diff', 'warna', 1024],
+  'atap-normal': ['thatch_roof_angled_nor_gl', 'normal', 1024],
+  'kulit-warna': ['bark_brown_02_diff', 'warna', 1024],
+  'kulit-normal': ['bark_brown_02_nor_gl', 'normal', 1024]
 };
 
 // Model yang dipegang pemain dilihat dari sangat dekat, jadi warnanya juga UASTC supaya tidak berpetak-petak.

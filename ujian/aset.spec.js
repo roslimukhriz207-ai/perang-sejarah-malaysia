@@ -288,7 +288,7 @@ test('pelakon: had segi tiga dan saiz fail', async () => {
 // ---------- gerakan ----------
 const SENAPANG = { diri: 4, diri_bidik: 4, tunduk_bidik: 4, jalan: 1, lari: 0.7 }, KOSONG = { diri_kosong: 4, lari_kosong: 0.6, cangkung_kosong: 4 }, JATUH = { jatuh_belakang: 1.1, jatuh_depan: 1.1, jatuh_sisi: 1.1 };
 const KLIP = {
-  polis: SENAPANG, tambahan: SENAPANG, penyerang: { ...SENAPANG, ...JATUH }, wanita: { ...SENAPANG, ...KOSONG, lari: 0.6 },
+  polis: { ...SENAPANG, tiarap_bren: 4, rangkak_bren: 1.2 }, tambahan: SENAPANG, penyerang: { ...SENAPANG, ...JATUH }, wanita: { ...SENAPANG, ...KOSONG, lari: 0.6 },
   budak_l: { ...KOSONG, lari_kosong: 0.5 }, budak_p: { ...KOSONG, lari_kosong: 14 / 30 }, kampung: { duduk_pelita: 4, duduk_dayung: 2 }
 };
 const tamat = (a) => Math.max(...a.listSamplers().map((s) => { const t = s.getInput(); return t.getScalar(t.getCount() - 1); }));

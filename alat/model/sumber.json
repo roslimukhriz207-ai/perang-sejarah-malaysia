@@ -548,6 +548,78 @@
       "sumber": "https://polyhaven.com/a/corrugated_iron_02",
       "pencipta": "Jenelle van Heerden, Sergej Majboroda",
       "lesen": "CC0"
+    },
+    {
+      "ke": "polyhaven/thatch_roof_angled_diff.jpg",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/thatch_roof_angled/thatch_roof_angled_diff_2k.jpg",
+      "sha256": "dd544436986e9be6ae80996fbd132c67b38c81e8ed1b7c4384a961efe87460b7",
+      "sumber": "https://polyhaven.com/a/thatch_roof_angled",
+      "pencipta": "Rob Tuytel, Dimitrios Savva",
+      "lesen": "CC0"
+    },
+    {
+      "ke": "polyhaven/thatch_roof_angled_nor_gl.jpg",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/thatch_roof_angled/thatch_roof_angled_nor_gl_2k.jpg",
+      "sha256": "e7b71772b830fb1a45f82cb796ace9233e5c331f4c3410aba142d8c69a8710e0",
+      "sumber": "https://polyhaven.com/a/thatch_roof_angled",
+      "pencipta": "Rob Tuytel, Dimitrios Savva",
+      "lesen": "CC0"
+    },
+    {
+      "ke": "polyhaven/bark_brown_02_diff.jpg",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/bark_brown_02/bark_brown_02_diff_2k.jpg",
+      "sha256": "285051e34826ace29f4ab438ad35cc1201b2aae0a6157a5f3c0bf6667bbc539e",
+      "sumber": "https://polyhaven.com/a/bark_brown_02",
+      "pencipta": "Rob Tuytel",
+      "lesen": "CC0"
+    },
+    {
+      "ke": "polyhaven/bark_brown_02_nor_gl.jpg",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/bark_brown_02/bark_brown_02_nor_gl_2k.jpg",
+      "sha256": "aaba4529c3167a7811b4dbf5b4327d054a166c2fc8ea08ebd249a2692adace41",
+      "sumber": "https://polyhaven.com/a/bark_brown_02",
+      "pencipta": "Rob Tuytel",
+      "lesen": "CC0"
+    },
+    {
+      "ke": "polyhaven/Lantern_01/Lantern_01_1k.gltf",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/Lantern_01/Lantern_01_1k.gltf",
+      "sha256": "d3f8d7a7afec96d55d3b7f20c3e329c909d19d37047902a826bc157f77c27819",
+      "sumber": "https://polyhaven.com/a/Lantern_01",
+      "pencipta": "Rajil Jose Macatangay",
+      "lesen": "CC0"
+    },
+    {
+      "ke": "polyhaven/Lantern_01/textures/Lantern_01_brass_arm_1k.jpg",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/Lantern_01/Lantern_01_brass_arm_1k.jpg",
+      "sha256": "479e7105b170713373fdcca0c2f7dcce81913990f60cd4cfba1631f80f550191",
+      "sumber": "https://polyhaven.com/a/Lantern_01",
+      "pencipta": "Rajil Jose Macatangay",
+      "lesen": "CC0"
+    },
+    {
+      "ke": "polyhaven/Lantern_01/Lantern_01.bin",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/4k/Lantern_01/Lantern_01.bin",
+      "sha256": "cb0c7eaaea361546201ba1c4324581ac7147c221851657b6e23d2f854beabe49",
+      "sumber": "https://polyhaven.com/a/Lantern_01",
+      "pencipta": "Rajil Jose Macatangay",
+      "lesen": "CC0"
+    },
+    {
+      "ke": "polyhaven/Lantern_01/textures/Lantern_01_brass_nor_gl_1k.jpg",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/Lantern_01/Lantern_01_brass_nor_gl_1k.jpg",
+      "sha256": "95f89554c659712c7591a2a3d61178c9c0c0ef2c26e133005f24e2366a10f9b8",
+      "sumber": "https://polyhaven.com/a/Lantern_01",
+      "pencipta": "Rajil Jose Macatangay",
+      "lesen": "CC0"
+    },
+    {
+      "ke": "polyhaven/Lantern_01/textures/Lantern_01_brass_diff_1k.jpg",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/Lantern_01/Lantern_01_brass_diff_1k.jpg",
+      "sha256": "d19d4c9417719a89ad824ce3a142f38f5e58c47b8640edca5eacca66918b608e",
+      "sumber": "https://polyhaven.com/a/Lantern_01",
+      "pencipta": "Rajil Jose Macatangay",
+      "lesen": "CC0"
     }
   ]
 }

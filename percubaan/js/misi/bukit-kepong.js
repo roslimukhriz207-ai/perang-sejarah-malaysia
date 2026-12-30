@@ -21,6 +21,14 @@ if (new URLSearchParams(location.search).get('asal') !== '1') window.MISI['bukit
       rumah: { x: -33, z: -11, w: 6, d: 6, kotak: [kotak(-36.3, -29.7, -14.3, -7.7, 6)] },
       jeti: { x: -15, z: -40, w: 2.2, d: 9, kotak: [] }
     },
+    kampungJauh: [[-66, -27, 0.4], [-67, -15, 1.2], [-65, -2, 0.1]], // rumah di luar jangkauan pemain: [x, z, putar]
+    // dekat, jauh: hujung satah tanah di setiap belah sungai; darat: tempat mendarat [x, separuh lebar]
+    sungai: { dekat: -36, jauh: -73, darat: [[-14.3, 3.4], [9.6, 1.4]], bot: [-12.75, -41, 0.02], sampan: [[-18.2, -41.6, -0.08], [-17.1, -46.2, 0.5], [9.6, -39.4, 0.12]] },
+    // Dua pasukan Bren di bawah bahagian sungai balai. keluar: merangkak ke timur apabila balai terbakar; lari: ke kubu tenggara
+    krewBren: [
+      { x: 0.3, z: -23.6, wajah: 'konstabel_a', arah: -8, lambat: 1.6, keluar: [{ x: 1.4, z: -22.95 }, { x: 8.1, z: -22.9 }], lari: [{ x: 9.6, z: -20 }, { x: 9.6, z: -10 }, { x: 10.7, z: -8.6 }, { x: 12.3, z: -5.7 }] },
+      { x: 2.8, z: -23.6, wajah: 'konstabel_b', arah: 9, lambat: 0.4, keluar: [{ x: 3.8, z: -22.95 }, { x: 8.1, z: -22.9 }], lari: [{ x: 9.6, z: -20 }, { x: 9.6, z: -10 }, { x: 10.7, z: -8.6 }, { x: 13.9, z: -7.6 }] }
+    ],
     // pusat, jejari, sudut mula dan akhir tembok (x = cos, z = sin)
     kubu: {
       selatan: [-12, -7.5, 2.6, 0.15, PI - 0.15],
@@ -65,8 +73,11 @@ if (new URLSearchParams(location.search).get('asal') !== '1') window.MISI['bukit
     // Kawat berduri: [x, z, x, z]. Ia menahan pemain sahaja, bukan peluru dan bukan penyerang.
     pagar: [[-19, -34.6, 7.5, -34.6], [11.5, -34.6, 17, -34.6], [17, -34.6, 17, -1.5], [-13.5, -1.5, 17, -1.5], [-19, -1.5, -15.5, -1.5], [-19, -17.5, -19, -1.5], [-19, -24, -19, -21.5], [-19, -34.6, -19, -32]],
     pagarPutus: [[-19, -32, -19, -24]], // dipotong oleh penyerang; terbaring mulai peringkat 4
-    // nyala: pelita yang mendapat lampu sebenar; yang pertama paling dekat dengan pemain pada permulaan
-    pelita: [{ x: -17.9, z: -2.6, t: 3.2, nyala: true }, { x: -10, z: -19.2, t: 2.2, nyala: true }, { x: 15.9, z: -33.5, t: 3.2 }, { x: 15.9, z: -2.6, t: 3.2 }, { x: -17.9, z: -33.5, t: 3.2 }],
+    // nyala: lampu yang mendapat cahaya sebenar; yang pertama paling dekat dengan pemain pada permulaan. Lampu sudut menghadap ke halaman.
+    pelita: [
+      { x: -17.9, z: -2.6, jenis: 'sudut', putar: PI / 4, nyala: true }, { x: -10, z: -19.2, jenis: 'tangga', putar: PI / 2, nyala: true },
+      { x: 15.9, z: -33.5, jenis: 'sudut', putar: PI * 1.25 }, { x: 15.9, z: -2.6, jenis: 'sudut', putar: PI * 0.75 }, { x: -17.9, z: -33.5, jenis: 'sudut', putar: -PI / 4 }
+    ],
     peti: { sten: { x: -13.4, z: -9.9 }, timur: { x: 11.9, z: -15.9 }, barat: { x: -11.9, z: -18.3 }, sungai: { x: 12.7, z: -23.3 } },
     dokumen: { balai: { x: -10.6, z: -18.6 }, 'rancangan-briggs': { x: -22.6, z: -19 }, pengganas: { x: 9, z: 14 } },
     jelajah: {
@@ -85,59 +96,48 @@ if (new URLSearchParams(location.search).get('asal') !== '1') window.MISI['bukit
   function binaPeta() {
     const scene = G.scene, kualiti = G.kualiti, bayang = kualiti === 'tinggi';
     const R = D.rawakBenih(1950);
-    const tx = D.binaTekstur();
+    const tx = D.binaTekstur(), tempat = window.Tempat;
     G.kotak = [];
     G.had = { x0: -62, x1: 62, z0: -35.2, z1: 70 };
 
     // tanah: bahannya, jalan raya dan denai datang daripada latar.js
     const tanah = new T.Mesh(new T.PlaneGeometry(320, 320), D.bahan('tanah', 70, 70));
     tanah.name = 'tanah'; tanah.rotation.x = -PI / 2; tanah.position.set(0, 0, 124); tanah.receiveShadow = bayang; scene.add(tanah);
-    // tebing sungai (condong)
-    const tebing = new T.Mesh(new T.PlaneGeometry(320, 6), D.bahan('tanah', 60, 1)); tebing.material.color.setRGB(0.35, 0.3, 0.22);
-    tebing.rotation.x = -PI / 2 - 0.25; tebing.position.set(0, -0.72, -38.9); scene.add(tebing);
-    // tebing seberang
+    // tanah di seberang sungai; tebing di kedua-dua belah dibina oleh latar.js
     const seberang = new T.Mesh(new T.PlaneGeometry(320, 120), D.bahan('tanah', 60, 22)); seberang.material.color.setRGB(0.32, 0.36, 0.24);
-    seberang.rotation.x = -PI / 2; seberang.position.set(0, -0.1, -130); scene.add(seberang);
+    seberang.rotation.x = -PI / 2; seberang.position.set(0, -0.1, SUSUN.sungai.jauh - 60); scene.add(seberang);
     G.air = D.binaAir(scene, -160, 160, -72, -36, -1.05);
     // bangunan
-    const B = SUSUN.bina, rumah = (nama, o) => {
-      const { x, z, w, d, kotak } = B[nama];
+    const B = SUSUN.bina, rumah = (nama, putar) => {
+      const { x, z, kotak } = B[nama];
       G.kotak.push(...kotak);
-      return D.binaRumah(scene, { x, z, w, d, serambi: false, bayang, ...o });
+      return tempat.rumah(nama, x, z, putar);
     };
-    G.balai = rumah('balai', { model: 'balai' });
-    G.berek = rumah('berek', { tinggiLantai: 1.0, tinggiDinding: 2.4, bumbung: 'atap', cahayaDalam: 0xa86a2a });
-    rumah('dapur', { tinggiLantai: 0.12, tinggiDinding: 2.0, bumbung: 'atap' });
-    rumah('pejabat', { tinggiLantai: 1.5, tinggiDinding: 2.3, bumbung: 'atap', cahayaDalam: 0x8a5a26 });
-    rumah('rumah', { tinggiLantai: 1.5, tinggiDinding: 2.3, bumbung: 'atap' });
+    G.balai = rumah('balai');
+    G.berek = rumah('berek');
+    G.dapur = rumah('dapur');
+    rumah('pejabat', PI / 2); // tangganya menghadap ke timur, ke arah balai
+    rumah('rumah');
+    for (const [x, z, putar] of SUSUN.kampungJauh) tempat.benda('rumah_jauh', x, 0, z, putar);
     // jeti & sampan
-    const J = B.jeti, jeti = new T.Mesh(new T.BoxGeometry(J.w, 0.15, J.d), D.bahan('papan', 1, 3)); jeti.position.set(J.x, -0.2, J.z); scene.add(jeti);
-    for (let i = 0; i < 4; i++) { const t = new T.Mesh(new T.CylinderGeometry(0.1, 0.1, 2), D.bahan('#2b1e12')); t.position.set(J.x + (i % 2 ? 1 : -1), -0.9, -36.5 - Math.floor(i / 2) * 7); scene.add(t); }
-    for (const [x, z, putar] of [[-12.6, -41, 0.05], [-17.4, -43, -0.08], [9.6, -38.2, 0.12]]) D.binaSampan(scene, x, -1.32, z, putar);
+    const [bx, bz, bputar] = SUSUN.sungai.bot;
+    G.sungai = { jeti: tempat.benda('jeti', B.jeti.x, 0, B.jeti.z), bot: tempat.benda('bot', bx, -1.05, bz, bputar), sampan: SUSUN.sungai.sampan.map(([x, z, putar]) => tempat.benda('sampan', x, -1.32, z, putar)) };
 
     // kubu pasir
     G.posisi = SUSUN.posisi;
-    for (const [x, z, jejari, mula, akhir] of Object.values(SUSUN.kubu)) G.kotak.push(...D.binaKubuPasir(scene, x, z, jejari, mula, akhir, bayang));
+    for (const [x, z, jejari, mula, akhir] of Object.values(SUSUN.kubu)) G.kotak.push(...D.binaKubuPasir(G.tempat, x, z, jejari, mula, akhir, bayang));
+    G.pagar = window.Pagar.bina(G, SUSUN);
     // peti peluru & senjata
-    function peti(x, z, warna) {
-      const m = new T.Mesh(new T.BoxGeometry(0.9, 0.45, 0.5), new T.MeshStandardMaterial({ color: warna || 0x3e4a2e, roughness: 0.8 }));
-      m.position.set(x, 0.23, z); m.castShadow = bayang; scene.add(m); return m;
-    }
     const { sten, ...peluru } = SUSUN.peti;
-    G.petiSten = peti(sten.x, sten.z, 0x4a3a22);
-    for (const { x, z } of Object.values(peluru)) peti(x, z);
-    // tiang pelita
-    G.pelita = [];
-    function tiangPelita(x, z, tinggi) {
-      const t = new T.Mesh(new T.BoxGeometry(0.12, tinggi, 0.12), D.bahan('#2a1e12')); t.position.set(x, tinggi / 2, z); scene.add(t);
-      const ml = new T.MeshBasicMaterial({ color: 0xffc070 }); ml.color.setRGB(5.5, 3.0, 1.1); D.tandaLinear && D.tandaLinear(ml);
-      const l = new T.Mesh(new T.BoxGeometry(0.16, 0.24, 0.16), ml); l.position.set(x, tinggi + 0.1, z); scene.add(l);
-      const tudung = new T.Mesh(new T.ConeGeometry(0.2, 0.12, 8), D.bahan('#1d1d1d')); tudung.position.set(x, tinggi + 0.28, z); scene.add(tudung);
+    G.petiSten = tempat.petiSten(sten.x, sten.z);
+    Object.values(peluru).forEach(({ x, z }, i) => tempat.letak('peti', x, 0, z, [0.12, -0.2, 0.08][i]));
+    // lampu di sudut halaman dan di tangga
+    G.pelita = SUSUN.pelita.map(({ x, z, jenis, putar, nyala }) => {
+      const l = tempat.lampuTiang(x, z, jenis, putar);
       const s = new T.Sprite(new T.SpriteMaterial({ map: tx.cahaya, color: 0xffa040, blending: T.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.7 }));
-      s.position.set(x, tinggi + 0.1, z); s.scale.set(2.2, 2.2, 1); scene.add(s);
-      G.pelita.push({ x, y: tinggi + 0.1, z, sprite: s, lampu: l });
-    }
-    for (const { x, z, t, nyala } of SUSUN.pelita) { tiangPelita(x, z, t); G.pelita.at(-1).nyala = !!nyala; }
+      s.position.set(l.x, l.y, l.z); s.scale.set(2.2, 2.2, 1); scene.add(s);
+      return { ...l, sprite: s, nyala: !!nyala };
+    });
 
     // pokok getah (ladang) di selatan
     const getah = [];
@@ -181,7 +181,7 @@ if (new URLSearchParams(location.search).get('asal') !== '1') window.MISI['bukit
         const dx = sasaranX - x, dz = sasaranZ - z, d = Math.hypot(dx, dz);
         const ox = x + dx / d * 0.95, oz = z + dz / d * 0.95;
         const jenis = ['balak', 'tong', 'tunggul', 'balak', 'kereta'][Math.floor(R() * 5)];
-        const kb = D.binaPerlindungan(scene, ox, oz, dx / d, dz / d, jenis, R);
+        const kb = tempat.perlindungan(ox, oz, dx / d, dz / d, jenis, R);
         G.kotak.push(kb);
         return { x, z, diambil: null };
       });
@@ -338,7 +338,7 @@ if (new URLSearchParams(location.search).get('asal') !== '1') window.MISI['bukit
     G.bantuan = [];
     for (let i = 0; i < 3; i++) {
       const s = new T.Group();
-      s.add(D.binaSampan(null, 0, -0.22, 0, PI / 2, 5.5));
+      const badan = window.Tempat.benda('sampan', 0, -0.22, 0, PI / 2, null); badan.scale.z = 1.1; s.add(badan); // 5.5 m
       for (let k = 0; k < 2; k++) {
         const o = D.binaOrang('kampung', { pelita: k === 0, bayang: false });
         o.g.position.set(-1 + k * 1.8, 0.2, 0); o.pinggul.position.y = 0.6; s.add(o.g);
@@ -378,7 +378,7 @@ if (new URLSearchParams(location.search).get('asal') !== '1') window.MISI['bukit
   function zon() {
     const SENJATA = A.SENJATA;
     G.zon.push({ x: G.petiSten.position.x, z: G.petiSten.position.z, r: 2.2, label: 'Ambil senapang Sten', aktif: () => !G.adaKedua && !G.jelajah && G.peringkat >= 1, lakukan: () => {
-      G.adaKedua = true; G.petiSten.material.color.set(0x2a2016); window.Bunyi.klik('isi');
+      G.adaKedua = true; G.petiSten.ambil(); window.Bunyi.klik('isi');
       tukarSenjata('sten'); bukaCatatan('sten');
       dialog('', 'Tekan Q / TUKAR untuk bertukar antara Lee-Enfield dan Sten.', 4);
     } });
