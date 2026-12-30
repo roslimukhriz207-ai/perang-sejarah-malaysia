@@ -125,6 +125,44 @@ test.describe('jeda', () => {
   });
 });
 
+test.describe('butang dalam lapisan', () => {
+  test('menu jeda muat pada skrin 1280x720 tanpa skrol', async ({ p }) => {
+    await p.page.setViewportSize({ width: 1280, height: 720 });
+    await p.buka();
+    await p.mula('darurat');
+    await p.jeda();
+    for (const b of await butang(p, '#lapisJeda', BUTANG_JEDA)) {
+      expect(b.tinggi, b.id).toBeGreaterThanOrEqual(48); // tinggi minimum .btn
+      expect(b.tinggi, b.id).toBeLessThan(60);
+    }
+    const kotak = await p.keadaan(() => { const k = document.querySelector('#lapisJeda .kotakLapisan'); return { kandungan: k.scrollHeight, ruang: k.clientHeight }; });
+    expect(kotak.kandungan).toBeLessThanOrEqual(kotak.ruang);
+  });
+
+  test('butang sebaris dalam lapisan kalah sama lebar', async ({ p }) => {
+    await p.page.setViewportSize({ width: 1280, height: 720 });
+    await p.buka();
+    await semakBarisKalah(p);
+  });
+
+  test.describe('telefon', () => {
+    test.use({ viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true });
+
+    test('semua butang menu jeda nampak tanpa skrol', async ({ p }) => {
+      await p.buka();
+      await p.mula('darurat');
+      await p.jeda();
+      const bawahKotak = await p.keadaan(() => document.querySelector('#lapisJeda .kotakLapisan').getBoundingClientRect().bottom);
+      for (const b of await butang(p, '#lapisJeda', BUTANG_JEDA)) expect(b.bawah, b.id).toBeLessThan(bawahKotak);
+    });
+
+    test('butang sebaris dalam lapisan kalah sama lebar', async ({ p }) => {
+      await p.buka();
+      await semakBarisKalah(p);
+    });
+  });
+});
+
 test.describe('bunyi', () => {
   test('suasana dan muzik senyap semasa jeda, dan kembali selepas disambung', async ({ p }) => {
     await pasangMeter(p);
@@ -188,6 +226,23 @@ test.describe('naratif', () => {
   });
 });
 
+const BUTANG_JEDA = ['btnSambung', 'btnJedaCatatan', 'btnJedaUlang', 'btnJedaKeluar'];
+// kedudukan dan saiz butang yang dinamakan dalam satu lapisan
+function butang(p, lapisan, id) {
+  return p.keadaan(([l, senarai]) => senarai.map((i) => {
+    const r = document.querySelector(l + ' #' + i).getBoundingClientRect();
+    return { id: i, atas: r.top, bawah: r.bottom, lebar: r.width, tinggi: r.height };
+  }), [lapisan, id]);
+}
+// "Cuba lagi" dan "Keluar ke menu" duduk sebelah-menyebelah dan berkongsi lebar yang sama
+async function semakBarisKalah(p) {
+  await p.keadaan(() => document.getElementById('lapisKalah').classList.add('aktif'));
+  const [ulang, keluar] = await butang(p, '#lapisKalah', ['btnKalahUlang', 'btnKalahKeluar']);
+  expect(keluar.atas).toBe(ulang.atas);
+  expect(keluar.lebar).toBeCloseTo(ulang.lebar, 0);
+  expect(ulang.lebar).toBeGreaterThan(180);
+  expect(ulang.tinggi).toBeLessThan(60);
+}
 function sembunyi(p, ya) {
   return p.keadaan((v) => {
     Object.defineProperty(document, 'hidden', { configurable: true, value: v });
