@@ -90,7 +90,7 @@ function pasang() {
   G.scene.traverse((o) => {
     if (!o.isMesh || !o.material.isMeshStandardMaterial) return;
     if (G.kualiti === 'sederhana') bayangSederhana(o);
-    if (o.isInstancedMesh && sfera(o).radius > 25) pokok.push(o);
+    if (o.userData.pokok || (o.isInstancedMesh && sfera(o).radius > 25)) pokok.push(o);
   });
   pokok = pokok.filter((o) => o.castShadow);
 }
@@ -100,10 +100,11 @@ const sfera = (o) => { const b = o.isInstancedMesh ? o : o.geometry; b.computeBo
 // Enjin hanya menandakan bayang pada kualiti tinggi. Pada sederhana, tandakan benda di sekitar pelita sahaja.
 function bayangSederhana(o) {
   o.receiveShadow = true;
+  if (o.userData.pokok) return;
   const bola = sfera(o);
   o.updateWorldMatrix(true, false);
   const pusat = bola.center.clone().applyMatrix4(o.matrixWorld);
-  o.castShadow = !o.material.transparent && !/^rumpun/.test(o.name) && bola.radius < 12 && pusat.distanceTo(lampu[0].position) < JARAK + bola.radius;
+  o.castShadow = !o.material.transparent && bola.radius < 12 && pusat.distanceTo(lampu[0].position) < JARAK + bola.radius;
 }
 
 function kemaskini() {

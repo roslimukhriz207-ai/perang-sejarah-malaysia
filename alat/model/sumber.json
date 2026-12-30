@@ -620,6 +620,86 @@
       "sumber": "https://polyhaven.com/a/Lantern_01",
       "pencipta": "Rajil Jose Macatangay",
       "lesen": "CC0"
+    },
+    {
+      "ke": "polyhaven/island_tree_02_leaves_diff.jpg",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/island_tree_02/island_tree_02_leaves_diff_1k.jpg",
+      "sha256": "f56d762a1507754752abf164cc12acbc1e87ce87fa609ac44b98a1b0037c89d8",
+      "sumber": "https://polyhaven.com/a/island_tree_02",
+      "pencipta": "Rob Tuytel, Rico Cilliers",
+      "lesen": "CC0"
+    },
+    {
+      "ke": "polyhaven/island_tree_02_leaves_alpha.png",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/1k/island_tree_02/island_tree_02_leaves_alpha_1k.png",
+      "sha256": "f4341f147988dbe6b58d9ca841a8f0e4bcff25bc40d05f9877da82006d489c39",
+      "sumber": "https://polyhaven.com/a/island_tree_02",
+      "pencipta": "Rob Tuytel, Rico Cilliers",
+      "lesen": "CC0"
+    },
+    {
+      "ke": "polyhaven/island_tree_02_leaves_nor_gl.jpg",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/island_tree_02/island_tree_02_leaves_nor_gl_1k.jpg",
+      "sha256": "07ba461c0c95da4e49a42981766bdb6191d4c3c4d815796c082266dcc3cecdb8",
+      "sumber": "https://polyhaven.com/a/island_tree_02",
+      "pencipta": "Rob Tuytel, Rico Cilliers",
+      "lesen": "CC0"
+    },
+    {
+      "ke": "polyhaven/bark_platanus_diff.jpg",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/bark_platanus/bark_platanus_diff_2k.jpg",
+      "sha256": "68b2a75c71674dce0a1139aa0602df7b7e6d26cc0b3286f6e1e6bf33965cfd17",
+      "sumber": "https://polyhaven.com/a/bark_platanus",
+      "pencipta": "Dimitrios Savva",
+      "lesen": "CC0"
+    },
+    {
+      "ke": "polyhaven/bark_platanus_nor_gl.jpg",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/bark_platanus/bark_platanus_nor_gl_2k.jpg",
+      "sha256": "6c4739aa0c2393661d3bef8368a27de8d3785c9445f98bc94c9a148154ed54ae",
+      "sumber": "https://polyhaven.com/a/bark_platanus",
+      "pencipta": "Dimitrios Savva",
+      "lesen": "CC0"
+    },
+    {
+      "ke": "polyhaven/palm_tree_bark_diff.jpg",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/palm_tree_bark/palm_tree_bark_diff_2k.jpg",
+      "sha256": "808b70b2b1f94d292b689e71ca761b99e2c1593706883495c041b6bf36b6bab4",
+      "sumber": "https://polyhaven.com/a/palm_tree_bark",
+      "pencipta": "Dimitrios Savva, Rico Cilliers",
+      "lesen": "CC0"
+    },
+    {
+      "ke": "polyhaven/palm_tree_bark_nor_gl.jpg",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/palm_tree_bark/palm_tree_bark_nor_gl_2k.jpg",
+      "sha256": "b22e8b4498d7a6db6593a4f93aee33811120f0aaf61313ee3b71897526678d21",
+      "sumber": "https://polyhaven.com/a/palm_tree_bark",
+      "pencipta": "Dimitrios Savva, Rico Cilliers",
+      "lesen": "CC0"
+    },
+    {
+      "ke": "polyhaven/fern_02/textures/fern_02_diff_1k.jpg",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/fern_02/fern_02_diff_1k.jpg",
+      "sha256": "a828a6e7b4c01c826911e2eac4b3afc7457dab7b3b392a31c681ed88b7d50029",
+      "sumber": "https://polyhaven.com/a/fern_02",
+      "pencipta": "Rob Tuytel, Rico Cilliers",
+      "lesen": "CC0"
+    },
+    {
+      "ke": "polyhaven/fern_02/textures/fern_02_nor_gl_1k.jpg",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/fern_02/fern_02_nor_gl_1k.jpg",
+      "sha256": "45bce132c6e96a0864bc89ab5da51361ab3f4afa83a6669ae499ab5ca811f621",
+      "sumber": "https://polyhaven.com/a/fern_02",
+      "pencipta": "Rob Tuytel, Rico Cilliers",
+      "lesen": "CC0"
+    },
+    {
+      "ke": "polyhaven/fern_02/fern_02_alpha.png",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/1k/fern_02/fern_02_alpha_1k.png",
+      "sha256": "ea3c64284c7ebdeedf484d2d816eae92825ec526140c3bb83859ddc7a64001f9",
+      "sumber": "https://polyhaven.com/a/fern_02",
+      "pencipta": "Rob Tuytel, Rico Cilliers",
+      "lesen": "CC0"
     }
   ]
 }

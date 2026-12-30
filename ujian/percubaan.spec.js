@@ -577,16 +577,17 @@ test.describe('pelakon dalam misi', () => {
     const h = await p.keadaan(() => {
       const { G: g, bunuh, ulang } = window.__uji, G = g(), T = window.THREE, kepala = (o) => o.g.getObjectByName('head').getWorldPosition(new T.Vector3()).y;
       const dalam = () => G.scene.children.filter((c) => /^penyerang/.test(c.userData.wajah || '')).length;
+      const orang = () => G.scene.children.filter((c) => c.userData.wajah).length, sebelum = orang() - dalam();
       G.musuh.slice(0, 3).forEach((m) => bunuh(m, true)); window.__maju(300);
       const jatuh = G.musuh.slice(0, 3).map((m) => m.o); ulang();
-      const h = { selepas: dalam(), rakan: G.scene.children.filter((c) => c.userData.wajah).length };
+      const h = { selepas: dalam(), sebelum, rakan: orang() };
       G.adaKedua = true;
       for (let i = 0; i < 400 && G.musuh.length < 6; i++) { G.rakan.forEach((r) => { r.tembakSeterusnya = 2; }); window.__maju(100); } // rakan tidak menembak, seperti dalam gelombang()
       // semua orang yang jatuh tadi digunakan semula dan berdiri tegak; tunduk paling rendah masih melebihi 0.8 m
       for (const o of jatuh) if (!G.musuh.some((m) => m.o === o)) h.belum = true;
       return { ...h, dalam: dalam(), musuh: G.musuh.length, rendah: Math.min(...G.musuh.map((m) => kepala(m.o))), badan: Math.max(...G.musuh.map((m) => Math.abs(m.o.badan.rotation.x) + Math.abs(m.o.badan.position.z))) };
     });
-    expect(h.selepas).toBe(0); expect(h.rakan).toBe(6);
+    expect(h.selepas).toBe(0); expect(h.sebelum).toBe(8); expect(h.rakan).toBe(8); // enam rakan dan dua orang di senapang Bren di bawah lantai
     expect(h.musuh).toBe(6); expect(h.dalam).toBe(6);
     expect(h.rendah).toBeGreaterThan(0.8); expect(h.badan).toBe(0);
   });
@@ -1286,18 +1287,20 @@ test.describe('malam tanpa bulan', () => {
   });
 
   test('Jelajah kekal siang', async ({ p, context }) => {
-    const q = new Permainan(await context.newPage()), cerah = [];
+    const q = new Permainan(await context.newPage()), cerah = [], cahaya = [];
     await p.buka({ akar: PERCUBAAN, kualiti: 'tinggi' });
     await q.buka({ akar: PERCUBAAN, kualiti: 'tinggi', laluan: '/?asal=1' });
     for (const x of [p, q]) {
       await x.page.bringToFront();
       await x.mula('darurat', 'jelajah');
-      await x.keadaan(() => { const G = window.__uji.G(); Object.assign(G.pemain, { x: 24, z: -12 }); G.yaw = -Math.PI / 2; }); // pandangan yang sama dalam kedua-dua susun atur: ke timur, membelakangi balai
+      await x.keadaan(() => { const G = window.__uji.G(); Object.assign(G.pemain, { x: -30, z: 3 }); G.yaw = -Math.PI / 2; }); // pandangan terbuka dalam kedua-dua susun atur: ke timur di sepanjang jalan, bukan di bawah teduhan pokok
       await x.maju(1000);
+      cahaya.push(await x.keadaan(() => { const G = window.__uji.G(); return { dedahan: G.renderer.toneMappingExposure, lampu: G.scene.children.filter((o) => o.isHemisphereLight || o.isDirectionalLight).map((l) => [l.type, l.intensity, l.color.getHexString()]) }; }));
       const [r, g, b] = await x.warnaSebingkai();
       cerah.push(0.2126 * r + 0.7152 * g + 0.0722 * b);
     }
     expect(q.ralat).toEqual([]);
+    expect(cahaya[0].lampu.length).toBeGreaterThanOrEqual(2); expect(cahaya[0]).toEqual(cahaya[1]); // matahari, langit dan dedahan sama dengan permainan asal
     expect(Math.abs(cerah[0] / cerah[1] - 1), JSON.stringify(cerah)).toBeLessThanOrEqual(0.1);
   });
 
@@ -1326,10 +1329,12 @@ test.describe('malam tanpa bulan', () => {
         const G = window.__uji.G(), ringkas = (l) => ({ x: l.position.x, z: l.position.z });
         const nyala = G.lampu.filter((l) => l.visible && l.intensity > 0);
         let penghalang = 0; G.scene.traverse((o) => { if (o.isMesh && o.castShadow) penghalang++; });
-        return { nyala: nyala.map(ringkas), malap: Math.min(...nyala.map((l) => l.intensity)), padam: G.pelita.filter((q) => q.padam).length, bayang: nyala.filter((l) => l.castShadow).map((l) => l.shadow.mapSize.x), hidup: G.renderer.shadowMap.enabled, penghalang,
+        return { tiang: G.misi.susun.pelita.filter((l) => l.nyala).map(({ x, z }) => ({ x, z })), nyala: nyala.map(ringkas), malap: Math.min(...nyala.map((l) => l.intensity)), padam: G.pelita.filter((q) => q.padam).length, bayang: nyala.filter((l) => l.castShadow).map((l) => l.shadow.mapSize.x), hidup: G.renderer.shadowMap.enabled, penghalang,
           env: [G.scene, G.sceneModel].map((s) => !!s.environment) };
       });
-      expect(h.nyala).toEqual([{ x: -17.9, z: -2.6 }, { x: -10, z: -19.2 }]);
+      expect(h.tiang).toEqual([{ x: -17.9, z: -2.6 }, { x: -10, z: -19.2 }]);
+      expect(h.nyala.length).toBe(2);
+      h.nyala.forEach((l, i) => expect(Math.hypot(l.x - h.tiang[i].x, l.z - h.tiang[i].z), JSON.stringify(h.nyala)).toBeLessThan(0.5)); // lampu tergantung pada pendakap tiangnya
       expect(h.malap).toBeGreaterThan(1.5); // pelita tidak menjadi malap sendiri selepas beberapa saat
       expect(h.padam).toBe(3);
       expect(h.bayang).toEqual(bayang); expect(h.hidup).toBe(bayang.length > 0);

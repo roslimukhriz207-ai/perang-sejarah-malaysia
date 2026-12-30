@@ -92,6 +92,9 @@ if (new URLSearchParams(location.search).get('asal') !== '1') window.MISI['bukit
   };
   let setObjektif, dialog, mulaGelombang, kemaskiniGelombang, gelombangSelesai, seterusnya, bukaCatatan, pergiKe, setHUD, menang, binaRakan, tukarSenjata;
 
+  // bukit berhutan di belakang balai, di seberang sungai: tinggi tanah pada (x, z)
+  const bukit = (x, z) => 19 * Math.exp(-(((x + 30) / 62) ** 2)) * Math.min(1, Math.max(0, (SUSUN.sungai.jauh - 6 - z) / 62)) ** 1.5;
+
   // ---------------- peta ----------------
   function binaPeta() {
     const scene = G.scene, kualiti = G.kualiti, bayang = kualiti === 'tinggi';
@@ -104,7 +107,9 @@ if (new URLSearchParams(location.search).get('asal') !== '1') window.MISI['bukit
     const tanah = new T.Mesh(new T.PlaneGeometry(320, 320), D.bahan('tanah', 70, 70));
     tanah.name = 'tanah'; tanah.rotation.x = -PI / 2; tanah.position.set(0, 0, 124); tanah.receiveShadow = bayang; scene.add(tanah);
     // tanah di seberang sungai; tebing di kedua-dua belah dibina oleh latar.js
-    const seberang = new T.Mesh(new T.PlaneGeometry(320, 120), D.bahan('tanah', 60, 22)); seberang.material.color.setRGB(0.32, 0.36, 0.24);
+    const seberang = new T.Mesh(new T.PlaneGeometry(320, 120, 40, 20), D.bahan('tanah', 60, 22)), ps = seberang.geometry.attributes.position; seberang.material.color.setRGB(0.20, 0.30, 0.13);
+    for (let i = 0; i < ps.count; i++) ps.setZ(i, bukit(ps.getX(i), SUSUN.sungai.jauh - 60 - ps.getY(i)));
+    seberang.geometry.computeVertexNormals();
     seberang.rotation.x = -PI / 2; seberang.position.set(0, -0.1, SUSUN.sungai.jauh - 60); scene.add(seberang);
     G.air = D.binaAir(scene, -160, 160, -72, -36, -1.05);
     // bangunan
@@ -139,39 +144,6 @@ if (new URLSearchParams(location.search).get('asal') !== '1') window.MISI['bukit
       return { ...l, sprite: s, nyala: !!nyala };
     });
 
-    // pokok getah (ladang) di selatan
-    const getah = [];
-    for (let x = -44; x <= 44; x += 4.2) for (let z = 21; z <= 70; z += 4.6) {
-      getah.push({ x: x + (R() - 0.5) * 0.8, z: z + (R() - 0.5) * 0.8, s: 0.85 + R() * 0.3 });
-    }
-    const hutan = [];
-    for (let i = 0; i < 320; i++) {
-      let x, z;
-      const zon = R();
-      if (zon < 0.35) { x = 46 + R() * 50; z = -34 + R() * 110; }
-      else if (zon < 0.7) { x = -46 - R() * 50; z = -34 + R() * 110; if (x > -52 && z < 0) x -= 10; }
-      else if (zon < 0.85) { x = (R() - 0.5) * 200; z = 72 + R() * 60; }
-      else { x = (R() - 0.5) * 260; z = -80 - R() * 60; }
-      hutan.push({ x, z, s: 0.8 + R() * 0.6 });
-    }
-    if (kualiti === 'rendah') { getah.splice(0, Math.floor(getah.length * 0.35)); hutan.splice(0, 140); }
-    D.binaPokok(scene, getah, 'getah', bayang);
-    D.binaPokok(scene, hutan, 'hutan', false);
-    // semak
-    const semak = [];
-    const nSemak = kualiti === 'rendah' ? 140 : 380;
-    for (let i = 0; i < nSemak; i++) {
-      let x, z; const zon = R();
-      if (zon < 0.3) { x = (R() - 0.5) * 100; z = 18 + R() * 50; }
-      else if (zon < 0.55) { x = 38 + R() * 30; z = -34 + R() * 90; }
-      else if (zon < 0.8) { x = -38 - R() * 30; z = -34 + R() * 90; }
-      else { x = (R() - 0.5) * 120; z = -34.5 + R() * 1.2; }
-      if (x > SUSUN.halaman.x0 - 1 && x < SUSUN.halaman.x1 + 1 && z < 0) continue; // halaman di dalam pagar dibersihkan
-      semak.push({ x, z, s: 0.7 + R() * 0.9, r: R() * 6.28 });
-    }
-    D.binaSemak(scene, semak);
-    // pokok kelapa di kampung
-    [[-26, -29], [-37, -18], [-23, -10], [21, -33.5], [34, -19], [-32, -31]].forEach(([x, z]) => D.binaKelapa(scene, x, z, R));
     // kabus rendah di atas tanah
     if (kualiti !== 'rendah' && D.binaKabusTanah) G.kabusTanah = D.binaKabusTanah(scene, { x: 0, z: 0, w: 140, d: 110 });
 
@@ -189,6 +161,57 @@ if (new URLSearchParams(location.search).get('asal') !== '1') window.MISI['bukit
     G.perlindungan = {};
     for (const [nama, titik] of Object.entries(SUSUN.perlindungan)) { const s = SUSUN.posisi[SUSUN.sasaran[nama]]; G.perlindungan[nama] = setPerlindungan(titik, s.x, s.z); }
     for (const [nama, titik] of Object.entries(SUSUN.tenggara)) G.perlindungan[nama] = titik.map(([set, i]) => G.perlindungan[set][i]);
+
+    // pokok dan belukar: tidak di atas jalan, di dalam bangunan, atau di tempat musuh berlindung dan menembak
+    const P = D.rawakBenih(1951), titik = Object.entries(SUSUN.perlindungan).flatMap(([n, t]) => t.map((q) => [q, SUSUN.posisi[SUSUN.sasaran[n]]]));
+    const binaan = Object.values(B).flatMap((b) => b.kotak).concat(SUSUN.kampungJauh.map(([x, z]) => ({ x0: x - 4, x1: x + 4, z0: z - 4, z1: z + 4 })));
+    const padat = G.kotak.filter((k) => !k.lalu); // tempat berlindung, kubu dan pagar
+    const jarakKotak = (k, x, z) => Math.hypot(Math.max(k.x0 - x, 0, x - k.x1), Math.max(k.z0 - z, 0, z - k.z1));
+    const jarakGaris = (x, z, [ax, az], b) => { const dx = b.x - ax, dz = b.z - az, t = Math.min(Math.max(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz), 0), 1); return Math.hypot(x - ax - dx * t, z - az - dz * t); };
+    const lapang = (x, z, ruang) => {
+      const h = SUSUN.halaman, s = SUSUN.sungai;
+      if (z > SUSUN.jalan.z0 - 1.5 && z < SUSUN.jalan.z1 + 1.5) return false;
+      if (x > h.x0 - 1 && x < h.x1 + 1 && z < 0) return false; // halaman di dalam pagar dibersihkan
+      if (z < s.dekat + 0.5 && z > s.jauh - 4) return false;
+      if (binaan.some((k) => jarakKotak(k, x, z) < ruang)) return false;
+      if (padat.some((k) => jarakKotak(k, x, z) < 0.35)) return false;
+      return ruang < 1 || !titik.some(([q, ke]) => Math.hypot(q[0] - x, q[1] - z) < 1.7 || jarakGaris(x, z, q, ke) < 0.65);
+    };
+    // cuba() memberi tempat rawak; pokok ditanam sehingga cukup bilangannya
+    const tanam = (n, ruang, cuba, asal = []) => { for (let i = 0; asal.length < n && i < n * 60; i++) { const t = cuba(); if (lapang(t.x, t.z, ruang)) asal.push(t); } return asal; };
+    const rendah = kualiti === 'rendah', barisan = [];
+    // ladang getah: di timur pagar mengikut peta, dan di seberang jalan raya
+    const grid = (x0, x1, dx, z0, z1, dz) => { const t = []; for (let x = x0; x <= x1; x += dx) for (let z = z0; z <= z1; z += dz) { const e = { x: x + (P() - 0.5) * 0.8, z: z + (P() - 0.5) * 0.8, s: 0.88 + P() * 0.24 }; if (lapang(e.x, e.z, 1.2)) t.push(e); } return t; };
+    const timur = grid(22.8, 62.5, 3.9, -34, -2, 3.5), selatan = grid(-52, 52, 5.8, 18.5, 70, 5.4);
+    const ambil = (t, n) => t.filter((_, i) => Math.floor((i + 1) * n / t.length) > Math.floor(i * n / t.length)); // n pokok yang tersebar rata
+    const nGetah = rendah ? 151 : 231, nTimur = Math.min(timur.length, Math.max(Math.round(nGetah * 0.45), nGetah - selatan.length));
+    barisan.push(...ambil(timur, nTimur), ...ambil(selatan, nGetah - nTimur));
+    // hutan mengelilingi kampung, di seberang sungai dan di atas bukit di belakangnya
+    let ke = 0; const rata = (benih) => (++ke * 0.61803 + benih) % 1; // tersebar rata, tanpa lompang yang mendedahkan bukit
+    const hutan = tanam(rendah ? 180 : 320, 1.6, () => {
+      const zon = P(), s = 0.8 + P() * 0.5; let x, z;
+      if (zon < 0.19) { x = 64 + P() * 34; z = -34 + P() * 110; }
+      else if (zon < 0.24) { x = 50 + P() * 16; z = 10 + P() * 60; }
+      else if (zon < 0.45) { x = -50 - P() * 46; z = -34 + P() * 110; }
+      else if (zon < 0.53) { x = (P() - 0.5) * 200; z = 72 + P() * 50; }
+      else if (zon < 0.80) { x = -30 + (rata(0.2) - 0.5) * 130; z = SUSUN.sungai.jauh - 8 - P() * 50; } // bukit
+      else { x = (rata(0.7) - 0.5) * 230; z = SUSUN.sungai.jauh - 5 - P() * 22; } // tebing seberang
+      return { x, z, s, y: z < SUSUN.sungai.jauh ? bukit(x, z) - 0.1 : 0 };
+    });
+    const semak = tanam(rendah ? 132 : 361, 0.6, () => {
+      const zon = P(); let x, z;
+      if (zon < 0.3) { x = (P() - 0.5) * 100; z = 14 + P() * 54; }
+      else if (zon < 0.52) { x = 19 + P() * 44; z = -34 + P() * 44; }
+      else if (zon < 0.74) { x = -21 - P() * 44; z = -34 + P() * 50; }
+      else if (zon < 0.84) { x = (P() - 0.5) * 120; z = -34.9 + P() * 0.9; }
+      else { x = (rata(0.4) - 0.5) * 150; z = SUSUN.sungai.jauh - 4.2 - P() ** 2 * 30; }
+      const seberang = z < SUSUN.sungai.jauh;
+      return { x, z, s: seberang ? 2 + P() * 1.6 : 0.75 + P() * 0.75, y: seberang ? bukit(x, z) - 0.15 : 0 };
+    });
+    // pokok kelapa di kampung dan di tebing
+    const kelapa = [[-23.6, -31.4], [-38.5, -17.6], [-22.6, -8.6], [20.6, -33.2], [-21.5, -33.4], [-31, -28.4]].map(([x, z]) => ({ x, z, s: 0.92 + P() * 0.2 }));
+    window.Pokok.bina(G, { getah: barisan, hutan, semak, kelapa });
+
     G.titikMuncul = {
       selatan: () => ({ x: (R() - 0.5) * 70, z: 58 + R() * 10 }),
       timur: () => ({ x: 60, z: -28 + R() * 34 }),

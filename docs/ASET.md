@@ -65,6 +65,25 @@ Semua orang dalam misi ini dibuat dalam `alat/model/orang.py`: wajah dan bentuk 
 | `atap-normal.ktx2` | Bumbung atap daun, bentuk permukaan | https://polyhaven.com/a/thatch_roof_angled | Rob Tuytel, Dimitrios Savva | CC0 |
 | `kulit-warna.ktx2` | Kulit kayu, warna | https://polyhaven.com/a/bark_brown_02 | Rob Tuytel | CC0 |
 | `kulit-normal.ktx2` | Kulit kayu, bentuk permukaan | https://polyhaven.com/a/bark_brown_02 | Rob Tuytel | CC0 |
+| `kulit_getah-warna.ktx2` | Kulit pokok getah dan pokok hutan, warna | https://polyhaven.com/a/bark_platanus | Dimitrios Savva | CC0 |
+| `kulit_getah-normal.ktx2` | Kulit pokok getah dan pokok hutan, bentuk permukaan | https://polyhaven.com/a/bark_platanus | Dimitrios Savva | CC0 |
+| `kulit_kelapa-warna.ktx2` | Batang kelapa, warna | https://polyhaven.com/a/palm_tree_bark | Dimitrios Savva, Rico Cilliers | CC0 |
+| `kulit_kelapa-normal.ktx2` | Batang kelapa, bentuk permukaan | https://polyhaven.com/a/palm_tree_bark | Dimitrios Savva, Rico Cilliers | CC0 |
+| `ranting-warna.ktx2` | Daun pada ranting getah, pokok hutan dan belukar, warna | https://polyhaven.com/a/island_tree_02 | Rob Tuytel, Rico Cilliers | CC0 |
+| `ranting-warna.ktx2` | Pelepah paku pakis, warna | https://polyhaven.com/a/fern_02 | Rob Tuytel, Rico Cilliers | CC0 |
+| `ranting-normal.ktx2` | Daun pada ranting getah, pokok hutan dan belukar, bentuk permukaan | https://polyhaven.com/a/island_tree_02 | Rob Tuytel, Rico Cilliers | CC0 |
+| `ranting-normal.ktx2` | Pelepah paku pakis, bentuk permukaan | https://polyhaven.com/a/fern_02 | Rob Tuytel, Rico Cilliers | CC0 |
+| `jauh-warna.ktx2` | Gambar pokok dari jauh, warna: daun | https://polyhaven.com/a/island_tree_02 | Rob Tuytel, Rico Cilliers | CC0 |
+| `jauh-warna.ktx2` | Gambar pokok dari jauh, warna: paku pakis | https://polyhaven.com/a/fern_02 | Rob Tuytel, Rico Cilliers | CC0 |
+| `jauh-warna.ktx2` | Gambar pokok dari jauh, warna: kulit pokok getah dan hutan | https://polyhaven.com/a/bark_platanus | Dimitrios Savva | CC0 |
+| `jauh-warna.ktx2` | Gambar pokok dari jauh, warna: batang kelapa | https://polyhaven.com/a/palm_tree_bark | Dimitrios Savva, Rico Cilliers | CC0 |
+| `jauh-warna.ktx2` | Gambar pokok dari jauh, warna: rumput | https://polyhaven.com/a/sparse_grass | Amal Kumar | CC0 |
+| `jauh-normal.ktx2` | Gambar pokok dari jauh, arah permukaan: daun | https://polyhaven.com/a/island_tree_02 | Rob Tuytel, Rico Cilliers | CC0 |
+| `jauh-normal.ktx2` | Gambar pokok dari jauh, arah permukaan: paku pakis | https://polyhaven.com/a/fern_02 | Rob Tuytel, Rico Cilliers | CC0 |
+| `jauh-normal.ktx2` | Gambar pokok dari jauh, arah permukaan: kulit pokok getah dan hutan | https://polyhaven.com/a/bark_platanus | Dimitrios Savva | CC0 |
+| `jauh-normal.ktx2` | Gambar pokok dari jauh, arah permukaan: batang kelapa | https://polyhaven.com/a/palm_tree_bark | Dimitrios Savva, Rico Cilliers | CC0 |
+| `jauh-normal.ktx2` | Gambar pokok dari jauh, arah permukaan: rumput | https://polyhaven.com/a/sparse_grass | Amal Kumar | CC0 |
+| `pokok.glb` | Bentuk pokok getah, pokok hutan, kelapa, paku pakis dan belukar | `alat/model/pokok.py` | Projek ini | Karya asli projek ini, tiada bahan pihak lain |
 | `balai.glb` | Balai polis Bukit Kepong dan papan tandanya | Dibuat sendiri: `alat/model/balai.py` | Projek ini | CC0 |
 | `berek.glb` | Berek keluarga polis | Dibuat sendiri: `alat/model/bangunan.py` | Projek ini | CC0 |
 | `dapur.glb` | Dapur berek | Dibuat sendiri: `alat/model/bangunan.py` | Projek ini | CC0 |

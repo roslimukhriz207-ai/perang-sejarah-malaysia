@@ -42,8 +42,15 @@ const TEKSTUR = {
   'atap-warna': ['thatch_roof_angled_diff', 'warna', 1024],
   'atap-normal': ['thatch_roof_angled_nor_gl', 'normal', 1024],
   'kulit-warna': ['bark_brown_02_diff', 'warna', 1024],
-  'kulit-normal': ['bark_brown_02_nor_gl', 'normal', 1024]
+  'kulit-normal': ['bark_brown_02_nor_gl', 'normal', 1024],
+  // pokok
+  'kulit_getah-warna': ['bark_platanus_diff', 'warna', 1024],
+  'kulit_getah-normal': ['bark_platanus_nor_gl', 'normal', 1024],
+  'kulit_kelapa-warna': ['palm_tree_bark_diff', 'warna', 512],
+  'kulit_kelapa-normal': ['palm_tree_bark_nor_gl', 'normal', 512]
 };
+// Gambar yang dilukis oleh daunan.py dan pokok.py dalam binaan/model. Warnanya mempunyai alfa.
+const LUKISAN = { 'ranting-warna': 'warna', 'ranting-normal': 'normal', 'jauh-warna': 'warna', 'jauh-normal': 'normal' };
 
 // Model yang dipegang pemain dilihat dari sangat dekat, jadi warnanya juga UASTC supaya tidak berpetak-petak.
 const DEKAT = new Set(['raifel-no4', 'sten', 'tangan']);
@@ -59,7 +66,28 @@ async function ktx(masuk, keluar, jenis, lebar, alfa = false, dekat = false, rdo
     masuk, keluar], { env });
 }
 
+const lukisan = (nama) => ktx(path.join(MODEL, nama + '.png'), path.join(KELUAR, nama + '.ktx2'), LUKISAN[nama], 0, LUKISAN[nama] === 'warna');
 const tekstur = (nama) => ktx(path.join(SUMBER, 'polyhaven', TEKSTUR[nama][0] + '.jpg'), path.join(KELUAR, nama + '.ktx2'), TEKSTUR[nama][1], TEKSTUR[nama][2]);
+
+// Benda yang mempunyai versi ringkas untuk dilihat dari jauh, dan jarak paling jauh bentuknya boleh lari (meter). Lihat percubaan/js/ringkas.js.
+const RINGKAS = { karung: 0.012, ...Object.fromEntries(['kereta', 'balak', 'tong', 'tunggul', 'balai', 'berek', 'rumah', 'pejabat', 'dapur', 'rumah_jauh', 'jeti'].map((n) => [n, 0.02])) };
+
+// Nod <nama>_jauh: senarai segi tiga yang lebih pendek, memakai bucu jala asal.
+function ringkaskan(akar, ralat) {
+  for (const n of akar.getRoot().listNodes().filter((n) => n.getMesh())) {
+    const p = n.getMesh().listPrimitives()[0], sudut = p.getIndices().getArray(), P = p.getAttribute('POSITION').getArray(), U = p.getAttribute('TEXCOORD_0')?.getArray(), sama = new Map();
+    // bucu yang berbeza normalnya sahaja dicantum, jika tidak setiap tepi dianggap sempadan
+    const wakil = Array.from({ length: P.length / 3 }, (_, i) => { const k = [P[i * 3], P[i * 3 + 1], P[i * 3 + 2]].map((v) => v.toFixed(5)).join() + (U ? '|' + U[i * 2] + ',' + U[i * 2 + 1] : ''); if (!sama.has(k)) sama.set(k, i); return sama.get(k); });
+    const lembut = n.getName().startsWith('karung'), asal = Uint32Array.from(sudut, (v) => (lembut ? wakil[v] : v));
+    const [i] = MeshoptSimplifier.simplify(asal, new Float32Array(P), 3, 0, ralat, ['ErrorAbsolute', 'Prune', ...(lembut ? ['Permissive'] : [])]);
+    if (i.length > sudut.length * 0.75) continue; // tidak berbaloi
+    const baharu = akar.createPrimitive().setMaterial(p.getMaterial()).setIndices(akar.createAccessor().setType('SCALAR').setArray(sudut.constructor.from(i)).setBuffer(akar.getRoot().listBuffers()[0]));
+    for (const s of p.listSemantics()) baharu.setAttribute(s, p.getAttribute(s));
+    const nod = akar.createNode(n.getName() + '_jauh').setMesh(akar.createMesh(n.getName() + '_jauh').addPrimitive(baharu));
+    akar.getRoot().listScenes()[0].addChild(nod);
+    console.log('  ringkas', n.getName(), sudut.length / 3, '->', i.length / 3);
+  }
+}
 
 // Jala dan animasi dimampatkan dengan meshopt. Tekstur dimampatkan mengikut kegunaannya, sama seperti tekstur tanah.
 async function model(nama) {
@@ -90,6 +118,7 @@ async function model(nama) {
     await Promise.all([0, 1].map(async () => { while (gambar.length) await satu(gambar.shift()); }));
     // POSITION tidak dikuantumkan: jika ya, setiap jala mendapat salinan rangka sendiri dan permainan mengira tulang berkali-kali
     await akar.transform(reorder({ encoder: MeshoptEncoder, target: 'size' }), quantize({ pattern: /^(NORMAL|TANGENT|TEXCOORD|JOINTS|WEIGHTS)(_\d+)?$/, quantizeNormal: 10, quantizeTexcoord: 14 }));
+    if (RINGKAS[nama]) ringkaskan(akar, RINGKAS[nama]);
     akar.createExtension(EXTMeshoptCompression).setRequired(true).setEncoderOptions({ method: EXTMeshoptCompression.EncoderMethod.QUANTIZE });
     await io.write(keluar, akar);
   } finally { await rm(tmp, { recursive: true, force: true }); }
@@ -98,12 +127,12 @@ async function model(nama) {
 await mkdir(KELUAR, { recursive: true });
 const semuaModel = existsSync(MODEL) ? (await readdir(MODEL)).filter((f) => f.endsWith('.glb')).map((f) => f.slice(0, -4)) : [];
 const pilih = process.argv.slice(2);
-const kerja = [...Object.keys(TEKSTUR), ...semuaModel].filter((n) => !pilih.length || pilih.includes(n));
+const kerja = [...Object.keys(TEKSTUR), ...Object.keys(LUKISAN).filter((n) => existsSync(path.join(MODEL, n + '.png'))), ...semuaModel].filter((n) => !pilih.length || pilih.includes(n));
 for (const n of pilih) if (!kerja.includes(n)) throw new Error('mampat.mjs: tidak dikenali: ' + n);
 // ktx sendiri memakai semua teras, jadi dua kerja serentak sudah memadai
 let i = 0;
 await Promise.all(Array.from({ length: Math.min(2, os.cpus().length) }, async () => {
-  while (i < kerja.length) { const n = kerja[i++]; await (TEKSTUR[n] ? tekstur(n) : model(n)); console.log('siap', n); }
+  while (i < kerja.length) { const n = kerja[i++]; await (TEKSTUR[n] ? tekstur(n) : LUKISAN[n] ? lukisan(n) : model(n)); console.log('siap', n); }
 }));
 
 const senarai = {};

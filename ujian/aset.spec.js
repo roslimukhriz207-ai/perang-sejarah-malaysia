@@ -111,9 +111,11 @@ const segiTiga = (akar) => jala(akar).reduce((n, o) => n + o.getMesh().listPrimi
 
 // ---------- bangunan ----------
 test('balai: ringan, berkongsi gambar kayu dan zink, dan hanya papan tanda yang mempunyai gambar sendiri', async () => {
-  const akar = await bacaModel('balai');
+  // versi ringkas (_jauh) dilukis menggantikan versi penuh, bukan bersamanya
+  const akar = await bacaModel('balai'), ringkas = jala(akar).filter((n) => n.getName().endsWith('_jauh')), penuh = jala(akar).filter((n) => !ringkas.includes(n));
   expect(segiTiga(akar)).toBeLessThanOrEqual(40000);
-  expect(jala(akar).map((n) => n.getName()).sort()).toEqual(['batu', 'dalam', 'papan', 'tanda', 'zink']); // nama ini memilih bahan dalam tempat.js
+  expect(ringkas.map((n) => n.getName()).sort()).toEqual(['batu_jauh', 'dalam_jauh', 'papan_jauh', 'zink_jauh']);
+  expect(penuh.map((n) => n.getName()).sort()).toEqual(['batu', 'dalam', 'papan', 'tanda', 'zink']); // nama ini memilih bahan dalam tempat.js
   for (const n of jala(akar)) for (const p of n.getMesh().listPrimitives()) expect(p.listSemantics().sort(), n.getName()).toEqual(['COLOR_0', 'NORMAL', 'POSITION', 'TEXCOORD_0', 'TEXCOORD_1']);
   expect(akar.listTextures().length).toBe(1);
   // lantai, bumbung dan anjung mengikut ukuran susun atur: 14 x 8 m, anjung dan tangga di hujung barat
@@ -513,8 +515,17 @@ test('tangan: dua lengan sahaja, dan kedua-duanya menyentuh raifel', async () =>
   }
 });
 
-test('karung: tiga bentuk, <= 1500 segi tiga setiap satu', async () => {
-  const akar = await bacaModel('karung'), nod = jala(akar);
+test('karung: tiga bentuk, <= 1500 segi tiga setiap satu, dan versi ringkas <= 200 yang memakai bucu yang sama', async () => {
+  const akar = await bacaModel('karung'), semua = jala(akar), nod = semua.filter((n) => !n.getName().endsWith('_jauh'));
+  expect(semua.length).toBe(6);
+  for (const n of nod) {
+    const p = n.getMesh().listPrimitives()[0], r = semua.find((x) => x.getName() === n.getName() + '_jauh').getMesh().listPrimitives()[0];
+    expect(r.getIndices().getCount() / 3, n.getName()).toBeLessThanOrEqual(200);
+    for (const s of p.listSemantics()) expect(r.getAttribute(s) === p.getAttribute(s), n.getName() + ' ' + s).toBe(true);
+    // versi ringkas mesti sama besar: setiap tepi paling banyak 2 cm ke dalam
+    const P = p.getAttribute('POSITION'), had = (i) => { const a = [], v = []; for (let k = 0; k < i.getCount(); k++) a.push(P.getElement(i.getScalar(k), []).slice()); for (const k of [0, 1, 2]) v.push(Math.min(...a.map((q) => q[k])), Math.max(...a.map((q) => q[k]))); return v; };
+    const a = had(p.getIndices()), b = had(r.getIndices()); a.forEach((v, k) => expect(Math.abs(v - b[k]), n.getName() + ' ' + k).toBeLessThan(0.02));
+  }
   expect(nod.map((n) => n.getName()).sort()).toEqual(['karung0', 'karung1', 'karung2']);
   for (const n of nod) {
     const nama = n.getName(), b = bucu(akar, n), saiz = (k) => Math.max(...b.map((v) => v[k])) - Math.min(...b.map((v) => v[k]));

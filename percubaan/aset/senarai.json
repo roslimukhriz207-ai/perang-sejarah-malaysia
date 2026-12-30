@@ -13,20 +13,20 @@
  },
  "balai": {
   "fail": "balai.glb",
-  "bait": 601708,
-  "sha": "dadda65cd80e25b27a284c843ace0a7391b91b9371a3cc291e1b25c8bc2ea599",
+  "bait": 628140,
+  "sha": "02e2c0e72d842fe076e323c09479d17fec533b446273cc7ab0d019c03be628d5",
   "jenis": "glb"
  },
  "balak": {
   "fail": "balak.glb",
-  "bait": 15072,
-  "sha": "28b6adbc60d5973ab6a9df5dd03eb220091dfac05e540ec6a493caa723e50bb5",
+  "bait": 16060,
+  "sha": "550bac41eefe372949a90b4f1d2a5ad043c705022a9e9b44907ea94fd2ef8c59",
   "jenis": "glb"
  },
  "berek": {
   "fail": "berek.glb",
-  "bait": 526708,
-  "sha": "a8cd3687a31fcb85ffef6fa582b7775f5da882ba5fd5483581fb558d5f9542c7",
+  "bait": 550192,
+  "sha": "558b3cd51aa8b5f45b25e32b36db3f82e21c712aee8cabf4adc3fbe936f72ffe",
   "jenis": "glb"
  },
  "bot": {
@@ -55,8 +55,8 @@
  },
  "dapur": {
   "fail": "dapur.glb",
-  "bait": 217260,
-  "sha": "dc184eb0d8e8bd4dc35fd67f7d903cc5c19b5469f5234105dd1f7ef1ca55e779",
+  "bait": 227044,
+  "sha": "4923326b0bf58c0cf9156c738b4f5c0a95fc6706342d089c6927f8fe6176ff56",
   "jenis": "glb"
  },
  "daun-arm": {
@@ -77,10 +77,22 @@
   "sha": "55f132017cf9841d87e1b9062a3f624712c922210f4c5b2022b78767f7293653",
   "jenis": "ktx2"
  },
+ "jauh-normal": {
+  "fail": "jauh-normal.ktx2",
+  "bait": 1450856,
+  "sha": "ff492db2dea8f476d450105084acf8f867fe1a19e3f1430a831aa8fbd0849428",
+  "jenis": "ktx2"
+ },
+ "jauh-warna": {
+  "fail": "jauh-warna.ktx2",
+  "bait": 1218520,
+  "sha": "2d281ae143e9c8be7def3d5920a3409f0615aadad064694396f75628d7f4dec7",
+  "jenis": "ktx2"
+ },
  "jeti": {
   "fail": "jeti.glb",
-  "bait": 71168,
-  "sha": "10f4a3da2b1376eadbfe4cc76504d2735844f12ce1ef2c53228b90579e2cdc67",
+  "bait": 74648,
+  "sha": "5c1f5ddaba97ee5c3b849f3ef88929789468c19b42488e86c917074e0f4021d8",
   "jenis": "glb"
  },
  "kampung": {
@@ -91,14 +103,14 @@
  },
  "karung": {
   "fail": "karung.glb",
-  "bait": 2141688,
-  "sha": "886b54b3f1f5e41af7e304efaf2990e7d233207599dfde9c1d9b6d1999ea18f7",
+  "bait": 2143996,
+  "sha": "2ef3917c643a5342c6b8cc061bafe3849fd1b2179500aed8b402e91dddbfa00b",
   "jenis": "glb"
  },
  "kereta": {
   "fail": "kereta.glb",
-  "bait": 73592,
-  "sha": "4b245257791d46056d802dc70f696ac813acc962b10905f082de0a998adcda4c",
+  "bait": 74096,
+  "sha": "2aeed23127a1972153ebf77afb2ab51a2b5483ce4daa6617ad588883fb27b4c0",
   "jenis": "glb"
  },
  "kulit-normal": {
@@ -111,6 +123,30 @@
   "fail": "kulit-warna.ktx2",
   "bait": 226711,
   "sha": "f0c605730a8f5544eb1ce4d18a61c08a3c3b829cc1169d6ee4d4fd993267d2b7",
+  "jenis": "ktx2"
+ },
+ "kulit_getah-normal": {
+  "fail": "kulit_getah-normal.ktx2",
+  "bait": 1318608,
+  "sha": "eea09629d652f9e1c1ed68a81ef6da8d75be143958543c00e5c1aed872b6b7ad",
+  "jenis": "ktx2"
+ },
+ "kulit_getah-warna": {
+  "fail": "kulit_getah-warna.ktx2",
+  "bait": 206557,
+  "sha": "5d626813c25237aeac9a4b374786c1d946b8942734b8180974c3c7e57e0cd855",
+  "jenis": "ktx2"
+ },
+ "kulit_kelapa-normal": {
+  "fail": "kulit_kelapa-normal.ktx2",
+  "bait": 188617,
+  "sha": "f5fe9d9510b0a1e858c34a0868cf0c653fc28e3250a6a3116bc757f91a8ca058",
+  "jenis": "ktx2"
+ },
+ "kulit_kelapa-warna": {
+  "fail": "kulit_kelapa-warna.ktx2",
+  "bait": 65301,
+  "sha": "b6cb793b043c458d3e3b9fceb9fa7cd7b16fc73acff0251ad795e8c9c6b947e9",
   "jenis": "ktx2"
  },
  "laterit-arm": {
@@ -151,8 +187,8 @@
  },
  "pejabat": {
   "fail": "pejabat.glb",
-  "bait": 259868,
-  "sha": "05b55f8f80b13b3c2b0b280cc16a396b300e0a07be04a70e965904246a1b90e9",
+  "bait": 272224,
+  "sha": "96857d0cdced91f9abace28dd9a8afd3baf1c5bf9498211dd0ca4e3b4668ef93",
   "jenis": "glb"
  },
  "pelita": {
@@ -179,6 +215,12 @@
   "sha": "3b1433d93b6ee1bf12fcedc0e5993338b60a3e99ff574a49023a9e9800cf940f",
   "jenis": "glb"
  },
+ "pokok": {
+  "fail": "pokok.glb",
+  "bait": 426080,
+  "sha": "1d2a90e5bd650bbf37b788fa85fa22b1370d11ebff07cc0139e8b7f324e965cf",
+  "jenis": "glb"
+ },
  "polis": {
   "fail": "polis.glb",
   "bait": 7644024,
@@ -191,16 +233,28 @@
   "sha": "af4db04d1454d8505b2e142cff86e032aa0065eef05d45ac870ef86feecd6a8f",
   "jenis": "glb"
  },
+ "ranting-normal": {
+  "fail": "ranting-normal.ktx2",
+  "bait": 839978,
+  "sha": "918611b82fa1b4c795782c6c29881544425706cb2ebf795f5bd15c10cf389975",
+  "jenis": "ktx2"
+ },
+ "ranting-warna": {
+  "fail": "ranting-warna.ktx2",
+  "bait": 211662,
+  "sha": "a79992c81cbd73a050a837fe41949be3c1e374f978fbf4dd2b1f2d4db34f9371",
+  "jenis": "ktx2"
+ },
  "rumah": {
   "fail": "rumah.glb",
-  "bait": 339996,
-  "sha": "9008dfc2e6d6a0903c694cc8484c394d30d12a33f8cb737ebfcf42c04507569a",
+  "bait": 355640,
+  "sha": "326c60f7b5adc12b7108cc9df1598fa82e1f5937de687d1b1927b5f596ae648b",
   "jenis": "glb"
  },
  "rumah_jauh": {
   "fail": "rumah_jauh.glb",
-  "bait": 49792,
-  "sha": "e27f8b0aef789fe62c1b964613a323a2ec2bab2921eccdd731c88245e704d68a",
+  "bait": 51748,
+  "sha": "f186d1c88a65991db6f055de4e24ab0803acbb0eedc1d17528c111305656a782",
   "jenis": "glb"
  },
  "rumput-arm": {
@@ -271,14 +325,14 @@
  },
  "tong": {
   "fail": "tong.glb",
-  "bait": 29768,
-  "sha": "42872d6783c1aaf863e8c3fab9dbf0bd20f24b7ee09cba78e3d2c9b7069fd258",
+  "bait": 31528,
+  "sha": "e674fb1f1912847e68caf498f48cfbf5a9cdcead612db25d29ce8484bbb9e491",
   "jenis": "glb"
  },
  "tunggul": {
   "fail": "tunggul.glb",
-  "bait": 7484,
-  "sha": "0a6d3f05e1c8cd7803f125dfd44195ec5fcb818bf4fe5bbb6fa761edb93d04df",
+  "bait": 8020,
+  "sha": "56966caf525fcb226ca07f3cc10f1e30bac1adf12e6065df7c6b8f9e73ccae39",
   "jenis": "glb"
  },
  "wanita": {

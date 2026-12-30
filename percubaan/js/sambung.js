@@ -9,6 +9,8 @@ import { Senjata } from './senjata.js';
 import { Latar } from './latar.js';
 import { Tempat } from './tempat.js';
 import { Pagar } from './pagar.js';
+import { Pokok } from './pokok.js';
+import { Ringkas } from './ringkas.js';
 import { Malam } from './malam.js';
 import { Pasca } from './pasca.js';
 import { Ukur } from './ukur.js';
@@ -18,7 +20,7 @@ import { panaskan } from './panas.js';
 const asal = new URLSearchParams(location.search).get('asal') === '1';
 const perlu = ['polis', 'tambahan', 'penyerang', 'wanita', 'budak_l', 'budak_p', 'kampung', 'raifel-no4', 'sten', 'bren', 'tangan', 'karung', 'rumput',
   'balai', 'berek', 'dapur', 'pejabat', 'rumah', 'rumah_jauh', 'jeti', 'sampan', 'bot', 'balak', 'tong', 'tunggul', 'kereta', 'peti', 'peti_sten', 'tiang_pagar', 'tiang_lampu', 'tiang_pelita', 'pelita',
-  'atap-warna', 'atap-normal', 'kulit-warna', 'kulit-normal', ...['laterit', 'rumput', 'daun', 'papan', 'zink'].flatMap((n) => [n + '-warna', n + '-normal', n + '-arm'])];
+  'atap-warna', 'atap-normal', 'kulit-warna', 'kulit-normal', 'pokok', ...['ranting', 'jauh', 'kulit_getah', 'kulit_kelapa'].flatMap((n) => [n + '-warna', n + '-normal']), ...['laterit', 'rumput', 'daun', 'papan', 'zink'].flatMap((n) => [n + '-warna', n + '-normal', n + '-arm'])];
 Object.assign(window.Percubaan, { asal, perlu });
 
 const P = window.Permainan, mulaAsal = P.mula, hentiAsal = P.henti;
@@ -88,13 +90,14 @@ function pasangNyata() {
     G.persekitaran = G.persekitaran || Malam.persekitaran(binaPersekitaran, G.renderer);
     G.scene.environment = G.sceneModel.environment = G.persekitaran;
     Tempat.binaPeta(() => Latar.binaPeta(petaMisi, G), G);
+    Ringkas.pasang(G.scene);
     Malam.sediaPelita(G);
   };
   misi.binaCahaya = () => { cahayaMisi(); Malam.pasang(); };
   // enjin membina model senjata sebelum memanggil rakan()
   misi.rakan = () => { Pelakon.sedia(G, apiMisi); rakanMisi(); senjata = [Senjata.gantiRaifel(G.model.raifel), Senjata.gantiSten(G.model.sten)]; };
   misi.ulang = () => { Pelakon.lepasSampan(); ulangMisi(); };
-  misi.kemaskini = (dt) => { kemaskiniMisi(dt); for (const s of senjata) s.kemaskini(G); Pelakon.kemaskini(dt); Pagar.kemaskini(G); Malam.kemaskini(); };
+  misi.kemaskini = (dt) => { kemaskiniMisi(dt); for (const s of senjata) s.kemaskini(G); Pelakon.kemaskini(dt); Pagar.kemaskini(G); Pokok.kemaskini(G, dt); Malam.kemaskini(); };
   D.binaOrang = (jenis, opsyen) => Pelakon.orang(jenis, nama) || binaAsal(jenis, opsyen);
   // dalam mod jelajah tiada musuh, jadi anggota polis berdiri dengan raifel diturunkan
   D.animOrang = (o, dt, laju, tunduk, bidik) => (o.nyata ? Orang.anim(o, dt, laju, G.jelajah ? 0 : tunduk, bidik && !G.jelajah) : animAsal(o, dt, laju, tunduk, bidik));
