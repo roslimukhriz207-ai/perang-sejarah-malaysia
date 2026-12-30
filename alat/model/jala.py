@@ -204,9 +204,31 @@ def grid(fungsi, nu, nv, tutup_u=False):
     return bucu, muka
 
 
+KUALITI = 6     # langkah simulasi setiap bingkai
+
+
+def betulkan_duri(co, mula, tepi, had=2.2):
+    """Bucu yang tercampak keluar oleh simulasi (tepinya jauh lebih panjang daripada asal) diletakkan semula di antara jiran yang elok."""
+    a, b = tepi[:, 0], tepi[:, 1]
+    asal = np.linalg.norm(mula[a] - mula[b], axis=1)
+    buruk = np.zeros(len(co), bool)
+    regang = np.linalg.norm(co[a] - co[b], axis=1) > had * np.maximum(asal, np.median(asal) * 0.6)
+    buruk[a[regang]] = buruk[b[regang]] = True
+    if not buruk.any():
+        return co, 0
+    jiran = np.bincount(np.r_[a, b], minlength=len(co)).astype(float)
+    gerak = co - mula       # sebarkan anjakan jiran yang elok, supaya bentuk asal kain dikekalkan
+    gerak[buruk] = np.median(gerak[~buruk], axis=0)
+    for _ in range(400):
+        jum = np.stack([np.bincount(a, gerak[b, k], len(co)) + np.bincount(b, gerak[a, k], len(co)) for k in range(3)], 1)
+        gerak[buruk] = (jum / jiran[:, None])[buruk]
+    return mula + gerak, int(buruk.sum())
+
+
 def kain(o, pelanggar, pin, bingkai=40, lenturan=0.6, tegang=18.0, jisim=0.25, jarak=0.0015, kembang=0.0, sasaran=None, geseran=8.0):
     """Simulasi kain. pin: berat setiap bucu. kembang: lebihan kain (0.05 = 5%) yang menjadi lipatan. sasaran: kedudukan akhir bucu yang dipin (digerakkan sepanjang separuh pertama)."""
     sc = bpy.context.scene
+    mula_ = np.array([v.co for v in o.data.vertices])
     g = o.vertex_groups.new(name='pin')
     for i, w in enumerate(pin):
         if w > 0:
@@ -227,7 +249,7 @@ def kain(o, pelanggar, pin, bingkai=40, lenturan=0.6, tegang=18.0, jisim=0.25, j
         p.collision.cloth_friction = geseran
     m = o.modifiers.new('kain', 'CLOTH')
     s = m.settings
-    s.quality, s.mass = 6, jisim
+    s.quality, s.mass = KUALITI, jisim
     s.tension_stiffness = s.compression_stiffness = tegang
     s.shear_stiffness, s.bending_stiffness = tegang * 0.4, lenturan
     s.air_damping = 2
@@ -247,10 +269,17 @@ def kain(o, pelanggar, pin, bingkai=40, lenturan=0.6, tegang=18.0, jisim=0.25, j
     o.modifiers.remove(m)
     if o.data.shape_keys:
         o.shape_key_clear()
-    o.data.vertices.foreach_set('co', co)
+    tepi = np.empty(len(o.data.edges) * 2, int)
+    o.data.edges.foreach_get('vertices', tepi)
+    co, duri = betulkan_duri(co.reshape(-1, 3), mula_, tepi.reshape(-1, 2))
+    if duri:
+        print('duri dibetulkan', o.name, duri, 'daripada', len(co))
+    if duri > 0.03 * len(co):
+        raise RuntimeError(f'{o.name}: simulasi kain gagal')
+    o.data.vertices.foreach_set('co', co.ravel())
     o.data.update()
     o.vertex_groups.remove(g)
-    return co.reshape(-1, 3)
+    return co
 
 
 def arah_tulang(rangka, tulang, arah, bingkai):

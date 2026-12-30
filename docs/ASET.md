@@ -20,17 +20,40 @@ Muat turun asal dipin dalam `alat/model/sumber.json` (alamat dan SHA-256). `alat
 
 ## Model
 
-Seragam, but, songkok, tali pinggang, kantung, lencana dan semua animasi dibuat sendiri dalam `alat/model/konstabel.py`. Tangan pemain dibentuk daripada badan yang sama dalam `alat/model/tangan.py`. Raifel dibuat sendiri dalam `alat/model/raifel.py`; bentuknya dibandingkan dengan gambar REL/16298 dan REL/04420 di Australian War Memorial, tetapi gambar itu tidak digunakan dalam permainan. Karung pasir dibuat sendiri dalam `alat/model/karung.py` dan rumpun rumput dalam `alat/model/rumput.py`. Wajah konstabel ialah rekaan dan tidak meniru sesiapa. Fail itu tidak mengandungi permukaan atau gambar badan di bawah pakaian.
+Seragam polis, but, songkok, tali pinggang, kantung dan lencana dibuat sendiri dalam `alat/model/konstabel.py`, dan semua animasi dalam `alat/model/gerak.py`. Tangan pemain dibentuk daripada badan yang sama dalam `alat/model/tangan.py`. Raifel dibuat sendiri dalam `alat/model/raifel.py`; bentuknya dibandingkan dengan gambar REL/16298 dan REL/04420 di Australian War Memorial, tetapi gambar itu tidak digunakan dalam permainan. Senapang Sten dan Bren dibuat sendiri dalam `alat/model/sten.py` dan `alat/model/bren.py` daripada ukuran yang diterbitkan; bentuknya dibandingkan dengan gambar REL/08300, REL/04834, REL/10167 dan REL/02493 di Australian War Memorial, yang juga tidak digunakan dalam permainan. Karung pasir dibuat sendiri dalam `alat/model/karung.py` dan rumpun rumput dalam `alat/model/rumput.py`.
+
+Semua orang dalam misi ini dibuat dalam `alat/model/orang.py`: wajah dan bentuk badan dalam `resipi.py`, pakaian dalam `busana.py` dan `almari.py`, warna dalam `cat.py`. Corak batik, kain pelekat dan bunga pada gaun dilukis oleh skrip kita sendiri dan tidak disalin daripada mana-mana reka bentuk sebenar. Semua wajah ialah rekaan; tiada gambar orang sebenar digunakan, termasuk untuk mereka yang namanya disebut dalam permainan. Fail-fail ini tidak mengandungi permukaan atau gambar badan di bawah pakaian.
 
 | Fail | Kegunaan | Sumber | Pencipta | Lesen |
 |---|---|---|---|---|
-| `konstabel.glb` | Konstabel polis 1950: bentuk badan dan rangka | https://github.com/makehumancommunity/mpfb2 | MakeHuman Team | CC0 |
-| `konstabel.glb` | Kulit, mata, kening, bulu mata dan rambut | https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html | Data Collection AB, Joel Palmius, Jonas Hauquier (MakeHuman Team) | CC0 |
-| `konstabel.glb` | Tenunan baju, seluar dan pembalut kaki | https://polyhaven.com/a/denim_fabric_03 | colormass, Rico Cilliers | CC0 |
-| `konstabel.glb` | Kulit but, tali pinggang dan kantung | https://polyhaven.com/a/brown_leather | Rob Tuytel | CC0 |
 | `raifel-no4.glb` | Ira kayu raifel Lee-Enfield No. 4 | https://polyhaven.com/a/natural_walnut_veneer | Jenelle van Heerden | CC0 |
+| `sten.glb` | Senapang Sten Mk II: bentuk dan tekstur | `alat/model/sten.py` | Projek ini | Karya asli projek ini, tiada bahan pihak lain |
+| `bren.glb` | Ira kayu senapang Bren Mk I; bentuknya dibuat sendiri | https://polyhaven.com/a/natural_walnut_veneer | Jenelle van Heerden | CC0 |
 | `tangan.glb` | Tangan dan lengan bawah pemain: bentuk badan dan rangka | https://github.com/makehumancommunity/mpfb2 | MakeHuman Team | CC0 |
 | `tangan.glb` | Kulit tangan | https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html | Data Collection AB, Joel Palmius, Jonas Hauquier (MakeHuman Team) | CC0 |
+| `polis.glb` | Empat orang polis: bentuk badan dan rangka | https://github.com/makehumancommunity/mpfb2 | MakeHuman Team | CC0 |
+| `polis.glb` | Kulit, mata, kening, bulu mata dan rambut | https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html | Data Collection AB, Joel Palmius, Jonas Hauquier (MakeHuman Team) | CC0 |
+| `polis.glb` | Tenunan baju, seluar dan pembalut kaki | https://polyhaven.com/a/denim_fabric_03 | colormass, Rico Cilliers | CC0 |
+| `polis.glb` | Kulit but, tali pinggang dan kantung | https://polyhaven.com/a/brown_leather | Rob Tuytel | CC0 |
+| `tambahan.glb` | Dua orang polis tambahan: bentuk badan dan rangka | https://github.com/makehumancommunity/mpfb2 | MakeHuman Team | CC0 |
+| `tambahan.glb` | Kulit, mata, kening, bulu mata dan rambut | https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html | Data Collection AB, Joel Palmius, Jonas Hauquier (MakeHuman Team) | CC0 |
+| `tambahan.glb` | Tenunan baju dan seluar | https://polyhaven.com/a/denim_fabric_03 | colormass, Rico Cilliers | CC0 |
+| `tambahan.glb` | Kulit but, tali pinggang dan tepi beret | https://polyhaven.com/a/brown_leather | Rob Tuytel | CC0 |
+| `penyerang.glb` | Empat orang penyerang: bentuk badan dan rangka | https://github.com/makehumancommunity/mpfb2 | MakeHuman Team | CC0 |
+| `penyerang.glb` | Kulit, mata, kening, bulu mata dan rambut | https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html | Data Collection AB, Joel Palmius, Jonas Hauquier (MakeHuman Team) | CC0 |
+| `penyerang.glb` | Tenunan baju, seluar, topi, beg dan tali dada | https://polyhaven.com/a/denim_fabric_03 | colormass, Rico Cilliers | CC0 |
+| `wanita.glb` | Dua orang wanita: bentuk badan dan rangka | https://github.com/makehumancommunity/mpfb2 | MakeHuman Team | CC0 |
+| `wanita.glb` | Kulit, mata, kening, bulu mata dan rambut | https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html | Data Collection AB, Joel Palmius, Jonas Hauquier (MakeHuman Team) | CC0 |
+| `wanita.glb` | Tenunan baju kurung, kebaya, sarung dan selendang | https://polyhaven.com/a/denim_fabric_03 | colormass, Rico Cilliers | CC0 |
+| `budak_l.glb` | Budak lelaki: bentuk badan dan rangka | https://github.com/makehumancommunity/mpfb2 | MakeHuman Team | CC0 |
+| `budak_l.glb` | Kulit, mata, kening, bulu mata dan rambut | https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html | Data Collection AB, Joel Palmius, Jonas Hauquier (MakeHuman Team) | CC0 |
+| `budak_l.glb` | Tenunan baju dan seluar pendek | https://polyhaven.com/a/denim_fabric_03 | colormass, Rico Cilliers | CC0 |
+| `budak_p.glb` | Budak perempuan: bentuk badan dan rangka | https://github.com/makehumancommunity/mpfb2 | MakeHuman Team | CC0 |
+| `budak_p.glb` | Kulit, mata, kening, bulu mata dan rambut | https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html | Data Collection AB, Joel Palmius, Jonas Hauquier (MakeHuman Team) | CC0 |
+| `budak_p.glb` | Tenunan gaun | https://polyhaven.com/a/denim_fabric_03 | colormass, Rico Cilliers | CC0 |
+| `kampung.glb` | Dua orang kampung: bentuk badan dan rangka | https://github.com/makehumancommunity/mpfb2 | MakeHuman Team | CC0 |
+| `kampung.glb` | Kulit, mata, kening, bulu mata dan rambut | https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html | Data Collection AB, Joel Palmius, Jonas Hauquier (MakeHuman Team) | CC0 |
+| `kampung.glb` | Tenunan baju Melayu, sarung dan seluar | https://polyhaven.com/a/denim_fabric_03 | colormass, Rico Cilliers | CC0 |
 | `karung.glb` | Tenunan guni pada karung pasir | https://polyhaven.com/a/hessian_230 | colormass, Rico Cilliers | CC0 |
 | `rumput.glb` | Rumpun rumput; warna diambil daripada gambar tanah berumput | https://polyhaven.com/a/sparse_grass | Amal Kumar | CC0 |
 

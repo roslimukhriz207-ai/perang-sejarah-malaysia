@@ -6,6 +6,8 @@
     python alat/model/konstabel.py bakar      susun UV, bakar lipatan kain dan bayang sentuhan
     python alat/model/konstabel.py cat        lukis tekstur dan pasang bahan
     python alat/model/konstabel.py gerak      animasi, kemudian eksport binaan/model/konstabel.glb
+
+Permainan kini memakai polis.glb (orang.py), jadi konstabel.glb tidak lagi disertakan. Badan dan seragam dari sini masih menjadi asas bagi orang.py dan tangan.py.
 """
 import sys
 
@@ -220,7 +222,7 @@ def peringkat_diam():
 
 def peringkat_gerak():
     o = buka('cat')
-    gerak.bina(o['rangka'])
+    gerak.bina(o['rangka'], 'polis')
     simpan('gerak')
     eksport(KERJA.parent / 'konstabel.glb', True)
 

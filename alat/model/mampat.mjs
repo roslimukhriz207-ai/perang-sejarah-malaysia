@@ -10,8 +10,8 @@ import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS, EXTMeshoptCompression, KHRTextureBasisu } from '@gltf-transform/extensions';
-import { listTextureSlots, quantize, reorder } from '@gltf-transform/functions';
-import { MeshoptDecoder, MeshoptEncoder } from 'meshoptimizer';
+import { listTextureSlots, quantize, reorder, simplifyPrimitive } from '@gltf-transform/functions';
+import { MeshoptDecoder, MeshoptEncoder, MeshoptSimplifier } from 'meshoptimizer';
 
 const jalan = promisify(execFile);
 const AKAR = path.join(path.dirname(fileURLToPath(import.meta.url)), '../..');
@@ -35,13 +35,15 @@ const TEKSTUR = {
 };
 
 // Model yang dipegang pemain dilihat dari sangat dekat, jadi warnanya juga UASTC supaya tidak berpetak-petak.
-const DEKAT = new Set(['raifel-no4', 'tangan']);
+const DEKAT = new Set(['raifel-no4', 'sten', 'tangan']);
+// Normal pakaian orang dimampatkan lebih kuat (ralat purata 1.2 darjah, tidak kelihatan). Muka dan tangan kekal pada mutu terbaik.
+const ORANG = new Set(['polis', 'tambahan', 'penyerang', 'wanita', 'budak_l', 'budak_p', 'kampung']);
 
-async function ktx(masuk, keluar, jenis, lebar, alfa = false, dekat = false) {
+async function ktx(masuk, keluar, jenis, lebar, alfa = false, dekat = false, rdo = 1) {
   const warna = jenis === 'warna', saluran = alfa ? 'R8G8B8A8' : 'R8G8B8';
   await jalan('ktx', ['create', '--format', saluran + (warna ? '_SRGB' : '_UNORM'), '--assign-tf', warna ? 'srgb' : 'linear',
     ...(lebar ? ['--width', String(lebar), '--height', String(lebar)] : []), '--generate-mipmap',
-    ...(warna && !dekat ? ['--encode', 'basis-lz', '--clevel', '2', '--qlevel', '160'] : ['--encode', 'uastc', '--uastc-quality', '2', '--uastc-rdo', '--uastc-rdo-l', '1', '--zstd', '18']),
+    ...(warna && !dekat ? ['--encode', 'basis-lz', '--clevel', '2', '--qlevel', '160'] : ['--encode', 'uastc', '--uastc-quality', '2', '--uastc-rdo', '--uastc-rdo-l', String(rdo), '--zstd', '18']),
     ...(jenis === 'normal' ? ['--normalize'] : []),
     masuk, keluar], { env });
 }
@@ -54,17 +56,24 @@ async function model(nama) {
   try {
     await jalan(path.join(AKAR, 'node_modules/.bin/gltf-transform'), ['optimize', path.join(MODEL, nama + '.glb'), path.join(tmp, 'a.glb'),
       '--compress', 'false', '--texture-compress', 'false', ...['flatten', 'join', 'instance', 'palette', 'simplify', 'prune'].flatMap((x) => ['--' + x, 'false'])], { env });
-    await MeshoptDecoder.ready; await MeshoptEncoder.ready;
+    await MeshoptDecoder.ready; await MeshoptEncoder.ready; await MeshoptSimplifier.ready;
     const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.decoder': MeshoptDecoder, 'meshopt.encoder': MeshoptEncoder });
     const akar = await io.read(path.join(tmp, 'a.glb'));
     akar.createExtension(KHRTextureBasisu).setRequired(true);
+    // versi jauh: jala yang sama dengan bilangan segi tiga yang ditetapkan oleh jauh.py
+    for (const n of akar.getRoot().listNodes().filter((n) => n.getExtras().segi)) {
+      const { segi, ...lain } = n.getExtras(), p = n.getMesh().listPrimitives()[0], ada = p.getIndices().getCount() / 3;
+      if (ada > segi) simplifyPrimitive(p, { simplifier: MeshoptSimplifier, ratio: segi / ada, error: 1 });
+      n.setExtras(lain);
+    }
     const gambar = [...akar.getRoot().listTextures().entries()];
     const satu = async ([i, t]) => {
       const slot = listTextureSlots(t), jenis = slot.includes('normalTexture') ? 'normal' : slot.includes('baseColorTexture') ? 'warna' : 'data';
       const alfa = jenis === 'warna' && akar.getRoot().listMaterials().some((m) => m.getBaseColorTexture() === t && m.getAlphaMode() !== 'OPAQUE');
       const png = path.join(tmp, i + (t.getMimeType() === 'image/jpeg' ? '.jpg' : '.png')), k = path.join(tmp, i + '.ktx2');
       await writeFile(png, t.getImage());
-      await ktx(png, k, jenis, 0, alfa, DEKAT.has(nama));
+      const kain = ORANG.has(nama) && jenis === 'normal' && !akar.getRoot().listMaterials().some((m) => m.getNormalTexture() === t && m.getName().startsWith('kulit'));
+      await ktx(png, k, jenis, 0, alfa, DEKAT.has(nama), kain ? 3 : 1);
       t.setImage(new Uint8Array(await readFile(k))).setMimeType('image/ktx2').setURI('');
     };
     await Promise.all([0, 1].map(async () => { while (gambar.length) await satu(gambar.shift()); }));

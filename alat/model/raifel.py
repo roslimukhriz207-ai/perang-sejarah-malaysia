@@ -1,7 +1,8 @@
 """Membina model Lee-Enfield No. 4 Mk I. Asalan pada picu, muncung ke +Y dan atas ke +Z (menjadi -Z dan +Y dalam glTF).
 
     python alat/model/raifel.py bentuk      jala, pecahan UV dan bayang sentuhan
-    python alat/model/raifel.py cat         tekstur, bahan, nod kosong, kemudian eksport binaan/model/raifel-no4.glb
+    python alat/model/raifel.py cat         tekstur, bahan dan nod kosong
+    python alat/model/raifel.py jauh        versi jauh, kemudian eksport binaan/model/raifel-no4.glb
 
 Ukuran: panjang 1.128 m dan laras 640 mm (spesifikasi rasmi). Bentuk sisi diukur daripada gambar REL/16298 dan REL/04420,
 Australian War Memorial. Gambar itu hanya untuk perbandingan dan tidak digunakan dalam permainan.
@@ -15,11 +16,13 @@ import bpy
 import bmesh  # selepas bpy
 import numpy as np
 from mathutils import Matrix, Vector
+from mathutils.kdtree import KDTree
 from scipy import ndimage
 from scipy.spatial import cKDTree
 
 import badan
 import jala
+import jauh
 import tekstur as T
 
 KERJA = badan.KERJA
@@ -464,12 +467,73 @@ def peringkat_cat():
         e.location, e.empty_display_size = t, 0.01
         bpy.context.scene.collection.objects.link(e)
     bpy.ops.wm.save_as_mainfile(filepath=str(KERJA / 'raifel.blend'))
+
+
+SEGI_JAUH = {'kayu': 270, 'besi': 300, 'bolt': 60, 'kelopak': 20, 'tali': 120}
+
+
+def versi_jauh(nama, segi, had):
+    """Satu jala kecil dengan warna bucu, tanpa gambar. Warna diambil daripada gambar versi dekat."""
+    buat = []
+    for n, k in segi.items():
+        o = bpy.data.objects[n]
+        _, a = jauh.gambar(o.data.materials[0])
+        p, v, q = jauh.segi_tiga(o)
+        pokok = KDTree(len(v))
+        for i, c in enumerate(p[v].mean(1)):
+            pokok.insert(c, i)
+        pokok.balance()
+        warna = jauh.contoh(a, q.mean(1))[:, :3]
+        b = o.copy()
+        b.data = o.data.copy()
+        bpy.context.scene.collection.objects.link(b)
+        b.modifiers.clear()
+        m = b.modifiers.new('kurang', 'DECIMATE')
+        m.ratio = k / len(v)
+        bpy.context.view_layer.update()
+        d = bpy.data.meshes.new_from_object(b.evaluated_get(bpy.context.evaluated_depsgraph_get()))
+        d.materials.clear()
+        for u in list(d.uv_layers):
+            d.uv_layers.remove(u)
+        w = d.color_attributes.new('warna', 'FLOAT_COLOR', 'POINT')
+        for i, x in enumerate(d.vertices):
+            dekat = [warna[e] for _, e, _ in pokok.find_n(x.co, 6)]
+            w.data[i].color = (*np.mean(dekat, 0), 1)
+        d.transform(o.matrix_world)
+        bpy.data.objects.remove(b)
+        buat.append(d)
+    b = bmesh.new()
+    for x in buat:
+        b.from_mesh(x)
+    bmesh.ops.triangulate(b, faces=b.faces)
+    if len(b.faces) > had:
+        raise ValueError(f'{nama}: {len(b.faces)} segi tiga')
+    d = bpy.data.meshes.new(nama)
+    b.to_mesh(d)
+    d.shade_smooth()
+    d.set_sharp_from_angle(angle=math.radians(50))
+    m = bpy.data.materials.new(nama)
+    m.use_nodes = True
+    N = m.node_tree.nodes
+    c = N.new('ShaderNodeVertexColor')
+    c.layer_name = 'warna'
+    m.node_tree.links.new(c.outputs['Color'], N['Principled BSDF'].inputs['Base Color'])
+    N['Principled BSDF'].inputs['Roughness'].default_value = 0.6
+    d.materials.append(m)
+    o = bpy.data.objects.new(nama, d)
+    bpy.context.scene.collection.objects.link(o)
+    return o
+
+
+def peringkat_jauh():
+    bpy.ops.wm.open_mainfile(filepath=str(KERJA / 'raifel.blend'))
+    versi_jauh('raifel_jauh', SEGI_JAUH, 800)
     for x in bpy.data.objects:
-        x.select_set(x.name in BAHAGIAN or x.name in KOSONG)
+        x.select_set(x.name in BAHAGIAN or x.name in KOSONG or x.name == 'raifel_jauh')
     bpy.ops.export_scene.gltf(filepath=str(KERJA.parent / 'raifel-no4.glb'), export_format='GLB', use_selection=True, export_animations=False, export_tangents=False)
 
 
-PERINGKAT = {'bentuk': peringkat_bentuk, 'cat': peringkat_cat}
+PERINGKAT = {'bentuk': peringkat_bentuk, 'cat': peringkat_cat, 'jauh': peringkat_jauh}
 
 if __name__ == '__main__':
     for nama in sys.argv[1:] or PERINGKAT:

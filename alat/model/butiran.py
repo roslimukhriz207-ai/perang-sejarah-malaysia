@@ -73,6 +73,11 @@ def garis_leher(o, n=96):
 class Leher:
     def __init__(self, o, pokok):
         self.p, self.s = garis_leher(o)
+        self.p = (self.p + self.p[::-1] * (-1, 1, 1)) / 2       # kolar simetri kiri dan kanan
+        for _ in range(14):     # belakang leher licin; hujung V dibiarkan tajam
+            q = (self.p[:-2] + self.p[2:]) / 4 + self.p[1:-1] / 2
+            w = np.clip((np.minimum(self.s, self.s[-1] - self.s)[1:-1] - 0.10) / 0.05, 0, 1)[:, None]
+            self.p[1:-1] = self.p[1:-1] * (1 - w) + q * w
         self.panjang, self.pokok, self.tanda = float(self.s[-1]), pokok, 1
         if self.titik(0.05)[3].x < 0:      # arah luar dipilih sekali; t x n selanjar di sepanjang leher
             self.tanda = -1
@@ -217,7 +222,7 @@ def kelim(o, pilih, dalam=0.018, tebal=0.0028, jauh=0.003):
 
 def kelas_baju(f):
     n, c = f.normal, f.calc_center_median()
-    if abs(c.x) > 0.19 and c.z > 1.12:
+    if abs(c.x) > 0.19 and c.z > 0.98:
         s = 1 if c.x > 0 else -1
         return (2 if n.y < 0 else 3) + (10 if s > 0 else 20)
     return 0 if n.y < 0 else 1
@@ -233,7 +238,7 @@ def luar_badan(b, pokok, pilih, jarak):
                 v.co += n * (jarak - d)
 
 
-def baju(rendah, tinggi, seluar, badan):
+def baju(rendah, tinggi, seluar, badan, tali_bahu=True, nisbah=0.80):
     """Lengkapkan baju pada jala rendah dan jala tinggi (jala tinggi hanya untuk membakar lipatan)."""
     pinggang, kulit = jala.bvh(seluar), jala.bvh(badan)
     for o in (rendah, tinggi):
@@ -270,6 +275,8 @@ def baju(rendah, tinggi, seluar, badan):
         bah.append(tampalan('poket', pokok, lambda u, v: (c - 0.054 + 0.108 * u, -1, 1.118 + 0.112 * v), depan, 8, 8, 0.108, 0.112, 0.0042, POKET))
         bah.append(tampalan('penutup', pokok, lambda u, v: (c - 0.057 + 0.114 * u, -1, 1.246 - (0.040 + 0.014 * (1 - abs(2 * u - 1))) * (1 - v)), depan, 10, 5, 0.114, 0.054, 0.0072, PENUTUP))
         letak.append((c, 1.203))
+        if not tali_bahu:
+            continue
         # tali bahu: dari jahitan lengan ke arah leher
         bah.append(tampalan('tali_bahu', pokok, lambda u, v: ((0.176 - 0.074 * u - 0.010 * u ** 6 * (1 - abs(2 * v - 1))) * s, 0.002 + (v - 0.5) * 0.040 * (1 - 0.12 * u), 2), Vector((0, 0, -1)), 8, 4, 0.085, 0.04, 0.0042, TALI_BAHU))
         t = jala.tampal(pokok, (0.106 * s, 0.002, 2), (0, 0, -1), 0.0045)
@@ -281,12 +288,12 @@ def baju(rendah, tinggi, seluar, badan):
         _, n, _, _ = pokok.find_nearest(t)
         bah.append(butang(t, n))
     m = rendah.modifiers.new('ringkas', 'DECIMATE')
-    m.ratio = 0.80
+    m.ratio = nisbah
     bpy.context.view_layer.objects.active = rendah
     bpy.ops.object.modifier_apply(modifier=m.name)
     for o in (rendah, tinggi):
         jala.uv_buka(o, kelas_baju)
-        kelim(o, lambda c: abs(c.x) > 0.2 and c.z > 1.05)
+        kelim(o, lambda c: abs(c.x) > 0.2 and c.z > 1.00)
     return bah
 
 
@@ -324,7 +331,10 @@ class Lilitan:
         self.cy = (p[:, 1].max() + p[:, 1].min()) / 2
         sudut, r = np.arctan2(p[:, 0], -(p[:, 1] - self.cy)), np.hypot(p[:, 0], p[:, 1] - self.cy)
         self.n, self.z = n, z
-        self.r = np.array([r[np.abs((sudut - 2 * math.pi * i / n + math.pi) % (2 * math.pi) - math.pi) < 0.10].max() for i in range(n)])
+        def terjauh(i):
+            beza = np.abs((sudut - 2 * math.pi * i / n + math.pi) % (2 * math.pi) - math.pi)
+            return r[beza < max(0.10, beza.min() + 0.02)].max()     # jala kasar mungkin tiada bucu betul-betul di arah ini
+        self.r = np.array([terjauh(i) for i in range(n)])
         for _ in range(5):
             self.r = np.maximum(self.r, (np.roll(self.r, 1) + np.roll(self.r, -1)) / 2)
         for _ in range(3):
@@ -427,11 +437,10 @@ def stoking(pokok, s):
     return selongsong('stoking', pokok, s, p, 22, RAJUT)
 
 
-def pembalut(pokok, s, halus_=1):
+def pembalut(pokok, s, halus_=1, atas=0.216, bawah=0.112, langkah=0.021, tebal=(0.0080, 0.0065)):
     """Pembalut kaki pendek: jalur kain dililit, setiap lilitan bertindih di atas lilitan sebelumnya."""
-    n = 15 * halus_
-    atas, bawah, langkah = 0.216, 0.112, 0.021
-    p = [(atas - 0.002, 0.0045)] + [(z, 0.0080 + 0.0065 * halus(0.165 - z, 0, 0.045)) for z in np.linspace(atas, bawah, n)] + [(bawah + 0.001, 0.0090)]      # lilitan bawah menutup leher but
+    n = round((atas - bawah) / 0.0069) * halus_
+    p = [(atas - 0.002, 0.0045)] + [(z, tebal[0] + tebal[1] * halus(0.165 - z, 0, 0.045)) for z in np.linspace(atas, bawah, n)] + [(bawah + 0.001, 0.0090)]      # lilitan bawah menutup leher but
 
     def lilit(u, z):
         k = ((z - bawah) / langkah + u * s) % 1
@@ -439,16 +448,16 @@ def pembalut(pokok, s, halus_=1):
     return selongsong('pembalut', pokok, s, p, 22 * halus_, BALUT, lilit)
 
 
-def but(badan, s):
+def but(badan, s, tinggi=0.150, kulit=KULIT_LEMBU, tapak_=TAPAK_BUT, nisbah=0.45, tumit=0.011):
     b = jala.kumpulan(badan, 'helper-tights')
     bmesh.ops.delete(b, geom=[v for v in b.verts if v.co.z > 0.30 or v.co.x * s < 0], context='VERTS')
-    jala.potong(b, (0, 0, 0.150), (0, 0, 1))
+    jala.potong(b, (0, 0, tinggi), (0, 0, 1))
     jala.terbesar(b)
     b.normal_update()
     jala.lembut(b, 5, 0.5)
     b.normal_update()
     for v in b.verts:
-        v.co += v.normal * (0.0085 - 0.0035 * halus(v.co.z, 0.10, 0.14))
+        v.co += v.normal * (0.0085 - 0.0035 * halus(v.co.z, tinggi - 0.05, tinggi - 0.01))
     depan = min(v.co.y for v in b.verts)
     for v in b.verts:
         k = halus(depan + 0.10 - v.co.y, 0, 0.09)
@@ -472,10 +481,10 @@ def but(badan, s):
         v.co.z = max(v.co.z, TAPAK - 0.001)
     atas = jala.objek('but', b)
     m = atas.modifiers.new('ringkas', 'DECIMATE')
-    m.ratio = 0.45
+    m.ratio = nisbah
     bpy.context.view_layer.objects.active = atas
     bpy.ops.object.modifier_apply(modifier=m.name)
-    jala.tanda_panel(atas, KULIT_LEMBU)
+    jala.tanda_panel(atas, kulit)
     jala.uv_buka(atas, lambda f: 'bawah' if f.normal.z < -0.7 else 'luar' if f.normal.x > 0 else 'dalam')
     # tali kasut: lima jalur menyilang di atas kura kaki
     pokok = jala.bvh(atas)
@@ -515,7 +524,7 @@ def but(badan, s):
             pinggang = 1 - 0.07 * math.exp(-((k - 0.58) / 0.12) ** 2)
             q = c + np.array([v[0] * pinggang, v[1]]) + v / np.linalg.norm(v) * luar
             if z_ is None:
-                z = 0.011 * halus(k, 0.42, 0.50) * (1 - (1 if k > 0.66 else 0)) + 0.007 * halus(0.16 - k, 0, 0.16)
+                z = tumit * halus(k, 0.42, 0.50) * (1 - (1 if k > 0.66 else 0)) + 0.007 * halus(0.16 - k, 0, 0.16)
             else:
                 z = z_
             g.append(Vector((q[0], q[1], z)))
@@ -530,7 +539,7 @@ def but(badan, s):
     bmesh.ops.recalc_face_normals(b, faces=list(b.faces))
     b.to_mesh(tapak.data)
     b.free()
-    jala.tanda_panel(tapak, TAPAK_BUT)
+    jala.tanda_panel(tapak, tapak_)
     jala.uv_buka(tapak, lambda f: 'bawah' if f.normal.z < -0.7 else 'sisi')
     return [atas, tapak] + tali
 

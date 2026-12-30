@@ -23,8 +23,10 @@ function bahanKarung(m) {
   return m;
 }
 
+let kubu = []; // [x, z, jejari, sudut mula, sudut akhir] setiap kubu dalam peta semasa
 // Argumen dan nilai pulangan sama seperti Dunia.binaKubuPasir: kotak perlanggaran datang daripada fungsi asal.
 function kubuPasir(scene, cx, cz, jejari, sudutMula, sudutAkhir, bayang) {
+  kubu.push([cx, cz, jejari, sudutMula, sudutAkhir]);
   const lama = new THREE.Scene(), kotak = kubuAsal(lama, cx, cz, jejari, sudutMula, sudutAkhir, false), im = lama.children[0];
   const R = D.rawakBenih(Math.round(1000 + cx * 31 + cz * 17)), model = Aset.klon('karung').akar, senarai = [[], [], []];
   const p = new THREE.Vector3(), q = new THREE.Quaternion(), s = new THREE.Vector3(), m = new THREE.Matrix4(), pusing = new THREE.Quaternion(), atas = new THREE.Vector3(0, 1, 0), w = new THREE.Color();
@@ -258,6 +260,7 @@ function rumput(scene, bil, terima, R) {
 
 // Bina peta misi dengan karung baharu, kemudian ganti tanah dan tanam rumput.
 function binaPeta(peta, G) {
+  kubu = [];
   const { binaKubuPasir, binaRumput } = D;
   D.binaKubuPasir = kubuPasir; D.binaRumput = () => null;
   try { peta(); } finally { Object.assign(D, { binaKubuPasir, binaRumput }); }
@@ -265,5 +268,45 @@ function binaPeta(peta, G) {
   rumput(G.scene, BILANGAN[G.kualiti], bolehRumput(G), D.rawakBenih(99));
 }
 
-export const Latar = { kubuPasir, tanah, rumput, binaPeta };
+// Orang yang berlutut memerlukan 0.8 m dari tembok, supaya lutut dan kakinya tidak menembusi karung.
+function dalamKubu(x, z) {
+  for (const [cx, cz, jejari] of kubu) {
+    const d = Math.hypot(x - cx, z - cz), k = (jejari - 0.8) / d;
+    if (d < jejari + 0.4 && k < 1) return { x: cx + (x - cx) * k, z: cz + (z - cz) * k };
+  }
+  return { x, z };
+}
+
+// Misi menggerakkan orang terus ke tujuannya, walaupun ada tembok di tengah jalan. Orang yang berlari menyusur tepi tembok pada kelajuan yang sama,
+// dan orang yang menuju ke dalam kubu masuk melalui bukaannya. r: {x, z, tuju, o} seperti rakan dan keluarga dalam enjin.
+const LUANG = 0.75;
+function elakKubu(r) {
+  if (!r.tuju && !r.selepas) return;
+  const { x, z } = r;
+  for (const [cx, cz, jejari, mula, akhir] of kubu) {
+    const jauh = (q) => Math.hypot(q.x - cx, q.z - cz), d = jauh(r);
+    if (r.tuju && !r.selepas && !r.masuk && d > jejari && jauh(r.tuju) < jejari + 0.4) {
+      const a = (mula + akhir) / 2 + Math.PI; // tengah bukaan
+      r.selepas = dalamKubu(r.tuju.x, r.tuju.z); r.tuju = { x: cx + Math.cos(a) * (jejari + 0.4), z: cz + Math.sin(a) * (jejari + 0.4) };
+    }
+    let sudut = Math.atan2(r.z - cz, r.x - cx); if (sudut < mula) sudut += Math.PI * 2;
+    const tepi = 0.5 / jejari;
+    if (!r.masuk && d > jejari - 0.3 && d < jejari + LUANG && (sudut < akhir + tepi || sudut > mula + Math.PI * 2 - tepi)) {
+      const R = jejari + LUANG, susur = r.tembok === cx, langkah = susur ? Math.hypot(x - r.lx, z - r.lz) : 0;
+      let a = susur ? Math.atan2(r.lz - cz, r.lx - cx) : Math.atan2(r.z - cz, r.x - cx);
+      const beza = r.tuju ? Math.atan2(Math.sin(Math.atan2(r.tuju.z - cz, r.tuju.x - cx) - a), Math.cos(Math.atan2(r.tuju.z - cz, r.tuju.x - cx) - a)) : 0;
+      if (!susur || Math.abs(beza) < 2) r.arah = Math.sign(beza); // hampir bertentangan: jangan berpatah balik
+      a += r.arah * Math.min(langkah / R, Math.abs(beza));
+      r.tembok = cx; r.x = cx + Math.cos(a) * R; r.z = cz + Math.sin(a) * R;
+    } else if (r.tembok === cx && d > jejari + LUANG + 0.3) r.tembok = null;
+  }
+  if (r.selepas && (!r.tuju || Math.hypot(r.tuju.x - r.x, r.tuju.z - r.z) < 0.6)) { r.tuju = r.selepas; r.selepas = null; r.masuk = true; }
+  const dx = r.x - (r.lx ?? x), dz = r.z - (r.lz ?? z), g = r.o.g;
+  r.lx = r.x; r.lz = r.z;
+  if ((r.x === x && r.z === z) || !(dx || dz)) return;
+  g.position.x = r.x; g.position.z = r.z;
+  g.rotation.y = Math.atan2(dx, dz); if ('putar' in r) r.putar = g.rotation.y; // menghadap arah larian yang sebenar
+}
+
+export const Latar = { kubuPasir, tanah, rumput, binaPeta, dalamKubu, elakKubu };
 window.Latar = Latar;
