@@ -4,7 +4,7 @@ import { Tajam } from './tajam.js';
 // Pembilang bingkai (F3) dan ujian kelajuan 60 saat. Keputusan hanya dipaparkan pada skrin; tiada apa dihantar ke mana-mana.
 const NAMA = { rendah: 'Rendah', sederhana: 'Sederhana', tinggi: 'Tinggi' };
 const TEMPOH = 60000, PANAS = 500; // milisaat; setengah saat pertama tidak dikira
-const TEMPAT = { x: 0, z: -9.2 };  // di belakang karung pasir hadapan
+const TEMPAT = { x: 0, z: -9.2 };  // di belakang karung pasir hadapan dalam susun atur asal (?asal=1)
 const MUSUH = 6;
 const SENARAI = 15; // bilangan bingkai tersekat yang disenaraikan
 
@@ -124,7 +124,7 @@ function langkahUjian(G, kini, dt, lukisan, segi, keadaan) {
   if (G !== u.G || G.jeda || G.kalah || G.tamat || G.kad) return hentikan();
   // enam musuh sentiasa ada, tetapi gelombang tidak pernah tamat
   Object.assign(G.gelombang, { tumpas: 0, dimunculkan: Math.min(G.gelombang.dimunculkan, MUSUH) });
-  Object.assign(G.pemain, TEMPAT, { vx: 0, vz: 0, kebal: 9, nyawa: 100 });
+  Object.assign(G.pemain, G.misi.susun ? G.misi.susun.mula[1] : TEMPAT, { vx: 0, vz: 0, kebal: 9, nyawa: 100 });
   G.yaw = Math.PI + t / TEMPOH * 4 * Math.PI; G.pitch = -0.04; // dua pusingan penuh
   if (t < PANAS) return;
   u.tempoh.push(dt); u.lukisan += lukisan; u.segi += segi;

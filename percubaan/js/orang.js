@@ -24,7 +24,7 @@ function kiraGenggaman(kunci, o, beza) {
     m.copy(o.soket.matrixWorld).invert().multiply(o.lengan[2].matrixWorld);
     h[k] = { p: new V(), q: new Q() };
     m.decompose(h[k].p, h[k].q, new V());
-    h[k].p.add(beza);
+    if (!/_bren$/.test(k)) h[k].p.add(beza); // klip meniarap sudah dibuat untuk Bren
   }
   genggaman.set(kunci, h);
   return h;
@@ -118,8 +118,8 @@ function kosongkan() {
 function kosong(induk, x, y, z) { const g = new THREE.Group(); g.position.set(x, y, z); induk.add(g); return g; }
 
 // kumpulan: nama fail; wajah: orang dalam fail itu; pakaian: bahagian yang dipakai; senjata: nama fail senapang atau null;
-// tetap: satu klip yang diulang sepanjang masa (orang di dalam sampan); tepi: cahaya tepi malam bagi musuh
-function bina(kumpulan, { wajah, pakaian, senjata = 'raifel-no4', warnaBaju = null, lencana = true, kantung = true, topi = true, tetap = null, tepi = null, bayang = false, bidik = true } = {}) {
+// tetap: satu klip yang diulang sepanjang masa (orang di dalam sampan); meniarap: orang ini juga boleh meniarap dan merangkak dengan Bren; tepi: cahaya tepi malam bagi musuh
+function bina(kumpulan, { wajah, pakaian, senjata = 'raifel-no4', warnaBaju = null, lencana = true, kantung = true, topi = true, tetap = null, meniarap = false, tepi = null, bayang = false, bidik = true } = {}) {
   const { akar, klip } = Aset.klon(kumpulan), asalJauh = Aset.jauh(kumpulan);
   const g = new THREE.Group(), badan = new THREE.Group(); // enjin menggerakkan `badan`, yang kosong; badan sebenar mengikut klipnya sendiri
   g.add(badan, akar); g.userData.wajah = wajah;
@@ -172,7 +172,7 @@ function bina(kumpulan, { wajah, pakaian, senjata = 'raifel-no4', warnaBaju = nu
   const tangan = (s) => { const bahu = kosong(torsoG, s * 0.235, 0.55, 0); return { bahu, siku: kosong(bahu, 0, -0.29, 0) }; };
 
   const campur = new THREE.AnimationMixer(akar), aksi = {}, tempoh = {}, { laju_jalan: jalan, laju_lari: lari } = akar.getObjectByName('rangka').userData;
-  for (const k of klip) if (tetap ? k.name === tetap : !senapang === /_kosong$/.test(k.name)) { aksi[k.name] = campur.clipAction(k).play(); tempoh[k.name] = k.duration; }
+  for (const k of klip) if (tetap ? k.name === tetap : !senapang === /_kosong$/.test(k.name) && (meniarap || !/_bren$/.test(k.name))) { aksi[k.name] = campur.clipAction(k).play(); tempoh[k.name] = k.duration; }
   const o = {
     nyata: true, kumpulan, wajah, g, badan, pinggul, torsoG, kepalaG, kakiK: kaki(-1), kakiN: kaki(1), tanganK: tangan(-1), tanganN: tangan(1),
     senjata: senapang, jenisSenjata: senjata, hujung, fasa: 0, nafas: 0, campur, aksi, tempoh, kelajuan: { jalan, lari }, tetap, akar, soket, dekat, jauh: versiJauh, hampir: null,
@@ -210,9 +210,11 @@ function jarak(o, kamera, kualiti) {
 // Argumen sama seperti Dunia.animOrang. laju 0..1, tunduk 0..1, bidik: senapang di bahu.
 function anim(o, dt, laju, tunduk, bidik) {
   const v = laju * (o.senjata ? MPS : MPS_KELUARGA), gerak = landai(v, 0.15, 1.0), lari = landai(v, 1.6, 2.8), diam = 1 - gerak, t = landai(tunduk, 0.05, 0.5);
-  const mahu = o.tetap ? { [o.tetap]: 1 }
-    : o.senjata ? { jalan: gerak * (1 - lari), lari: gerak * lari, diri: bidik ? 0 : diam * (1 - t), diri_bidik: bidik ? diam * (1 - t) : 0, tunduk_bidik: diam * t }
-      : { lari_kosong: gerak, diri_kosong: diam * (1 - t), cangkung_kosong: diam * t };
+  const biasa = o.senjata ? { jalan: gerak * (1 - lari), lari: gerak * lari, diri: bidik ? 0 : diam * (1 - t), diri_bidik: bidik ? diam * (1 - t) : 0, tunduk_bidik: diam * t }
+    : { lari_kosong: gerak, diri_kosong: diam * (1 - t), cangkung_kosong: diam * t };
+  // klip tetap menggantikan semua yang lain; orang yang bangun daripada meniarap kembali kepada klip biasa
+  const mahu = {};
+  for (const k in o.aksi) if (!JATUH.includes(k)) mahu[k] = o.tetap ? +(k === o.tetap) : biasa[k] || 0;
   if (!o.berat) o.berat = mahu; else for (const k in mahu) o.berat[k] += (mahu[k] - o.berat[k]) * Math.min(1, dt * 9);
   o.nafas += dt;
   // satu pusingan = dua langkah. Kaki bergerak pada kelajuan badan, jadi tapak kaki tidak menggelongsor.

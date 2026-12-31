@@ -301,6 +301,7 @@ test.describe('konstabel nyata', () => {
     // jarak tangan dari paksi raifel (x ke kanan, y ke atas), dibandingkan dengan gaya membidik; tangan boleh menggelongsor sepanjang kayu
     const jarak = await p.keadaan((cari) => {
       const T = window.THREE, o = eval(cari)()[0], soket = o.g.getObjectByName('soket_raifel'), tangan = o.g.getObjectByName('hand_l');
+      window.Orang.tunjuk(o, true); // tangan hanya dilaraskan pada versi dekat
       const ukur = (laju, tunduk, bidik = true) => {
         for (let i = 0; i < 20; i++) window.Dunia.animOrang(o, 0.1, laju, tunduk, bidik);
         o.g.updateWorldMatrix(true, true);
@@ -407,8 +408,8 @@ test.describe('pelakon dalam misi', () => {
   const barisan = () => {
     const G = window.__uji.G();
     G.gelombang.dimunculkan = G.gelombang.jumlah;
-    G.musuh.slice(0, 6).forEach((m, i) => Object.assign(m, { x: -9 + i * 3.6, z: 6 + (i % 3) * 7, keadaan: 'skrip', putar: Math.PI, laju: 0 }));
-    Object.assign(G.pemain, { x: 0, z: -8.6, vx: 0, vz: 0 }); G.yaw = Math.PI; G.pitch = -0.02;
+    G.musuh.slice(0, 6).forEach((m, i) => Object.assign(m, { x: -21 + i * 3.6, z: 8.5 + (i % 3) * 7, keadaan: 'skrip', putar: Math.PI, laju: 0 }));
+    Object.assign(G.pemain, { x: -12, z: -6.1, vx: 0, vz: 0 }); G.yaw = Math.PI; G.pitch = -0.02;
   };
 
   test('setiap orang dalam misi berwajah nyata', async ({ p }) => {
@@ -418,7 +419,7 @@ test.describe('pelakon dalam misi', () => {
     const h = await p.keadaan(async () => {
       const { G: g, API, guna } = window.__uji, G = g(), h = { musuh: G.musuh.map((m) => [!!m.o.nyata, m.o.kumpulan]), rakan: G.rakan.map((r) => !!r.o.nyata) };
       const maju = (n, siap = () => false) => { for (let i = 0; i < n && !siap(); i++) { document.querySelector('#lapisCatatan.aktif button')?.click(); G.pemain.kebal = 9; window.__maju(100); } };
-      G.peringkat = 2; API.seterusnya(); Object.assign(G.pemain, { x: 18.5, z: -21 }); maju(10); guna(); maju(5);
+      G.peringkat = 2; API.seterusnya(); Object.assign(G.pemain, G.misi.susun.posisi.keluarga); maju(10); guna(); maju(5);
       h.keluarga = G.keluarga.map((k) => [!!k.o.nyata, k.o.wajah, !!k.o.senjata]);
       const isteri = G.rakan.at(-1); h.isteri = [isteri.nama, !!isteri.o.nyata, isteri.o.wajah, !!isteri.o.senjata];
       G.peringkat = 4; API.seterusnya(); maju(5);
@@ -435,8 +436,8 @@ test.describe('pelakon dalam misi', () => {
   test('tiada wajah yang sama di hadapan pemain pada permulaan', async ({ p }) => {
     await p.buka({ akar: PERCUBAAN });
     await p.mula('darurat');
-    const wajah = await p.keadaan(() => { const G = window.__uji.G(); return G.rakan.filter((r) => Math.hypot(r.x - G.pemain.x, r.z - G.pemain.z) < 12).map((r) => r.o.wajah); });
-    expect(wajah.length).toBeGreaterThanOrEqual(3);
+    const wajah = await p.keadaan(() => { const G = window.__uji.G(); return G.rakan.filter((r) => Math.hypot(r.x - G.pemain.x, r.z - G.pemain.z) < 16).map((r) => r.o.wajah); });
+    expect(wajah.length).toBe(6);
     expect(new Set(wajah).size).toBe(wajah.length);
   });
 
@@ -444,7 +445,7 @@ test.describe('pelakon dalam misi', () => {
     await p.buka({ akar: PERCUBAAN });
     await p.mula('darurat'); await p.maju(1500);
     const h = await p.keadaan(() => {
-      const T = window.THREE, kubu = [[0, -10, 2.6], [15, -13.2, 2.4], [-15, -13.2, 2.4]], hasil = {}; // sama seperti dalam misi
+      const T = window.THREE, kubu = Object.values(window.__uji.G().misi.susun.kubu), hasil = {};
       window.__uji.G().rakan.forEach((r, i) => {
         const k = kubu.find(([x, z, j]) => r.y < 0.5 && Math.hypot(r.x - x, r.z - z) < j + 0.4); if (!k) return;
         let jauh = 0;
@@ -463,17 +464,20 @@ test.describe('pelakon dalam misi', () => {
   test('keluarga dan rakan berlari mengelilingi karung pasir di tepi sungai, bukan menembusinya atau satu sama lain', async ({ p }) => {
     await p.buka({ akar: PERCUBAAN });
     await p.mula('darurat'); await p.kePeringkat(3);
-    await p.keadaan(() => Object.assign(window.__uji.G().pemain, { x: 18.5, z: -21, kebal: 99 }));
+    await p.keadaan(() => { const G = window.__uji.G(); Object.assign(G.pemain, G.misi.susun.posisi.keluarga, { kebal: 99 }); });
     await p.maju(600);
     const h = await p.keadaan(() => {
-      const G = window.__uji.G(), [cx, cz, j, a0, a1] = [11, -33, 2.4, -0.4, Math.PI * 0.85], hasil = {}; // sama seperti dalam misi
+      const G = window.__uji.G(), kubu = Object.values(G.misi.susun.kubu), hasil = {};
       document.querySelector('#lapisCatatan.aktif button')?.click(); window.__maju(200); window.__uji.guna();
-      const lari = [...G.keluarga, ...G.rakan].filter((r) => r.tuju).map((r) => ({ r, tuju: { ...(r.selepas || r.tuju) } })); // selepas: tujuan sebenar, semasa dia mengelilingi tembok ke bukaan kubu
+      const lari = [...G.keluarga, ...G.rakan].filter((r) => r.tuju).map((r) => ({ r, tuju: { ...((r.laluan || []).at(-1) || r.selepas || r.tuju) } })); // selepas: tujuan sebenar, semasa dia mengelilingi tembok ke bukaan kubu
       for (let t = 0; t < 14000; t += 50) {
         G.pemain.kebal = 9; document.querySelector('#lapisCatatan.aktif button')?.click(); window.__maju(50);
         for (const { r } of lari) {
-          const g = r.o.g, d = Math.hypot(g.position.x - cx, g.position.z - cz); let a = Math.atan2(g.position.z - cz, g.position.x - cx); if (a < a0) a += 2 * Math.PI;
-          const k = hasil[r.o.wajah] ??= { ruang: 9 }; if (a <= a1) k.ruang = Math.min(k.ruang, +Math.abs(d - j).toFixed(2));
+          const g = r.o.g, k = hasil[r.o.wajah] ??= { ruang: 9 };
+          for (const [cx, cz, j, a0, a1] of kubu) {
+            const d = Math.hypot(g.position.x - cx, g.position.z - cz); let a = Math.atan2(g.position.z - cz, g.position.x - cx); while (a < a0) a += 2 * Math.PI; while (a >= a0 + 2 * Math.PI) a -= 2 * Math.PI;
+            if (a <= a1) k.ruang = Math.min(k.ruang, +Math.abs(d - j).toFixed(2));
+          }
           if (r.tuju) { const v = Math.hypot(g.position.x - (k.x ?? g.position.x), g.position.z - (k.z ?? g.position.z)) / 0.05; k.perlahan = k.x === undefined || v > 1.8 ? 0 : (k.perlahan || 0) + 50; k.lambat = Math.max(k.lambat || 0, k.perlahan); }
           k.x = g.position.x; k.z = g.position.z;
           for (const { r: q } of lari) if (q !== r) k.antara = Math.min(k.antara ?? 9, +Math.hypot(g.position.x - q.o.g.position.x, g.position.z - q.o.g.position.z).toFixed(2));
@@ -541,7 +545,7 @@ test.describe('pelakon dalam misi', () => {
     const h = await p.keadaan(() => {
       const { G: g, API, bunuh } = window.__uji, G = g(), r = G.renderer, kira = () => ({ shader: r.info.programs.length, gambar: r.info.memory.textures - window.Pelakon.semua().length });
       const lukis = () => { const k = r.render; r.render = window.__lukisAsal; window.__maju(17); r.render = k; };
-      Object.assign(G.pemain, { x: 0, z: -8.6 }); G.yaw = Math.PI; G.adaKedua = true; G.peringkat = 1; G.misi.peringkat[1].mula(); window.__maju(100);
+      Object.assign(G.pemain, { x: -12, z: -6.1 }); G.yaw = Math.PI; G.adaKedua = true; G.peringkat = 1; G.misi.peringkat[1].mula(); window.__maju(100);
       G.musuh.forEach((m) => G.scene.remove(m.o.g)); G.musuh = []; // hanya kira empat puluh yang berikut
       API.mulaGelombang({ jumlah: 40, maks: 7, arah: ['selatan', 'timur'] });
       lukis(); const awal = kira(), jumpa = new Set(); let serentak = 0;
@@ -573,16 +577,17 @@ test.describe('pelakon dalam misi', () => {
     const h = await p.keadaan(() => {
       const { G: g, bunuh, ulang } = window.__uji, G = g(), T = window.THREE, kepala = (o) => o.g.getObjectByName('head').getWorldPosition(new T.Vector3()).y;
       const dalam = () => G.scene.children.filter((c) => /^penyerang/.test(c.userData.wajah || '')).length;
+      const orang = () => G.scene.children.filter((c) => c.userData.wajah).length, sebelum = orang() - dalam();
       G.musuh.slice(0, 3).forEach((m) => bunuh(m, true)); window.__maju(300);
       const jatuh = G.musuh.slice(0, 3).map((m) => m.o); ulang();
-      const h = { selepas: dalam(), rakan: G.scene.children.filter((c) => c.userData.wajah).length };
+      const h = { selepas: dalam(), sebelum, rakan: orang() };
       G.adaKedua = true;
       for (let i = 0; i < 400 && G.musuh.length < 6; i++) { G.rakan.forEach((r) => { r.tembakSeterusnya = 2; }); window.__maju(100); } // rakan tidak menembak, seperti dalam gelombang()
       // semua orang yang jatuh tadi digunakan semula dan berdiri tegak; tunduk paling rendah masih melebihi 0.8 m
       for (const o of jatuh) if (!G.musuh.some((m) => m.o === o)) h.belum = true;
       return { ...h, dalam: dalam(), musuh: G.musuh.length, rendah: Math.min(...G.musuh.map((m) => kepala(m.o))), badan: Math.max(...G.musuh.map((m) => Math.abs(m.o.badan.rotation.x) + Math.abs(m.o.badan.position.z))) };
     });
-    expect(h.selepas).toBe(0); expect(h.rakan).toBe(6);
+    expect(h.selepas).toBe(0); expect(h.sebelum).toBe(8); expect(h.rakan).toBe(8); // enam rakan dan dua orang di senapang Bren di bawah lantai
     expect(h.musuh).toBe(6); expect(h.dalam).toBe(6);
     expect(h.rendah).toBeGreaterThan(0.8); expect(h.badan).toBe(0);
   });
@@ -629,7 +634,7 @@ test.describe('pelakon dalam misi', () => {
       const G = window.__uji.G(), T = window.THREE, v = new T.Vector3(), rawak = Math.random, orang = G.musuh.slice(0, 6), hasil = [];
       G.gelombang.dimunculkan = G.gelombang.jumlah = 99;
       const kereta = (b) => Math.max(b.x1 - b.x0, b.z1 - b.z0) > 2.3; // lantai kereta lembu 0.5 m dari tanah, jadi kaki boleh berada di bawahnya
-      const titik = Object.values(G.perlindungan).flat().map(({ x, z }) => { const k = G.kotak.find((b) => b.y0 < 0.4 && Math.abs(Math.hypot((b.x0 + b.x1) / 2 - x, (b.z0 + b.z1) / 2 - z) - 0.95) < 0.02); return k && { x, z, putar: Math.atan2((k.x0 + k.x1) / 2 - x, (k.z0 + k.z1) / 2 - z) }; }).filter(Boolean);
+      const titik = Object.values(G.perlindungan).flat().map(({ x, z, kotak }) => { const k = kotak; return { x, z, putar: Math.atan2((k.x0 + k.x1) / 2 - x, (k.z0 + k.z1) / 2 - z) }; });
       const semua = titik.flatMap((t) => [0.1, 0.5, 0.9].map((r) => ({ ...t, r })));
       for (let i = 0; i < semua.length; i += 6) {
         const ini = semua.slice(i, i + 6); G.pemain.kebal = 1e9;
@@ -684,7 +689,7 @@ test.describe('pelakon dalam misi', () => {
     await gelombang(p, 6);
     const h = await p.keadaan((baris) => {
       const { G: g, input } = window.__uji, G = g(), letak = eval(baris), m = G.musuh[0], hasil = {};
-      const pada = (jarak, bidik) => { input.bidik = bidik; for (let i = 0; i < 40; i++) { letak(); Object.assign(m, { x: 0, z: -8.6 + jarak }); window.__maju(50); } return m.o.hampir; };
+      const pada = (jarak, bidik) => { input.bidik = bidik; for (let i = 0; i < 40; i++) { letak(); Object.assign(m, { x: -12, z: -6.1 + jarak }); window.__maju(50); } return m.o.hampir; };
       hasil.jauh = pada(16, false); hasil.bidik = pada(16, true); hasil.lepas = pada(16, false);
       hasil.hampir = pada(11, false); hasil.keluar = pada(12.8, false); hasil.jauh2 = pada(14, false); hasil.masuk = pada(12.8, false);
       return hasil;
@@ -706,24 +711,25 @@ test.describe('pelakon dalam misi', () => {
         letak(); lukis(); r.info.autoReset = false;
         for (let i = 0; i < 2; i++) { letak(); r.info.reset(); lukis(); beban.push([r.info.render.triangles, r.info.render.calls]); }
         // kejelasan: purata kecerahan seorang musuh berbanding latar di belakangnya
-        const k = r.domElement, c = document.createElement('canvas'), m = G.musuh[0], jelas = {}; c.width = k.width; c.height = k.height;
+        const k = r.domElement, c = document.createElement('canvas'), jelas = {}; c.width = k.width; c.height = k.height;
         const cg = c.getContext('2d', { willReadFrequently: true }), gambar = () => { lukis(); cg.drawImage(k, 0, 0); return Uint8ClampedArray.from(cg.getImageData(0, 0, k.width, k.height).data); };
         G.sceneModel.visible = false;
-        for (const jarak of [20, 35]) {
-          const sedia = () => { letak(); G.musuh.slice(1).forEach((x) => Object.assign(x, { x: 0, z: -300 })); Object.assign(m, { x: 0.5, z: -8.6 + jarak }); };
+        // Pada 35 m, satu tempat sahaja bergantung pada rumput atau batang pokok di hadapannya, jadi sembilan tempat diukur dan nilai tengahnya diambil.
+        for (const [jarak, tempat] of [[20, [-11.5]], [35, [-24, -20, -16, -11.5, -8, -4, 0, 4, 8]]]) jelas[jarak] = tempat.map((tx, i) => {
+          const m = G.musuh[i % 6], sedia = () => { letak(); G.musuh.forEach((x) => x !== m && Object.assign(x, { x: 0, z: -300 })); Object.assign(m, { x: tx, z: -6.1 + Math.sqrt(jarak ** 2 - (tx + 12) ** 2) }); };
           sedia(); window.__maju(17); sedia(); const a = gambar(), v = m.o.g.position.clone(); m.o.g.visible = false; sedia(); const d = gambar(); m.o.g.visible = true;
           const q = (y) => { const w = new T.Vector3(v.x, y, v.z).project(G.camera); return [(w.x + 1) / 2 * k.width, (1 - w.y) / 2 * k.height]; }, [x0, y0] = q(1.75), [, y1] = q(0), l = (y1 - y0) * 0.22; let n = 0, beza = 0;
           for (let y = y0 | 0; y < y1; y++) for (let x = (x0 - l) | 0; x < x0 + l; x++) {
             const i = (y * k.width + x) * 4, L = (z) => 0.2126 * z[i] + 0.7152 * z[i + 1] + 0.0722 * z[i + 2];
             if ([0, 1, 2].reduce((t, e) => t + Math.abs(a[i + e] - d[i + e]), 0) > 4) { n++; beza += L(a) - L(d); }
           }
-          jelas[jarak] = beza / Math.max(n, 1);
-        }
+          return beza / Math.max(n, 1);
+        }).sort((a, b) => a - b)[tempat.length >> 1];
         return { segi: Math.max(...beban.map((b) => b[0])), panggilan: Math.max(...beban.map((b) => b[1])), jelas };
       }, `(${barisan.toString()})`);
       expect(h.segi, JSON.stringify(h)).toBeLessThanOrEqual(segi);
       expect(h.panggilan, JSON.stringify(h)).toBeLessThanOrEqual(panggilan);
-      const dahulu = { rendah: [29.8, 26.8], sederhana: [12.0, 8.8], tinggi: [11.6, 8.6] }[kualiti]; // diukur dengan cara yang sama pada watak lama
+      const dahulu = { rendah: [29.8, 38.0], sederhana: [12.0, 10.6], tinggi: [11.6, 10.6] }[kualiti]; // 20 m: watak lama; 35 m: diukur dengan cara yang sama sebelum susun atur baharu
       expect(h.jelas[20], JSON.stringify(h)).toBeGreaterThanOrEqual(dahulu[0] * 0.9);
       expect(h.jelas[35], JSON.stringify(h)).toBeGreaterThanOrEqual(dahulu[1] * 0.9);
     });
@@ -784,7 +790,7 @@ test.describe('label dan teks sejarah', () => {
   const REKAAN = [
     'Wajah semua watak dalam misi ini ialah rekaan. Tiada wajah yang ditiru daripada gambar sebenar. Nama Sarjan Jamil dan Koperal Mohd Yassin digunakan sebagai penghormatan. Semua dialog juga rekaan.',
     'Dalam misi ini pemain membawa keluarga ke tepi sungai. Dalam peristiwa sebenar, wanita dan kanak-kanak terkorban dalam kebakaran.',
-    'Perkara berikut belum disahkan oleh sumber: warna baju dan lencana polis, kantung peluru, jenis senapang Sten, letak kubu pasir dan jalan kecil, bilangan pelita, serta pakaian polis tambahan, keluarga dan penyerang.'
+    'Susun atur balai, berek, kubu, pagar dan jalan raya mengikut lakaran serangan yang dilukis kemudian; jarak dan ukurannya ialah anggaran kami. Perkara berikut belum disahkan oleh sumber: rupa pagar kawat, berek, lampu halaman, jeti dan bot polis, tempat dua Bren diletakkan, warna baju dan lencana polis, kantung peluru, jenis senapang Sten, bahan kubu, jenis pelita, serta pakaian polis tambahan, keluarga dan penyerang.'
   ];
   const TIBA = 'Penduduk Kampung Durian Chondong datang dengan sampan selepas pengganas berundur. Sumber tidak sependapat: ada yang menyebut mereka tiba di Bukit Kepong kira-kira jam 10 pagi, dan ada yang menyebut mereka tiba di Lenga pada waktu itu untuk membawa berita.';
   const baca = async (p, id) => { await p.tekan(`.itemCatatan[data-id="${id}"]`); return p.keadaan(() => [...document.querySelectorAll('#kertasCatatan p')].map((e) => e.textContent)); };
@@ -1049,22 +1055,20 @@ test.describe('raifel dan tangan pemain', () => {
 
 test.describe('tanah, karung dan rumput', () => {
   test.use({ viewport: { width: 480, height: 270 } });
-  const PI = Math.PI;
-  const KUBU = [[0, -10, 2.6, 0.15, PI - 0.15], [15, -13.2, 2.4, -0.35, PI * 0.75], [-15, -13.2, 2.4, PI * 0.25, PI + 0.35], [11, -33, 2.4, -0.4, PI * 0.85]];
 
   test('kotak perlanggaran kubu sama seperti asal', async ({ p }) => {
     await p.buka({ akar: PERCUBAAN });
     await p.mula('darurat');
-    const h = await p.keadaan((kubu) => {
-      const T = window.THREE, D = window.Dunia;
+    const h = await p.keadaan(() => {
+      const T = window.THREE, D = window.Dunia, kubu = Object.values(window.__uji.G().misi.susun.kubu);
       const bilangan = (s) => { let n = 0; s.traverse((o) => { if (o.isInstancedMesh) n += o.count; }); return n; };
       const banding = kubu.map((k) => { const a = new T.Scene(), b = new T.Scene(); return { asal: D.binaKubuPasir(a, ...k, true), baharu: window.Latar.kubuPasir(b, ...k, true), nAsal: bilangan(a), nBaharu: bilangan(b) }; });
       // kotak yang benar-benar dipakai oleh permainan
       const G = window.__uji.G(), nama = new Set(); let kotakLama = 0;
       G.scene.traverse((o) => { if (o.isInstancedMesh) { nama.add(o.name); if (o.geometry.type === 'BoxGeometry') kotakLama++; } });
       return { banding, permainan: G.kotak.filter((k) => k.rendah && k.y1 === 1.08), nama: [...nama], kotakLama };
-    }, KUBU);
-    const semua = [];
+    });
+    const semua = []; expect(h.banding).toHaveLength(6);
     for (const { asal, baharu, nAsal, nBaharu } of h.banding) {
       expect(baharu.length).toBe(asal.length); expect(nBaharu).toBe(nAsal);
       asal.forEach((k, i) => { for (const s of ['x0', 'x1', 'y0', 'y1', 'z0', 'z1']) expect(Math.abs(k[s] - baharu[i][s]), s).toBeLessThan(0.001); expect(baharu[i].rendah).toBe(k.rendah); });
@@ -1074,23 +1078,26 @@ test.describe('tanah, karung dan rumput', () => {
     expect(h.nama).toEqual(expect.arrayContaining(['karung0', 'karung1', 'karung2'])); expect(h.kotakLama).toBe(0);
   });
 
-  test('tanah di hadapan balai ialah rumput, laluan ialah laterit', async ({ p }) => {
+  test('halaman balai ialah rumput, jalan raya dan denai ialah laterit', async ({ p }) => {
     await p.buka({ akar: PERCUBAAN });
     await p.mula('darurat');
     const h = await p.keadaan(() => {
-      const G = window.__uji.G(), ukur = {}; let tanah = null;
-      G.scene.traverse((o) => { const g = o.isMesh && o.geometry.parameters; if (!g) return; if (g.width === 320 && g.height === 320) tanah = o; if (g.width === 3 && g.height === 52) ukur.laluan = o.visible; if (o.geometry.type === 'CircleGeometry' && g.radius === 16) ukur.halaman = o.visible; });
+      const G = window.__uji.G(), rata = []; let tanah = null;
+      // tiada satah lama (laluan, halaman) yang masih dilukis di atas tanah
+      G.scene.traverse((o) => { if (!o.isMesh || !/^(Plane|Circle)Geometry$/.test(o.geometry.type)) return; if (o.name === 'tanah') tanah = o; else if (o.visible && Math.abs(o.rotation.x + Math.PI / 2) < 0.01 && o.position.y >= 0 && o.position.y < 0.05 && o.receiveShadow) rata.push(o.geometry.type); });
       const { data, width, height } = tanah.material.userData.adun.image;
       const baca = (x, z) => { const i = (Math.floor((z + 36) / 120 * height) * width + Math.floor((x + 60) / 120 * width)) * 4; return [...data.slice(i, i + 3)].map((v) => v / 255); };
       // saluran: merah = laterit, hijau = daun luruh, biru = lembap; selebihnya rumput
-      return { ...ukur, saiz: [width, height], hadapan: baca(5, -4), laluanLaterit: baca(0, 5), bawahGetah: Array.from({ length: 20 }, (_, i) => baca(-40 + i * 4.2 + 1, 46)[1]), tepi: baca(-59.9, 0) };
+      return { rata, saiz: [width, height], halaman: [[4, -29], [-6, -29], [15, -11], [-16, -29]].map(([x, z]) => baca(x, z)), jalan: [-59.9, -40, -8, 8, 40, 59.8].map((x) => Math.max(baca(x, 2)[0], baca(x, 4)[0])), denai: baca(-20, -20.2)[0],
+        bawahGetah: Array.from({ length: 20 }, (_, i) => baca(-40 + i * 4.2 + 1, 46)[1]), tepi: baca(-59.9, -20)[0] };
     });
     expect(h.saiz).toEqual([1024, 1024]);
-    expect(h.laluan).toBe(false); expect(h.halaman).toBe(false);
-    expect(h.hadapan[0]).toBeLessThan(0.25); expect(h.hadapan[1]).toBeLessThan(0.25);
-    expect(h.laluanLaterit[0]).toBeGreaterThan(0.7);
+    expect(h.rata).toEqual([]);
+    for (const [laterit, daun] of h.halaman) { expect(laterit, JSON.stringify(h)).toBeLessThan(0.25); expect(daun, JSON.stringify(h)).toBeLessThan(0.25); }
+    for (const laterit of h.jalan) expect(laterit, JSON.stringify(h)).toBeGreaterThan(0.7); // jalan raya sampai ke tepi gambar, dan diteruskan di luarnya
+    expect(h.denai, JSON.stringify(h)).toBeGreaterThan(0.5);
     expect(Math.max(...h.bawahGetah)).toBeGreaterThan(0.5);
-    expect(h.tepi[0]).toBeLessThan(0.05); // di luar gambar adunan hanya rumput
+    expect(h.tepi).toBeLessThan(0.05); // selain jalan raya, di luar gambar adunan hanya ada rumput
   });
 
   for (const [kualiti, bil] of [['tinggi', 6000], ['sederhana', 2500], ['rendah', 600]]) {
@@ -1102,8 +1109,9 @@ test.describe('tanah, karung dan rumput', () => {
         G.scene.traverse((o) => { if (o.isInstancedMesh && /^rumpun/.test(o.name)) for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, m); titik.push([m.elements[12] + o.position.x, m.elements[14] + o.position.z]); } });
         const kubu = G.kotak.filter((k) => k.rendah && k.y1 === 1.08);
         const jarak = (k, x, z) => Math.hypot(Math.max(k.x0 - x, 0, x - k.x1), Math.max(k.z0 - z, 0, z - k.z1));
-        return { n: titik.length, laluan: titik.filter(([x, z]) => Math.abs(x) < 1.5 + 1.2 && z > -14 && z < 38).length, kubu: titik.filter(([x, z]) => kubu.some((k) => jarak(k, x, z) < 1.19)).length,
-          bangunan: titik.filter(([x, z]) => Math.abs(x) < 7 && z > -25 && z < -17).length, halaman: titik.filter(([x, z]) => Math.hypot(x, z + 14) < 11).length };
+        const S = G.misi.susun, { x0, x1, z0, z1 } = S.halaman;
+        return { n: titik.length, laluan: titik.filter(([, z]) => z > S.jalan.z0 - 1.2 && z < S.jalan.z1 + 1.2).length, kubu: titik.filter(([x, z]) => kubu.some((k) => jarak(k, x, z) < 1.19)).length,
+          bangunan: titik.filter(([x, z]) => Object.values(S.bina).some((b) => b.kotak.some((k) => jarak(k, x, z) === 0))).length, halaman: titik.filter(([x, z]) => x > x0 && x < x1 && z > z0 && z < z1).length };
       });
       expect(h.n).toBe(bil);
       expect(h.laluan).toBe(0); expect(h.kubu).toBe(0); expect(h.bangunan).toBe(0);
@@ -1120,7 +1128,7 @@ test.describe('tanah, karung dan rumput', () => {
       await x.mula('darurat');
       h.push(await x.keadaan(() => {
         const g = window.__uji.G(), r = g.renderer; r.render = window.__lukisAsal; // hidupkan semula lukisan untuk satu bingkai
-        Object.assign(g.pemain, { x: 0, z: -8.6 }); g.yaw = Math.PI; g.pitch = -0.02;
+        Object.assign(g.pemain, g.misi.susun ? { x: -12, z: -6.1 } : { x: 0, z: -8.6 }); g.yaw = Math.PI; g.pitch = -0.02; // di kubu selatan masing-masing
         r.info.autoReset = false; r.info.reset(); window.__maju(17);
         return { segi: r.info.render.triangles, panggilan: r.info.render.calls };
       }));
@@ -1172,8 +1180,8 @@ test.describe('malam tanpa bulan', () => {
           G.sceneModel.visible = false; G.musuh.forEach((m) => { m.o.g.visible = false; });
           const gambar = () => { window.__maju(17); g.drawImage(k, 0, 0); };
           const purata = ([x, y, w, t]) => { const d = g.getImageData(x, y, w, t).data; let s = 0; for (let i = 0; i < d.length; i += 4) s += 0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2]; return s / (d.length / 4); };
-          // di laluan, di hadapan pokok getah, dan di tepi jauh dari pelita
-          return [[0, -8.6, 0], [0, -8.6, 0.6], [-15, -10, 0], [-15, -10, -0.7]].map(([px, pz, sudut]) => {
+          // dari kubu selatan ke jalan raya dan ke pokok getah, dan dari kubu timur dan kubu sungai yang jauh dari pelita
+          return [[-12, -6.1, 0], [-12, -6.1, 0.6], [13.4, -17.5, Math.PI / 2], [12.9, -26, Math.PI / 2 + 0.3]].map(([px, pz, sudut]) => {
             const x = px + Math.sin(sudut) * 20, z = pz + Math.cos(sudut) * 20;
             G.camera.position.set(px, 1.62, pz); G.camera.rotation.set(-0.02, Math.PI + sudut, 0, 'YXZ'); G.camera.updateMatrixWorld();
             const o = D.binaOrang('pengganas', { senjata: true, senjataJenis: 'moden' }); o.g.position.set(x, 0, z); o.g.rotation.y = Math.PI + sudut;
@@ -1200,12 +1208,13 @@ test.describe('malam tanpa bulan', () => {
         await p.maju(500);
         const h = await p.keadaan(() => {
           const G = window.__uji.G(), T = window.THREE, k = document.getElementById('kanvasPermainan'), c = document.createElement('canvas'); c.width = k.width; c.height = k.height;
-          Object.assign(G.pemain, { x: 0.2, z: -9.6 }); G.yaw = 5.6; G.pitch = -0.5; G.sceneModel.visible = false; G.renderer.render = window.__lukisAsal;
+          G.petiSten.position.set(-14.5, 0.23, -3.6); // 3.4 m dari pelita pertama, seperti dalam susun atur asal
+          Object.assign(G.pemain, { x: -12.6, z: -2.3 }); G.yaw = Math.PI / 4; G.pitch = -0.6; G.sceneModel.visible = false; G.renderer.render = window.__lukisAsal;
           for (let i = 0; i < 3; i++) window.__maju(17);
           const g = c.getContext('2d'); g.drawImage(k, 0, 0);
           // purata kecerahan tanah di sekeliling satu titik dunia
           const cerah = (x, z) => { const v = new T.Vector3(x, 0, z).project(G.camera), d = g.getImageData(Math.round((v.x + 1) / 2 * k.width) - 2, Math.round((1 - v.y) / 2 * k.height) - 1, 5, 3).data; let t = 0; for (let i = 0; i < d.length; i += 4) t += d[i] + d[i + 1] + d[i + 2]; return t / (d.length / 4); };
-          return { tepi: cerah(1.09, -11.5), bayang: cerah(0.95, -11.45), terang: cerah(0.3, -11.9) }; // sisi peti di x = 1.15; pelita di sebelah kanannya
+          return { tepi: cerah(-13.99, -3.7), bayang: cerah(-13.85, -3.75), terang: cerah(-13.2, -3.3) }; // sisi peti di x = -14.05; pelita di sebelah kirinya
         });
         expect(h.terang, JSON.stringify(h)).toBeGreaterThan(h.bayang * 1.4);
         expect(h.tepi, JSON.stringify(h)).toBeLessThan(h.bayang * 1.2);
@@ -1219,7 +1228,7 @@ test.describe('malam tanpa bulan', () => {
       test(`bilah pejera kelihatan ketika membidik ke arah hutan, ${kualiti}`, async ({ p }) => {
         await p.buka({ akar: PERCUBAAN, kualiti });
         await p.mula('darurat');
-        await p.keadaan(() => { const G = window.__uji.G(); Object.assign(G.pemain, { x: 0, z: -8.6, kebal: 99 }); G.yaw = Math.PI; G.pitch = -0.02; window.__uji.input.bidik = true; });
+        await p.keadaan(() => { const G = window.__uji.G(); Object.assign(G.pemain, { x: -12, z: -6.1, kebal: 99 }); G.yaw = Math.PI; G.pitch = -0.02; window.__uji.input.bidik = true; });
         await p.maju(2000);
         const h = await p.keadaan(() => {
           const G = window.__uji.G(), T = window.THREE, k = document.getElementById('kanvasPermainan'), c = document.createElement('canvas'); c.width = k.width; c.height = k.height;
@@ -1278,17 +1287,20 @@ test.describe('malam tanpa bulan', () => {
   });
 
   test('Jelajah kekal siang', async ({ p, context }) => {
-    const q = new Permainan(await context.newPage()), cerah = [];
+    const q = new Permainan(await context.newPage()), cerah = [], cahaya = [];
     await p.buka({ akar: PERCUBAAN, kualiti: 'tinggi' });
     await q.buka({ akar: PERCUBAAN, kualiti: 'tinggi', laluan: '/?asal=1' });
     for (const x of [p, q]) {
       await x.page.bringToFront();
       await x.mula('darurat', 'jelajah');
+      await x.keadaan(() => { const G = window.__uji.G(); Object.assign(G.pemain, { x: -30, z: 3 }); G.yaw = -Math.PI / 2; }); // pandangan terbuka dalam kedua-dua susun atur: ke timur di sepanjang jalan, bukan di bawah teduhan pokok
       await x.maju(1000);
+      cahaya.push(await x.keadaan(() => { const G = window.__uji.G(); return { dedahan: G.renderer.toneMappingExposure, lampu: G.scene.children.filter((o) => o.isHemisphereLight || o.isDirectionalLight).map((l) => [l.type, l.intensity, l.color.getHexString()]) }; }));
       const [r, g, b] = await x.warnaSebingkai();
       cerah.push(0.2126 * r + 0.7152 * g + 0.0722 * b);
     }
     expect(q.ralat).toEqual([]);
+    expect(cahaya[0].lampu.length).toBeGreaterThanOrEqual(2); expect(cahaya[0]).toEqual(cahaya[1]); // matahari, langit dan dedahan sama dengan permainan asal
     expect(Math.abs(cerah[0] / cerah[1] - 1), JSON.stringify(cerah)).toBeLessThanOrEqual(0.1);
   });
 
@@ -1317,10 +1329,12 @@ test.describe('malam tanpa bulan', () => {
         const G = window.__uji.G(), ringkas = (l) => ({ x: l.position.x, z: l.position.z });
         const nyala = G.lampu.filter((l) => l.visible && l.intensity > 0);
         let penghalang = 0; G.scene.traverse((o) => { if (o.isMesh && o.castShadow) penghalang++; });
-        return { nyala: nyala.map(ringkas), malap: Math.min(...nyala.map((l) => l.intensity)), padam: G.pelita.filter((q) => q.padam).length, bayang: nyala.filter((l) => l.castShadow).map((l) => l.shadow.mapSize.x), hidup: G.renderer.shadowMap.enabled, penghalang,
+        return { tiang: G.misi.susun.pelita.filter((l) => l.nyala).map(({ x, z }) => ({ x, z })), nyala: nyala.map(ringkas), malap: Math.min(...nyala.map((l) => l.intensity)), padam: G.pelita.filter((q) => q.padam).length, bayang: nyala.filter((l) => l.castShadow).map((l) => l.shadow.mapSize.x), hidup: G.renderer.shadowMap.enabled, penghalang,
           env: [G.scene, G.sceneModel].map((s) => !!s.environment) };
       });
-      expect(h.nyala).toEqual([{ x: 5, z: -12.6 }, { x: 16, z: -21 }]);
+      expect(h.tiang).toEqual([{ x: -17.9, z: -2.6 }, { x: -10, z: -19.2 }]);
+      expect(h.nyala.length).toBe(2);
+      h.nyala.forEach((l, i) => expect(Math.hypot(l.x - h.tiang[i].x, l.z - h.tiang[i].z), JSON.stringify(h.nyala)).toBeLessThan(0.5)); // lampu tergantung pada pendakap tiangnya
       expect(h.malap).toBeGreaterThan(1.5); // pelita tidak menjadi malap sendiri selepas beberapa saat
       expect(h.padam).toBe(3);
       expect(h.bayang).toEqual(bayang); expect(h.hidup).toBe(bayang.length > 0);
@@ -1480,6 +1494,25 @@ test.describe('semua grafik disediakan sebelum permainan bermula', () => {
     expect(await bilangan(p)).toEqual(awal);
   });
 
+  // compile() dalam ujian di bawah tidak menyentuh peta bayang, jadi bayang disemak dengan melukis bingkai sebenar
+  test('bayang orang yang dekat dan jauh sudah disediakan', async ({ p }) => {
+    await p.buka({ akar: PERCUBAAN, kualiti: 'sederhana' });
+    await p.mula('darurat');
+    const h = await p.keadaan(() => {
+      const { G } = window.__uji, g = G(), r = g.renderer, awal = r.info.programs.length, kosong = r.render, jauh = new Set();
+      g.pemain.kebal = 1e9;
+      for (const z of [-14.8, 8, 24, -14.8]) {
+        Object.assign(g.pemain, { x: 0, z });
+        r.render = window.__lukisAsal;
+        for (let i = 0; i < 16; i++) window.__maju(17); // bayang langit hanya dikemas kini setiap lapan bingkai
+        r.render = kosong;
+        g.rakan.forEach((k) => jauh.add(k.o.hampir));
+      }
+      return { baharu: r.info.programs.slice(awal).map((x) => x.type), keduaDua: jauh.size };
+    });
+    expect(h).toEqual({ baharu: [], keduaDua: 2 });
+  });
+
   test('tiada shader baharu sepanjang misi, termasuk kebakaran', async ({ p }) => {
     test.setTimeout(120000);
     await p.buka({ akar: PERCUBAAN, kualiti: 'sederhana' });
@@ -1616,7 +1649,7 @@ test.describe('pembilang dan ujian kelajuan', () => {
     // ujian dimulakan di tengah-tengah pertempuran
     await p.keadaan(() => { const G = window.__uji.G(); G.peringkat = G.titikSemak = 1; G.adaKedua = true; G.misi.peringkat[1].mula(); G.pemain.kebal = 99; });
     await p.maju(4000);
-    await p.keadaan(() => { const G = window.__uji.G(); Object.assign(G.pemain, { x: 2, z: -13, nyawa: 55, masaCedera: 0 }); G.yaw = 1; G.pitch = 0.1; G.peluru.raifel.kelopak = 4; window.__musuh = G.musuh; window.__gelombang = G.gelombang; });
+    await p.keadaan(() => { const G = window.__uji.G(); Object.assign(G.pemain, { x: 2, z: -14.8, nyawa: 55, masaCedera: 0 }); G.yaw = 1; G.pitch = 0.1; G.peluru.raifel.kelopak = 4; window.__musuh = G.musuh; window.__gelombang = G.gelombang; });
     await p.maju(100);
     expect(await p.keadaan(() => window.__musuh.length)).toBeGreaterThan(0);
     const dahulu = await potret();
@@ -1624,6 +1657,9 @@ test.describe('pembilang dan ujian kelajuan', () => {
     await f3(p);
     await panel(p).getByRole('button', { name: 'Ujian kelajuan 60 saat' }).click();
     await p.maju(1000);
+    // pemain berdiri di kubu selatan, bukan di dalam dinding atau karung pasir
+    const ruang = await p.keadaan(() => { const G = window.__uji.G(), { x, z } = G.pemain, s = G.misi.susun.posisi.selatan; return { kotak: Math.min(...G.kotak.map((k) => Math.hypot(Math.max(k.x0 - x, 0, x - k.x1), Math.max(k.z0 - z, 0, z - k.z1)))), kubu: Math.hypot(x - s.x, z - s.z) }; });
+    expect(ruang.kotak).toBeGreaterThanOrEqual(0.38); expect(ruang.kubu).toBeLessThan(2.5);
     const arah = [], tengah = [];
     for (let i = 0; i < 12; i++) {
       await p.keadaan(() => { window.__uji.API.cederakanPemain(1000); for (const code of ['KeyR', 'Digit2', 'KeyW']) document.body.dispatchEvent(new KeyboardEvent('keydown', { code, bubbles: true })); });
@@ -1631,7 +1667,7 @@ test.describe('pembilang dan ujian kelajuan', () => {
       const h = await p.keadaan(() => { const G = window.__uji.G(); return { yaw: G.yaw, x: G.pemain.x, z: G.pemain.z, kalah: G.kalah, peringkat: G.peringkat, musuh: G.musuh.length }; });
       if (i < 11) { arah.push(h.yaw); tengah.push(h); }
     }
-    expect(tengah.every((h) => h.peringkat === 1 && !h.kalah && Math.hypot(h.x, h.z + 8.5) < 1.6), JSON.stringify(tengah)).toBe(true);
+    expect(tengah.every((h) => h.peringkat === 1 && !h.kalah && Math.hypot(h.x + 12, h.z + 7) < 1.6), JSON.stringify(tengah)).toBe(true);
     expect(Math.max(...tengah.map((h) => h.musuh))).toBeGreaterThan(2);
     expect(Math.abs(arah[10] - arah[0])).toBeCloseTo(4 * Math.PI * 50 / 60, 0); // dua pusingan penuh dalam 60 saat
     const k = await p.keadaan(() => window.Ukur.keputusan);

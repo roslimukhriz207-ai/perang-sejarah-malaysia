@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { Aset } from './aset.js';
 import { Pantulan } from './pantulan.js';
+import { Pokok } from './pokok.js';
 
 const D = window.Dunia, kubuAsal = D.binaKubuPasir, rumputAsal = D.binaRumput;
 const landai = (x, a, b) => { const t = Math.min(Math.max((x - a) / (b - a), 0), 1); return t * t * (3 - 2 * t); };
@@ -59,11 +60,7 @@ function kubuPasir(scene, cx, cz, jejari, sudutMula, sudutAkhir, bayang) {
 // ---------- gambar adunan tanah ----------
 // Merah = laterit, hijau = daun luruh, biru = lembap, alfa = variasi terang. Selebihnya rumput.
 const N = 1024, X0 = -60, Z0 = -36, LUAS = 120;
-const LALUAN = { x: 1.5, z0: -14, z1: 38 };
-// tempat yang sering dipijak: [x, z, jejari]
-const PIJAK = [[0, -9.6, 3.0], [14.6, -12.6, 2.7], [-14.6, -12.6, 2.7], [10.6, -32, 2.7], [0, -15.4, 2.6], [21, -21.4, 1.8], [-25, -22.4, 1.7]];
-// denai antara tangga balai dan kubu sisi
-const DENAI = [[1, -15, 14, -13], [-1, -15, -14, -13], [6, -17, 19, -21]];
+let susun = null; // misi.susun: jalan raya, tempat yang selalu dipijak, denai dan bangunan dalam misi semasa
 
 function hingar(benih) {
   const R = D.rawakBenih(benih), S = 256, a = new Float32Array(S * S);
@@ -80,41 +77,38 @@ const jarakGaris = (x, z, [ax, az, bx, bz]) => {
   return Math.hypot(x - ax - dx * t, z - az - dz * t);
 };
 
-// Daun luruh bertimbun di bawah pokok, jadi kedudukannya diambil daripada batang yang sudah dibina.
-function petaDaun(scene) {
-  const S = 256, a = new Float32Array(S * S), sel = LUAS / S, m = new THREE.Matrix4();
-  scene.traverse((o) => {
-    const g = o.isInstancedMesh && o.geometry.type === 'CylinderGeometry' && o.geometry.parameters;
-    if (!g || (g.height !== 7.5 && g.height !== 17)) return;
-    const jejari = g.height === 17 ? 5.5 : 2.9;
-    for (let i = 0; i < o.count; i++) {
-      o.getMatrixAt(i, m);
-      const x = (m.elements[12] - X0) / sel, z = (m.elements[14] - Z0) / sel, r = jejari / sel;
-      for (let v = Math.max(0, Math.floor(z - r)); v < Math.min(S, z + r); v++) for (let u = Math.max(0, Math.floor(x - r)); u < Math.min(S, x + r); u++) {
-        a[v * S + u] = Math.max(a[v * S + u], 1 - Math.hypot(u + 0.5 - x, v + 0.5 - z) / r);
-      }
+// Daun luruh bertimbun di bawah pokok, jadi kedudukannya diambil daripada senarai pokok misi.
+function petaDaun(pokok) {
+  const S = 256, a = new Float32Array(S * S), sel = LUAS / S;
+  for (const [jenis, jejari] of [['getah', 2.9], ['hutan', 5.5]]) for (const e of pokok[jenis]) {
+    const x = (e.x - X0) / sel, z = (e.z - Z0) / sel, r = jejari / sel;
+    for (let v = Math.max(0, Math.floor(z - r)); v < Math.min(S, z + r); v++) for (let u = Math.max(0, Math.floor(x - r)); u < Math.min(S, x + r); u++) {
+      a[v * S + u] = Math.max(a[v * S + u], 1 - Math.hypot(u + 0.5 - x, v + 0.5 - z) / r);
     }
-  });
+  }
   return (x, z) => a[Math.floor((z - Z0) / sel) * S + Math.floor((x - X0) / sel)];
 }
 
-function gambarAdunan(scene) {
-  const data = new Uint8Array(N * N * 4), h1 = hingar(5), h2 = hingar(6), h3 = hingar(7), daun = petaDaun(scene);
+function gambarAdunan(pokok) {
+  const data = new Uint8Array(N * N * 4), h1 = hingar(5), h2 = hingar(6), h3 = hingar(7), daun = petaDaun(pokok), teduh = Object.values(susun.bina).flatMap((b) => b.kotak);
   for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
     const x = X0 + (i + 0.5) / N * LUAS, z = Z0 + (j + 0.5) / N * LUAS, k = (j * N + i) * 4;
     const kasar = h1(x * 0.9, z * 0.9) * 0.6 + h2(x * 2.7, z * 2.7) * 0.4 - 0.5;
-    // laluan: tepinya tidak lurus, dan tengahnya paling haus
-    const hujung = Math.max(LALUAN.z0 - z, 0, z - LALUAN.z1);
-    let laterit = 1 - landai(Math.hypot(Math.max(Math.abs(x) - LALUAN.x, 0), hujung) + kasar * 0.9 , -0.15, 0.75);
-    for (const [px, pz, r] of PIJAK) laterit = Math.max(laterit, (1 - landai(Math.hypot(x - px, z - pz) + kasar * 1.8, r * 0.55, r * 1.15)) * 0.92);
-    for (const g of DENAI) laterit = Math.max(laterit, (1 - landai(jarakGaris(x, z, g) + kasar * 0.7, 0.15, 0.75)) * 0.7);
+    // jalan raya: tepinya tidak lurus, dan dua lorong roda lebih haus daripada tengahnya
+    const tepiJalan = Math.max(susun.jalan.z0 - z, z - susun.jalan.z1, 0), tengah = Math.abs(z - (susun.jalan.z0 + susun.jalan.z1) / 2);
+    const jalan = (1 - landai(tepiJalan + kasar * 0.9, -0.15, 0.75)) * (1 - 0.35 * (1 - landai(tengah + kasar * 0.5, 0.15, 0.6)));
+    let laterit = jalan;
+    for (const [px, pz, r] of susun.pijak) laterit = Math.max(laterit, (1 - landai(Math.hypot(x - px, z - pz) + kasar * 1.8, r * 0.55, r * 1.15)) * 0.92);
+    for (const g of susun.denai) laterit = Math.max(laterit, (1 - landai(jarakGaris(x, z, g) + kasar * 0.7, 0.15, 0.75)) * 0.7);
+    // tiada rumput di bawah lantai bangunan
+    for (const k of teduh) laterit = Math.max(laterit, (1 - landai(Math.hypot(Math.max(k.x0 - x, 0, x - k.x1), Math.max(k.z0 - z, 0, z - k.z1)) + kasar * 0.8, -0.1, 0.6)) * 0.8);
     // tompok kecil yang gondol di antara rumput
     laterit = Math.max(laterit, landai(h1(x * 0.21 + 40, z * 0.21) + kasar * 0.25, 0.80, 0.95) * 0.6);
     const d = daun(x, z), luruh = d > 0 ? landai(d + kasar * 0.8, 0.12, 0.55) * (1 - laterit) : 0;
     const lembap = landai(h3(x * 0.16, z * 0.16) + kasar * 0.22, 0.70, 0.86) * (0.35 + 0.65 * laterit);
-    // di luar gambar hanya ada rumput, jadi semuanya hilang di tepi
+    // Tepi gambar berulang hingga ke hujung dunia, jadi semuanya hilang di tepi kecuali jalan raya, yang diteruskan.
     const tepi = landai(Math.min(x - X0, X0 + LUAS - x, z - Z0, Z0 + LUAS - z), 0.4, 4);
-    data[k] = laterit * tepi * 255; data[k + 1] = luruh * tepi * 255; data[k + 2] = lembap * tepi * 255;
+    data[k] = Math.max(laterit * tepi, jalan) * 255; data[k + 1] = luruh * tepi * 255; data[k + 2] = lembap * tepi * 255;
     data[k + 3] = 128 + (h2(x * 0.11, z * 0.11) * 0.7 + h3(x * 0.5, z * 0.5) * 0.3 - 0.5) * 255 * tepi;
   }
   const t = new THREE.DataTexture(data, N, N, THREE.RGBAFormat);
@@ -126,16 +120,19 @@ function gambarAdunan(scene) {
 const TANAH = ['rumput', 'laterit', 'daun'];
 const PEMBUKA = `
 varying vec2 vTanah;
+varying vec4 vTebing; // xyz: arah permukaan, w: tinggi. Tanah biasa rata pada tinggi 0.
 uniform sampler2D tAdun, tWarna0, tWarna1, tWarna2, tArm0, tArm1, tArm2;
 #ifdef TANAH_PENUH
 uniform sampler2D tNormal0, tNormal1, tNormal2;
 #endif
 float terangT(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
 `;
-// Arah permukaan dikira terus dalam ruang dunia: satah ini rata, u ke +X dan v ke +Z.
+// Arah permukaan dikira terus dalam ruang dunia: u ke +X dan v ke +Z. Di tebing sungai, rumput bertukar menjadi lumpur yang basah.
 const WARNA = `
 vec2 u0 = vTanah / 2.0, u1 = vTanah / 1.9 + 0.37, u2 = vTanah / 1.5 + 0.61;
 vec4 adun = texture2D(tAdun, (vTanah - vec2(${X0}.0, ${Z0}.0)) / ${LUAS}.0);
+float lumpur = smoothstep(-0.06, -0.42, vTebing.w);
+adun = mix(adun, vec4(1.0, 0.0, 0.25 + 0.75 * smoothstep(-0.55, -1.0, vTebing.w), 0.25), lumpur);
 vec3 c0 = texture2D(tWarna0, u0).rgb, c1 = texture2D(tWarna1, u1).rgb, c2 = texture2D(tWarna2, u2).rgb;
 vec3 a0 = texture2D(tArm0, u0).rgb, a1 = texture2D(tArm1, u1).rgb, a2 = texture2D(tArm2, u2).rgb;
 vec3 tinggiT = clamp(vec3(terangT(c0) / 0.11, terangT(c1) / 0.14, terangT(c2) / 0.2), 0.0, 1.0);
@@ -153,14 +150,14 @@ vec3 aras = berat + tinggiT * 0.6 * step(0.004, berat);
 berat = max(aras - (max(aras.x, max(aras.y, aras.z)) - 0.38), 0.0) * step(0.004, berat);
 berat /= berat.x + berat.y + berat.z;
 float basah = adun.b * (1.0 - 0.5 * tinggiT.y * berat.y);
-diffuseColor.rgb = (c0 * berat.x + c1 * berat.y + c2 * berat.z) * mix(1.0, 0.55, basah);
+diffuseColor.rgb = (c0 * berat.x + c1 * berat.y + c2 * berat.z) * mix(1.0, 0.55, basah) * mix(1.0, 0.62, lumpur);
 vec3 armT = a0 * berat.x + a1 * berat.y + a2 * berat.z;
 `;
 const NORMAL = `
 #ifdef TANAH_PENUH
 vec2 nT = (texture2D(tNormal0, u0).xy * berat.x + texture2D(tNormal1, u1).xy * berat.y + texture2D(tNormal2, u2).xy * berat.z) * 2.0 - 1.0;
 nT *= mix(1.3, 0.5, basah);
-normal = normalize((viewMatrix * vec4(nT.x, 1.0, -nT.y, 0.0)).xyz);
+normal = normalize((viewMatrix * vec4(normalize(vTebing.xyz) + vec3(nT.x, 0.0, -nT.y), 0.0)).xyz);
 #endif
 `;
 const BAYANG = `
@@ -169,8 +166,8 @@ reflectedLight.indirectDiffuse *= bayangT;
 reflectedLight.indirectSpecular *= bayangT * mix(0.5, 1.0, basah);
 `;
 
-function bahanTanah(scene, penuh) {
-  const m = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0 }), adun = gambarAdunan(scene), seragam = { tAdun: { value: adun } };
+function bahanTanah(pokok, penuh) {
+  const m = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0 }), adun = gambarAdunan(pokok), seragam = { tAdun: { value: adun } };
   TANAH.forEach((nama, i) => [['tWarna', 'warna'], ['tArm', 'arm'], ...(penuh ? [['tNormal', 'normal']] : [])].forEach(([u, jenis]) => {
     const t = Aset.tekstur(nama + '-' + jenis);
     t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = penuh ? 8 : 2;
@@ -179,7 +176,7 @@ function bahanTanah(scene, penuh) {
   if (penuh) m.defines.TANAH_PENUH = '';
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, seragam);
-    sh.vertexShader = 'varying vec2 vTanah;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvTanah = (modelMatrix * vec4(transformed, 1.0)).xz;');
+    sh.vertexShader = 'varying vec2 vTanah;\nvarying vec4 vTebing;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvec4 duniaT = modelMatrix * vec4(transformed, 1.0);\nvTanah = duniaT.xz; vTebing = vec4(mat3(modelMatrix) * objectNormal, duniaT.y);');
     let f = PEMBUKA + sh.fragmentShader;
     for (const [asal, baharu] of [['#include <map_fragment>', WARNA], ['#include <normal_fragment_maps>', NORMAL],
       ['#include <roughnessmap_fragment>', 'float roughnessFactor = clamp(mix(armT.g, 0.22, basah * 0.85), 0.05, 1.0);'], ['#include <aomap_fragment>', BAYANG]]) f = f.replace(asal, baharu);
@@ -190,41 +187,60 @@ function bahanTanah(scene, penuh) {
   return Pantulan.tambah(D.tandaLinear(m));
 }
 
-// Satah tanah, laluan dan halaman tidak bernama dalam misi, jadi dicari mengikut ukurannya.
 function tanah(scene, G) {
-  const jumpa = {};
-  scene.traverse((o) => {
-    const g = o.isMesh && o.geometry.parameters; if (!g) return;
-    if (g.width === 320 && g.height === 320) jumpa.tanah = o;
-    else if (g.width === 3 && g.height === 52) jumpa.laluan = o;
-    else if (o.geometry.type === 'CircleGeometry' && g.radius === 16) jumpa.halaman = o;
-  });
-  if (!jumpa.tanah || !jumpa.laluan || !jumpa.halaman) throw new Error('latar.js: tanah, laluan atau halaman tidak dijumpai');
-  jumpa.laluan.visible = jumpa.halaman.visible = false;
-  jumpa.tanah.material = bahanTanah(scene, G.kualiti !== 'rendah');
-  return jumpa.tanah;
+  const o = scene.getObjectByName('tanah');
+  o.material = bahanTanah(G.pokok.senarai, G.kualiti !== 'rendah');
+  if (susun.sungai) tebing(scene, o.material);
+  return o;
+}
+
+// ---------- tebing sungai ----------
+// Satah tanah berakhir pada garis lurus. Jalur ini menyambungnya dengan pinggir yang tidak rata dan cerun lumpur hingga ke bawah air, di kedua-dua belah sungai.
+// Setiap baris: jarak dari pinggir rumput dan tinggi. Di tempat mendarat (susun.sungai.darat) pinggirnya dekat, supaya jeti dan perahu tidak tertimbus.
+const CERUN = [[0, -0.07], [0.22, -0.40], [0.62, -0.82], [1.1, -1.12], [2.3, -1.7]];
+function tebing(scene, bahan) {
+  const { darat, dekat, jauh } = susun.sungai, n1 = hingar(21), n2 = hingar(22), titik = [], segi = [], xs = [];
+  for (let x = -160; x < -64; x += 6) xs.push(x); for (let x = -64; x < 64; x += 0.5) xs.push(x); for (let x = 64; x <= 160; x += 6) xs.push(x);
+  for (const [z0, arah, y0, lebar] of [[dekat, -1, 0, 1.5], [jauh, 1, -0.1, 3]]) {
+    const mula = titik.length / 3, baris = CERUN.length + 2;
+    xs.forEach((x) => {
+      const landaiDarat = arah > 0 ? 1 : Math.min(1, ...darat.map(([d, r]) => landai(Math.abs(x - d), r, r + 2.5)));
+      const c = 0.12 + landaiDarat * lebar * (n1(x * 0.17 + 9, z0) * 0.75 + n2(x * 0.7, z0) * 0.25), kasar = (n2(x * 1.3, z0 + 3) - 0.5) * 0.16;
+      const letak = (d, y) => titik.push(x, y, z0 + arah * d);
+      letak(0, y0); letak(c * 0.6, y0 + 0.004);
+      for (const [d, y] of CERUN) letak(c + d * (0.8 + n2(x * 0.9, z0 + 7) * 0.5), Math.min(y0, y + (d ? kasar : 0)));
+    });
+    for (let i = 0; i < xs.length - 1; i++) for (let j = 0; j < baris - 1; j++) {
+      const a = mula + i * baris + j, b = a + baris;
+      segi.push(...(arah < 0 ? [a, b, b + 1, a, b + 1, a + 1] : [a, b + 1, b, a, a + 1, b + 1]));
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(titik, 3)); g.setIndex(segi); g.computeVertexNormals();
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(titik.length / 3 * 2), 2));
+  const o = new THREE.Mesh(g, bahan);
+  o.name = 'tebing'; o.receiveShadow = true;
+  scene.add(o);
 }
 
 // ---------- rumput ----------
 const BILANGAN = { tinggi: 6000, sederhana: 2500, rendah: 600 };
-const SEL = 32; // meter: rumput dibahagikan supaya kawasan di luar pandangan tidak dilukis
 
-// Peraturan misi, tetapi halaman balai juga berumput. Laluan dan kubu dikosongkan 1.2 m.
+// Tiada rumput di atas jalan raya, di dalam bangunan atau di tanah yang gondol. Jalan raya dan kubu dikosongkan 1.2 m.
 function bolehRumput(G) {
   const kotak = G.kotak.filter((k) => !k.lalu).map((k) => ({ k, jarak: k.rendah && k.y1 === 1.08 ? 1.2 : 0.6 }));
   const { data } = G.adunTanah.image;
   return (x, z) => {
-    if (z < -34 || Math.abs(x) > 62 || z > 70) return false;
-    if (Math.abs(x) < LALUAN.x + 1.2 && z > LALUAN.z0 - 1.2 && z < LALUAN.z1 + 1.2) return false;
+    if (z < -36 || Math.abs(x) > 62 || z > 70) return false;
+    if (z > susun.jalan.z0 - 1.2 && z < susun.jalan.z1 + 1.2) return false;
     for (const { k, jarak } of kotak) if (x > k.x0 - jarak && x < k.x1 + jarak && z > k.z0 - jarak && z < k.z1 + jarak) return false;
     if (x < X0 || x >= X0 + LUAS || z >= Z0 + LUAS) return true;
     return data[(Math.floor((z - Z0) / LUAS * N) * N + Math.floor((x - X0) / LUAS * N)) * 4] < 90; // bukan di atas tanah gondol
   };
 }
 
-// Argumen sama seperti Dunia.binaRumput. Pulangkan senarai InstancedMesh.
-function rumput(scene, bil, terima, R) {
-  if (!bil) return null;
+// Tanam rumput. pokok.js melukisnya: penuh di sekitar pemain, gambar di tempat lain.
+function rumput(G, bil, terima, R) {
   const model = Aset.klon('rumput').akar, bahan = model.getObjectByName('rumpun0').material;
   // angin enjin: ambil pengubah shadernya daripada satu rumpun lama yang tidak dilukis
   const contoh = rumputAsal({ add() {} }, 1, () => true, () => 0.5), angin = contoh.material.onBeforeCompile;
@@ -236,36 +252,29 @@ function rumput(scene, bil, terima, R) {
   };
   bahan.customProgramCacheKey = () => 'rumput-nyata';
   Pantulan.tambah(bahan);
-  const kumpulan = new Map(), m = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), p = new THREE.Vector3(), e = new THREE.Euler(), tompok = hingar(12);
+  const isi = [], m = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), p = new THREE.Vector3(), e = new THREE.Euler(), tompok = hingar(12);
   let n = 0;
   for (let cubaan = 0; n < bil && cubaan < bil * 40; cubaan++) {
-    // lebih separuh ditanam di hadapan balai, tempat pemain berada
-    const dekat = R() < 0.6, x = dekat ? (R() - 0.5) * 52 : (R() - 0.5) * 96, z = dekat ? -17 + R() * 36 : -33.5 + R() * 80;
+    // lebih separuh ditanam di sekitar balai, tempat pemain berada
+    const dekat = R() < 0.6, x = dekat ? (R() - 0.5) * 52 : (R() - 0.5) * 96, z = dekat ? -35.9 + R() * 51.9 : -33.5 + R() * 80;
     if (tompok(x * 0.35, z * 0.35) < R() * 0.75 || !terima(x, z)) continue;
-    const jenis = Math.floor(R() * 3), kunci = jenis + ':' + Math.floor(x / SEL) + ':' + Math.floor(z / SEL), sk = 0.8 + R() * 0.7;
+    const jenis = Math.floor(R() * 3), sk = 0.8 + R() * 0.7;
     m.compose(p.set(x, 0, z), q.setFromEuler(e.set((R() - 0.5) * 0.2, R() * 6.283, (R() - 0.5) * 0.2)), s.set(sk, sk * (0.75 + R() * 0.5), sk));
-    if (!kumpulan.has(kunci)) kumpulan.set(kunci, { jenis, isi: [] });
     const terang = 0.75 + R() * 0.5;
-    kumpulan.get(kunci).isi.push([m.clone(), new THREE.Color(terang * (0.9 + R() * 0.35), terang, terang * (0.8 + R() * 0.3))]);
+    isi.push({ x, z, model: 'rumpun' + jenis, matriks: m.clone(), warna: new THREE.Color(terang * (0.9 + R() * 0.35), terang, terang * (0.8 + R() * 0.3)) });
     n++;
   }
-  return [...kumpulan.values()].map(({ jenis, isi }) => {
-    const im = new THREE.InstancedMesh(model.getObjectByName('rumpun' + jenis).geometry, bahan, isi.length);
-    im.name = 'rumpun' + jenis; im.receiveShadow = true;
-    isi.forEach(([mt, w], i) => { im.setMatrixAt(i, mt); im.setColorAt(i, w); });
-    scene.add(im);
-    return im;
-  });
+  Pokok.siapkan(G, isi, Object.fromEntries([0, 1, 2].map((i) => ['rumpun' + i, model.getObjectByName('rumpun' + i).geometry])), bahan);
 }
 
 // Bina peta misi dengan karung baharu, kemudian ganti tanah dan tanam rumput.
 function binaPeta(peta, G) {
-  kubu = [];
+  kubu = []; susun = G.misi.susun;
   const { binaKubuPasir, binaRumput } = D;
   D.binaKubuPasir = kubuPasir; D.binaRumput = () => null;
   try { peta(); } finally { Object.assign(D, { binaKubuPasir, binaRumput }); }
   G.adunTanah = tanah(G.scene, G).material.userData.adun;
-  rumput(G.scene, BILANGAN[G.kualiti], bolehRumput(G), D.rawakBenih(99));
+  rumput(G, BILANGAN[G.kualiti], bolehRumput(G), D.rawakBenih(99));
 }
 
 // Orang yang berlutut memerlukan 0.8 m dari tembok, supaya lutut dan kakinya tidak menembusi karung.
@@ -283,7 +292,8 @@ const LUANG = 0.75;
 function elakKubu(r) {
   if (!r.tuju && !r.selepas) return;
   const { x, z } = r;
-  for (const [cx, cz, jejari, mula, akhir] of kubu) {
+  for (const k of kubu) {
+    const [cx, cz, jejari, mula, akhir] = k;
     const jauh = (q) => Math.hypot(q.x - cx, q.z - cz), d = jauh(r);
     if (r.tuju && !r.selepas && !r.masuk && d > jejari && jauh(r.tuju) < jejari + 0.4) {
       const a = (mula + akhir) / 2 + Math.PI; // tengah bukaan
@@ -292,13 +302,13 @@ function elakKubu(r) {
     let sudut = Math.atan2(r.z - cz, r.x - cx); if (sudut < mula) sudut += Math.PI * 2;
     const tepi = 0.5 / jejari;
     if (!r.masuk && d > jejari - 0.3 && d < jejari + LUANG && (sudut < akhir + tepi || sudut > mula + Math.PI * 2 - tepi)) {
-      const R = jejari + LUANG, susur = r.tembok === cx, langkah = susur ? Math.hypot(x - r.lx, z - r.lz) : 0;
+      const R = jejari + LUANG, susur = r.tembok === k, langkah = susur ? Math.hypot(x - r.lx, z - r.lz) : 0;
       let a = susur ? Math.atan2(r.lz - cz, r.lx - cx) : Math.atan2(r.z - cz, r.x - cx);
       const beza = r.tuju ? Math.atan2(Math.sin(Math.atan2(r.tuju.z - cz, r.tuju.x - cx) - a), Math.cos(Math.atan2(r.tuju.z - cz, r.tuju.x - cx) - a)) : 0;
       if (!susur || Math.abs(beza) < 2) r.arah = Math.sign(beza); // hampir bertentangan: jangan berpatah balik
       a += r.arah * Math.min(langkah / R, Math.abs(beza));
-      r.tembok = cx; r.x = cx + Math.cos(a) * R; r.z = cz + Math.sin(a) * R;
-    } else if (r.tembok === cx && d > jejari + LUANG + 0.3) r.tembok = null;
+      r.tembok = k; r.x = cx + Math.cos(a) * R; r.z = cz + Math.sin(a) * R;
+    } else if (r.tembok === k && d > jejari + LUANG + 0.3) r.tembok = null;
   }
   if (r.selepas && (!r.tuju || Math.hypot(r.tuju.x - r.x, r.tuju.z - r.z) < 0.6)) { r.tuju = r.selepas; r.selepas = null; r.masuk = true; }
   const dx = r.x - (r.lx ?? x), dz = r.z - (r.lz ?? z), g = r.o.g;

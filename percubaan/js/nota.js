@@ -13,7 +13,7 @@ const DIREKA = {
   teks: [
     'Wajah semua watak dalam misi ini ialah rekaan. Tiada wajah yang ditiru daripada gambar sebenar. Nama Sarjan Jamil dan Koperal Mohd Yassin digunakan sebagai penghormatan. Semua dialog juga rekaan.',
     'Dalam misi ini pemain membawa keluarga ke tepi sungai. Dalam peristiwa sebenar, wanita dan kanak-kanak terkorban dalam kebakaran.',
-    'Perkara berikut belum disahkan oleh sumber: warna baju dan lencana polis, kantung peluru, jenis senapang Sten, letak kubu pasir dan jalan kecil, bilangan pelita, serta pakaian polis tambahan, keluarga dan penyerang.'
+    'Susun atur balai, berek, kubu, pagar dan jalan raya mengikut lakaran serangan yang dilukis kemudian; jarak dan ukurannya ialah anggaran kami. Perkara berikut belum disahkan oleh sumber: rupa pagar kawat, berek, lampu halaman, jeti dan bot polis, tempat dua Bren diletakkan, warna baju dan lencana polis, kantung peluru, jenis senapang Sten, bahan kubu, jenis pelita, serta pakaian polis tambahan, keluarga dan penyerang.'
   ],
   sumber: ['Nota pembangun permainan']
 };
@@ -24,6 +24,7 @@ const bantuan = cari('bantuan'), keluarga = cari('keluarga'), sten = cari('sten'
 tukar(bantuan.teks, 'Penduduk Kampung Durian Chondong', TIBA);
 bantuan.sumber.push('Peristiwa Bukit Kepong, Wikipedia Bahasa Melayu');
 tukar(keluarga.teks, 'Jamilah Abu Bakar', 'Jamilah Abu Bakar, ketika itu masih kecil, terselamat dengan berpura-pura mati. Sinar Harian menyebut umurnya enam tahun, manakala Malay Mail menyebut empat tahun.');
+tukar(keluarga.teks, 'Isteri dan anak-anak', 'Isteri dan anak-anak anggota polis tinggal di berek di belakang balai.');
 keluarga.sumber.push('Last survivor of Bukit Kepong incident bemoans fading memory of sacrifice, Malay Mail');
 sten.teks.splice(2, 0, 'Menurut JJ Raj, ketua polis daerah ketika itu, beliau menghantar dua Bren dan dua Sten ke balai ini sehari sebelum serangan (Sinar Harian).');
 sten.sumber.push('Itulah tabik terakhir Sarjan Jamil, Sinar Harian');

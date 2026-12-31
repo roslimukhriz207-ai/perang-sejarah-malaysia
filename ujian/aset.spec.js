@@ -37,9 +37,9 @@ test('senarai.json sepadan dengan saiz dan SHA-256 setiap fail', () => {
   }
 });
 
-test('muat turun percubaan tidak melebihi 60 MB', () => {
+test('muat turun percubaan tidak melebihi 85 MB', () => { // had dalam pelan: 60 MB selepas watak, 85 MB selepas tempat
   const jumlah = semuaFail(BINAAN).reduce((n, f) => n + fs.statSync(f).size, 0);
-  expect(jumlah).toBeLessThanOrEqual(60 * 1e6);
+  expect(jumlah).toBeLessThanOrEqual(85 * 1e6);
 });
 
 // ---------- laman ----------
@@ -108,6 +108,22 @@ async function piksel32(gambar, tahap = 1) {
   return piksel;
 }
 const segiTiga = (akar) => jala(akar).reduce((n, o) => n + o.getMesh().listPrimitives().reduce((m, p) => m + (p.getIndices() || p.getAttribute('POSITION')).getCount() / 3, 0), 0);
+
+// ---------- bangunan ----------
+test('balai: ringan, berkongsi gambar kayu dan zink, dan hanya papan tanda yang mempunyai gambar sendiri', async () => {
+  // versi ringkas (_jauh) dilukis menggantikan versi penuh, bukan bersamanya
+  const akar = await bacaModel('balai'), ringkas = jala(akar).filter((n) => n.getName().endsWith('_jauh')), penuh = jala(akar).filter((n) => !ringkas.includes(n));
+  expect(segiTiga(akar)).toBeLessThanOrEqual(40000);
+  expect(ringkas.map((n) => n.getName()).sort()).toEqual(['batu_jauh', 'dalam_jauh', 'papan_jauh', 'zink_jauh']);
+  expect(penuh.map((n) => n.getName()).sort()).toEqual(['batu', 'dalam', 'papan', 'tanda', 'zink']); // nama ini memilih bahan dalam tempat.js
+  for (const n of jala(akar)) for (const p of n.getMesh().listPrimitives()) expect(p.listSemantics().sort(), n.getName()).toEqual(['COLOR_0', 'NORMAL', 'POSITION', 'TEXCOORD_0', 'TEXCOORD_1']);
+  expect(akar.listTextures().length).toBe(1);
+  // lantai, bumbung dan anjung mengikut ukuran susun atur: 14 x 8 m, anjung dan tangga di hujung barat
+  const semua = jala(akar).flatMap((n) => bucu(akar, n)), had = (s) => [Math.min(...semua.map((v) => v[s])), Math.max(...semua.map((v) => v[s]))];
+  const [x0, x1] = had('x'), [y0, y1] = had('y'), [z0, z1] = had('z');
+  expect(x0).toBeGreaterThan(-10.2); expect(x0).toBeLessThan(-9.8); expect(x1).toBeLessThan(7.9); expect(z0).toBeGreaterThan(-4.9); expect(z1).toBeLessThan(4.9);
+  expect(y0).toBeGreaterThanOrEqual(-0.2); expect(y1).toBeGreaterThan(5.2); expect(y1).toBeLessThan(6.3);
+});
 
 // ---------- pelakon: enam belas orang dalam tujuh fail ----------
 const PELAKON = {
@@ -274,7 +290,7 @@ test('pelakon: had segi tiga dan saiz fail', async () => {
 // ---------- gerakan ----------
 const SENAPANG = { diri: 4, diri_bidik: 4, tunduk_bidik: 4, jalan: 1, lari: 0.7 }, KOSONG = { diri_kosong: 4, lari_kosong: 0.6, cangkung_kosong: 4 }, JATUH = { jatuh_belakang: 1.1, jatuh_depan: 1.1, jatuh_sisi: 1.1 };
 const KLIP = {
-  polis: SENAPANG, tambahan: SENAPANG, penyerang: { ...SENAPANG, ...JATUH }, wanita: { ...SENAPANG, ...KOSONG, lari: 0.6 },
+  polis: { ...SENAPANG, tiarap_bren: 4, rangkak_bren: 1.2 }, tambahan: SENAPANG, penyerang: { ...SENAPANG, ...JATUH }, wanita: { ...SENAPANG, ...KOSONG, lari: 0.6 },
   budak_l: { ...KOSONG, lari_kosong: 0.5 }, budak_p: { ...KOSONG, lari_kosong: 14 / 30 }, kampung: { duduk_pelita: 4, duduk_dayung: 2 }
 };
 const tamat = (a) => Math.max(...a.listSamplers().map((s) => { const t = s.getInput(); return t.getScalar(t.getCount() - 1); }));
@@ -499,8 +515,17 @@ test('tangan: dua lengan sahaja, dan kedua-duanya menyentuh raifel', async () =>
   }
 });
 
-test('karung: tiga bentuk, <= 1500 segi tiga setiap satu', async () => {
-  const akar = await bacaModel('karung'), nod = jala(akar);
+test('karung: tiga bentuk, <= 1500 segi tiga setiap satu, dan versi ringkas <= 200 yang memakai bucu yang sama', async () => {
+  const akar = await bacaModel('karung'), semua = jala(akar), nod = semua.filter((n) => !n.getName().endsWith('_jauh'));
+  expect(semua.length).toBe(6);
+  for (const n of nod) {
+    const p = n.getMesh().listPrimitives()[0], r = semua.find((x) => x.getName() === n.getName() + '_jauh').getMesh().listPrimitives()[0];
+    expect(r.getIndices().getCount() / 3, n.getName()).toBeLessThanOrEqual(200);
+    for (const s of p.listSemantics()) expect(r.getAttribute(s) === p.getAttribute(s), n.getName() + ' ' + s).toBe(true);
+    // versi ringkas mesti sama besar: setiap tepi paling banyak 2 cm ke dalam
+    const P = p.getAttribute('POSITION'), had = (i) => { const a = [], v = []; for (let k = 0; k < i.getCount(); k++) a.push(P.getElement(i.getScalar(k), []).slice()); for (const k of [0, 1, 2]) v.push(Math.min(...a.map((q) => q[k])), Math.max(...a.map((q) => q[k]))); return v; };
+    const a = had(p.getIndices()), b = had(r.getIndices()); a.forEach((v, k) => expect(Math.abs(v - b[k]), n.getName() + ' ' + k).toBeLessThan(0.02));
+  }
   expect(nod.map((n) => n.getName()).sort()).toEqual(['karung0', 'karung1', 'karung2']);
   for (const n of nod) {
     const nama = n.getName(), b = bucu(akar, n), saiz = (k) => Math.max(...b.map((v) => v[k])) - Math.min(...b.map((v) => v[k]));

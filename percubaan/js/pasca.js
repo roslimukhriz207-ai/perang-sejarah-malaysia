@@ -28,7 +28,9 @@ class LukisSenjata extends Pass {
 // Argumen dan nilai pulangan sama seperti Grafik.binaPasca. asal = fungsi enjin itu sendiri.
 function bina(asal, renderer, scene, camera, sceneModel, kameraModel, kualiti) {
   const P = asal(renderer, scene, camera, sceneModel, kameraModel, kualiti);
-  if (!P || !P.hdr) return P; // kad grafik lama tanpa sasaran HDR: kekalkan kesan asal
+  if (!P) return P;
+  tajamkanTepi(P.gred);
+  if (!P.hdr) return P; // kad grafik lama tanpa sasaran HDR: kekalkan kesan asal
   const w = window.innerWidth, h = window.innerHeight, nisbah = renderer.getPixelRatio(), ao = new BayangSentuhan(scene, camera, w * nisbah, h * nisbah);
   ao.autoDetectTransparency = false;
   Object.assign(ao.configuration, { gammaCorrection: false, transparencyAware: false, aoRadius: 1.2, intensity: 3, halfRes: kualiti === 'sederhana' });
@@ -39,6 +41,15 @@ function bina(asal, renderer, scene, camera, sceneModel, kameraModel, kualiti) {
   P.lukis = ao;
   P.saiz(w, h);
   return P;
+}
+
+// Enjin sentiasa memisahkan sedikit warna merah dan biru di tepi gambar (0.0006). Pada daun yang hanya beberapa piksel lebarnya, langit yang cerah
+// lalu mewarnakan daun itu ungu dan mengaburkannya. Di sini pemisahan itu muncul apabila pemain cedera sahaja (diuji dalam pokok.spec.js).
+const ABERASI = 'uAberasi * (1.0 + r2*6.0)';
+function tajamkanTepi(gred) {
+  const m = gred.material;
+  m.fragmentShader = m.fragmentShader.replace(ABERASI, 'max(uAberasi - 0.0006, 0.0) * (1.0 + r2*6.0)');
+  m.needsUpdate = true;
 }
 
 export const Pasca = { bina };

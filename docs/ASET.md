@@ -20,7 +20,7 @@ Muat turun asal dipin dalam `alat/model/sumber.json` (alamat dan SHA-256). `alat
 
 ## Model
 
-Seragam polis, but, songkok, tali pinggang, kantung dan lencana dibuat sendiri dalam `alat/model/konstabel.py`, dan semua animasi dalam `alat/model/gerak.py`. Tangan pemain dibentuk daripada badan yang sama dalam `alat/model/tangan.py`. Raifel dibuat sendiri dalam `alat/model/raifel.py`; bentuknya dibandingkan dengan gambar REL/16298 dan REL/04420 di Australian War Memorial, tetapi gambar itu tidak digunakan dalam permainan. Senapang Sten dan Bren dibuat sendiri dalam `alat/model/sten.py` dan `alat/model/bren.py` daripada ukuran yang diterbitkan; bentuknya dibandingkan dengan gambar REL/08300, REL/04834, REL/10167 dan REL/02493 di Australian War Memorial, yang juga tidak digunakan dalam permainan. Karung pasir dibuat sendiri dalam `alat/model/karung.py` dan rumpun rumput dalam `alat/model/rumput.py`.
+Seragam polis, but, songkok, tali pinggang, kantung dan lencana dibuat sendiri dalam `alat/model/konstabel.py`, dan semua animasi dalam `alat/model/gerak.py`. Tangan pemain dibentuk daripada badan yang sama dalam `alat/model/tangan.py`. Raifel dibuat sendiri dalam `alat/model/raifel.py`; bentuknya dibandingkan dengan gambar REL/16298 dan REL/04420 di Australian War Memorial, tetapi gambar itu tidak digunakan dalam permainan. Senapang Sten dan Bren dibuat sendiri dalam `alat/model/sten.py` dan `alat/model/bren.py` daripada ukuran yang diterbitkan; bentuknya dibandingkan dengan gambar REL/08300, REL/04834, REL/10167 dan REL/02493 di Australian War Memorial, yang juga tidak digunakan dalam permainan. Karung pasir dibuat sendiri dalam `alat/model/karung.py` dan rumpun rumput dalam `alat/model/rumput.py`. Balai polis dan huruf papan tandanya dibuat sendiri dalam `alat/model/balai.py` dengan alat dalam `alat/model/tukang.py`; rupanya mengikut penerangan dalam `docs/rujukan/bukit-kepong.md`, dan tiada gambar muzium digunakan.
 
 Semua orang dalam misi ini dibuat dalam `alat/model/orang.py`: wajah dan bentuk badan dalam `resipi.py`, pakaian dalam `busana.py` dan `almari.py`, warna dalam `cat.py`. Corak batik, kain pelekat dan bunga pada gaun dilukis oleh skrip kita sendiri dan tidak disalin daripada mana-mana reka bentuk sebenar. Semua wajah ialah rekaan; tiada gambar orang sebenar digunakan, termasuk untuk mereka yang namanya disebut dalam permainan. Fail-fail ini tidak mengandungi permukaan atau gambar badan di bawah pakaian.
 
@@ -55,6 +55,54 @@ Semua orang dalam misi ini dibuat dalam `alat/model/orang.py`: wajah dan bentuk 
 | `kampung.glb` | Kulit, mata, kening, bulu mata dan rambut | https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html | Data Collection AB, Joel Palmius, Jonas Hauquier (MakeHuman Team) | CC0 |
 | `kampung.glb` | Tenunan baju Melayu, sarung dan seluar | https://polyhaven.com/a/denim_fabric_03 | colormass, Rico Cilliers | CC0 |
 | `karung.glb` | Tenunan guni pada karung pasir | https://polyhaven.com/a/hessian_230 | colormass, Rico Cilliers | CC0 |
+| `papan-warna.ktx2` | Papan bangunan, warna | https://polyhaven.com/a/weathered_plank_siding | Dimitrios Savva | CC0 |
+| `papan-normal.ktx2` | Papan bangunan, bentuk permukaan | https://polyhaven.com/a/weathered_plank_siding | Dimitrios Savva | CC0 |
+| `papan-arm.ktx2` | Papan bangunan, bayang, kekasaran, logam | https://polyhaven.com/a/weathered_plank_siding | Dimitrios Savva | CC0 |
+| `zink-warna.ktx2` | Bumbung zink, warna | https://polyhaven.com/a/corrugated_iron_02 | Jenelle van Heerden, Sergej Majboroda | CC0 |
+| `zink-normal.ktx2` | Bumbung zink, bentuk permukaan | https://polyhaven.com/a/corrugated_iron_02 | Jenelle van Heerden, Sergej Majboroda | CC0 |
+| `zink-arm.ktx2` | Bumbung zink, bayang, kekasaran, logam | https://polyhaven.com/a/corrugated_iron_02 | Jenelle van Heerden, Sergej Majboroda | CC0 |
+| `atap-warna.ktx2` | Bumbung atap daun, warna | https://polyhaven.com/a/thatch_roof_angled | Rob Tuytel, Dimitrios Savva | CC0 |
+| `atap-normal.ktx2` | Bumbung atap daun, bentuk permukaan | https://polyhaven.com/a/thatch_roof_angled | Rob Tuytel, Dimitrios Savva | CC0 |
+| `kulit-warna.ktx2` | Kulit kayu, warna | https://polyhaven.com/a/bark_brown_02 | Rob Tuytel | CC0 |
+| `kulit-normal.ktx2` | Kulit kayu, bentuk permukaan | https://polyhaven.com/a/bark_brown_02 | Rob Tuytel | CC0 |
+| `kulit_getah-warna.ktx2` | Kulit pokok getah dan pokok hutan, warna | https://polyhaven.com/a/bark_platanus | Dimitrios Savva | CC0 |
+| `kulit_getah-normal.ktx2` | Kulit pokok getah dan pokok hutan, bentuk permukaan | https://polyhaven.com/a/bark_platanus | Dimitrios Savva | CC0 |
+| `kulit_kelapa-warna.ktx2` | Batang kelapa, warna | https://polyhaven.com/a/palm_tree_bark | Dimitrios Savva, Rico Cilliers | CC0 |
+| `kulit_kelapa-normal.ktx2` | Batang kelapa, bentuk permukaan | https://polyhaven.com/a/palm_tree_bark | Dimitrios Savva, Rico Cilliers | CC0 |
+| `ranting-warna.ktx2` | Daun pada ranting getah, pokok hutan dan belukar, warna | https://polyhaven.com/a/island_tree_02 | Rob Tuytel, Rico Cilliers | CC0 |
+| `ranting-warna.ktx2` | Pelepah paku pakis, warna | https://polyhaven.com/a/fern_02 | Rob Tuytel, Rico Cilliers | CC0 |
+| `ranting-normal.ktx2` | Daun pada ranting getah, pokok hutan dan belukar, bentuk permukaan | https://polyhaven.com/a/island_tree_02 | Rob Tuytel, Rico Cilliers | CC0 |
+| `ranting-normal.ktx2` | Pelepah paku pakis, bentuk permukaan | https://polyhaven.com/a/fern_02 | Rob Tuytel, Rico Cilliers | CC0 |
+| `jauh-warna.ktx2` | Gambar pokok dari jauh, warna: daun | https://polyhaven.com/a/island_tree_02 | Rob Tuytel, Rico Cilliers | CC0 |
+| `jauh-warna.ktx2` | Gambar pokok dari jauh, warna: paku pakis | https://polyhaven.com/a/fern_02 | Rob Tuytel, Rico Cilliers | CC0 |
+| `jauh-warna.ktx2` | Gambar pokok dari jauh, warna: kulit pokok getah dan hutan | https://polyhaven.com/a/bark_platanus | Dimitrios Savva | CC0 |
+| `jauh-warna.ktx2` | Gambar pokok dari jauh, warna: batang kelapa | https://polyhaven.com/a/palm_tree_bark | Dimitrios Savva, Rico Cilliers | CC0 |
+| `jauh-warna.ktx2` | Gambar pokok dari jauh, warna: rumput | https://polyhaven.com/a/sparse_grass | Amal Kumar | CC0 |
+| `jauh-normal.ktx2` | Gambar pokok dari jauh, arah permukaan: daun | https://polyhaven.com/a/island_tree_02 | Rob Tuytel, Rico Cilliers | CC0 |
+| `jauh-normal.ktx2` | Gambar pokok dari jauh, arah permukaan: paku pakis | https://polyhaven.com/a/fern_02 | Rob Tuytel, Rico Cilliers | CC0 |
+| `jauh-normal.ktx2` | Gambar pokok dari jauh, arah permukaan: kulit pokok getah dan hutan | https://polyhaven.com/a/bark_platanus | Dimitrios Savva | CC0 |
+| `jauh-normal.ktx2` | Gambar pokok dari jauh, arah permukaan: batang kelapa | https://polyhaven.com/a/palm_tree_bark | Dimitrios Savva, Rico Cilliers | CC0 |
+| `jauh-normal.ktx2` | Gambar pokok dari jauh, arah permukaan: rumput | https://polyhaven.com/a/sparse_grass | Amal Kumar | CC0 |
+| `pokok.glb` | Bentuk pokok getah, pokok hutan, kelapa, paku pakis dan belukar | `alat/model/pokok.py` | Projek ini | Karya asli projek ini, tiada bahan pihak lain |
+| `balai.glb` | Balai polis Bukit Kepong dan papan tandanya | Dibuat sendiri: `alat/model/balai.py` | Projek ini | CC0 |
+| `berek.glb` | Berek keluarga polis | Dibuat sendiri: `alat/model/bangunan.py` | Projek ini | CC0 |
+| `dapur.glb` | Dapur berek | Dibuat sendiri: `alat/model/bangunan.py` | Projek ini | CC0 |
+| `pejabat.glb` | Pejabat ketua kampung | Dibuat sendiri: `alat/model/bangunan.py` | Projek ini | CC0 |
+| `rumah.glb` | Rumah kampung | Dibuat sendiri: `alat/model/bangunan.py` | Projek ini | CC0 |
+| `rumah_jauh.glb` | Rumah kampung yang jauh | Dibuat sendiri: `alat/model/bangunan.py` | Projek ini | CC0 |
+| `jeti.glb` | Jeti kayu di Sungai Muar | Dibuat sendiri: `alat/model/sungai.py` | Projek ini | CC0 |
+| `sampan.glb` | Sampan | Dibuat sendiri: `alat/model/sungai.py` | Projek ini | CC0 |
+| `bot.glb` | Bot motor polis tanpa sebarang tanda | Dibuat sendiri: `alat/model/sungai.py` | Projek ini | CC0 |
+| `balak.glb` | Timbunan balak | Dibuat sendiri: `alat/model/barang.py` | Projek ini | CC0 |
+| `tong.glb` | Tong minyak | Dibuat sendiri: `alat/model/barang.py` | Projek ini | CC0 |
+| `tunggul.glb` | Tunggul kayu | Dibuat sendiri: `alat/model/barang.py` | Projek ini | CC0 |
+| `kereta.glb` | Kereta lembu | Dibuat sendiri: `alat/model/barang.py` | Projek ini | CC0 |
+| `peti.glb` | Peti peluru | Dibuat sendiri: `alat/model/barang.py` | Projek ini | CC0 |
+| `peti_sten.glb` | Peti senapang yang terbuka | Dibuat sendiri: `alat/model/barang.py` | Projek ini | CC0 |
+| `tiang_pagar.glb` | Tiang pagar kawat berduri | Dibuat sendiri: `alat/model/barang.py` | Projek ini | CC0 |
+| `tiang_lampu.glb` | Tiang lampu di sudut halaman | Dibuat sendiri: `alat/model/barang.py` | Projek ini | CC0 |
+| `tiang_pelita.glb` | Tiang pelita di tangga balai | Dibuat sendiri: `alat/model/barang.py` | Projek ini | CC0 |
+| `pelita.glb` | Pelita tangan di tangga balai | https://polyhaven.com/a/Lantern_01 | Rajil Jose Macatangay | CC0 |
 | `rumput.glb` | Rumpun rumput; warna diambil daripada gambar tanah berumput | https://polyhaven.com/a/sparse_grass | Amal Kumar | CC0 |
 
 ## Kod pihak ketiga dalam permainan

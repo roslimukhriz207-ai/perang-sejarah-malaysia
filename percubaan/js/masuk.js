@@ -15,6 +15,7 @@ import '../../web/js/sejarah/konfrontasi.js';
 import '../../web/js/sejarah/daulat.js';
 import './nota.js'; // selepas semua fail sejarah, sebelum menu.js
 import '../../web/js/misi/bukit-kepong.js';
+import './misi/bukit-kepong.js'; // susun atur percubaan; mengganti yang di atas kecuali dengan ?asal=1
 import '../../web/js/misi/melaka.js';
 import '../../web/js/misi/perak.js';
 import '../../web/js/misi/pd2.js';

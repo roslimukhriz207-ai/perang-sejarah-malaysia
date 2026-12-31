@@ -4,6 +4,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
+import { Ringkas } from './ringkas.js';
 import senarai from '../aset/senarai.json';
 
 const HAD_SENYAP = 30000; // ms tanpa data baharu sebelum muat turun dianggap gagal
@@ -88,13 +89,18 @@ async function tafsir(k, nama, isi) {
   g.scene.traverse((o) => {
     if (!o.material) return;
     window.Dunia.tandaLinear(o.material);
+    if (o.material.transmission) o.material.transmission = 0; // satu bahan kaca sahaja memaksa three.js melukis seluruh adegan dua kali
     for (const t of Object.values(o.material)) if (t && t.isTexture) t.anisotropy = 4;
   });
   // versi jauh (jauh_<bahagian> atau <senjata>_jauh) dikeluarkan daripada model, supaya klon hanya melukis versi dekat
   g.jauh = {};
   const jauh = [];
   g.scene.traverse((o) => { if (o.isMesh && /^jauh_|_jauh$/.test(o.name)) jauh.push(o); });
-  for (const o of jauh) { o.removeFromParent(); g.jauh[o.name.replace(/^jauh_|_jauh$/, '')] = o; }
+  for (const o of jauh) {
+    const nama = o.name.replace(/^jauh_|_jauh$/, ''), asal = g.scene.getObjectByName(nama);
+    o.removeFromParent();
+    if (!asal || !asal.isMesh || !Ringkas.sambung(asal, o)) g.jauh[nama] = o; // versi ringkas yang berkongsi bucu disambung ke jala asalnya
+  }
   return g;
 }
 
