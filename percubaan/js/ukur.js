@@ -6,12 +6,13 @@ const NAMA = { rendah: 'Rendah', sederhana: 'Sederhana', tinggi: 'Tinggi' };
 const TEMPOH = 60000, PANAS = 500; // milisaat; setengah saat pertama tidak dikira
 const TEMPAT = { x: 0, z: -9.2 };  // di belakang karung pasir hadapan dalam susun atur asal (?asal=1)
 const MUSUH = 6;
+const SEPARUH = 500, SIMPAN = 20; // purata dikira setiap setengah saat; 20 yang terakhir bersamaan 10 saat
 const SENARAI = 15; // bilangan bingkai tersekat yang disenaraikan
 
 const panel = document.createElement('section');
 panel.id = 'ukur'; panel.hidden = true;
 panel.setAttribute('aria-label', 'Kelajuan grafik');
-panel.innerHTML = '<p id="ukurKini"></p><p id="ukurNota" role="status"></p>' +
+panel.innerHTML = '<p id="ukurKini"></p><p id="ukurAkhir"></p><p id="ukurNota" role="status"></p>' +
   '<button class="btn" id="btnUkurUji">Ujian kelajuan 60 saat</button>' +
   '<textarea id="ukurHasil" readonly rows="12" aria-label="Keputusan ujian kelajuan" hidden></textarea>' +
   '<button class="btn" id="btnUkurSalin" hidden>Salin</button>';
@@ -21,6 +22,7 @@ const angka = (n) => Math.round(n).toLocaleString('en-US');
 
 let mula = 0, dimuat = null; // permulaan bingkai ini; bilangan shader, tekstur dan geometri dalam kad grafik
 let api = null, main = null, raf = 0, akhir = 0, tempoh = [], papar = 0, ujian = null;
+let main10 = [], kini10 = [0, 0]; // [milisaat, bingkai] bagi setiap setengah saat bermain
 
 // selepas balai terbakar, api mengubah kelajuan dan keputusannya tidak lagi boleh dibandingkan
 const bolehUji = (G) => G.misi === window.MISI['bukit-kepong'] && !G.jelajah && G.peringkat < 3;
@@ -34,6 +36,16 @@ function keadaanBingkai(G, kini) {
   return { pemproses: kini - mula, shader: d[0] - l[0], tekstur: d[1] - l[1], geometri: d[2] - l[2], tajam: d[3] - l[3] };
 }
 
+// Purata 10 saat terakhir bermain. Jeda, catatan dan skrin tewas tidak dikira, jadi pemain boleh menekan Esc dan membacanya dengan tenang.
+function kiraAkhir(G, dt) {
+  if (G.jeda || G.kad || G.kalah || G.tamat) { kini10 = [0, 0]; return; }
+  kini10[0] += dt; kini10[1]++;
+  if (kini10[0] < SEPARUH) return;
+  main10.push(kini10); main10 = main10.slice(-SIMPAN); kini10 = [0, 0];
+  const laju = (l) => Math.round(1000 * l.reduce((a, x) => a + x[1], 0) / l.reduce((a, x) => a + x[0], 0)), k = G.renderer.domElement;
+  $('ukurAkhir').textContent = `${Math.ceil(main10.length / 2)} saat terakhir: purata ${laju(main10)}, paling perlahan ${Math.min(...main10.map((x) => laju([x])))} · saiz lukisan ${k.width} × ${k.height}`;
+}
+
 // Enjin mendaftarkan bingkainya dahulu, jadi fungsi ini berjalan selepas bingkai itu siap dilukis.
 function bingkai() {
   raf = requestAnimationFrame(bingkai);
@@ -44,7 +56,8 @@ function bingkai() {
   tempoh.push(dt);
   const keadaan = keadaanBingkai(G, kini);
   if (ujian) langkahUjian(G, kini, dt, lukisan, segi, keadaan);
-  if (kini - papar < 500) return;
+  kiraAkhir(G, dt);
+  if (kini - papar < SEPARUH) return;
   papar = kini;
   const ms = tempoh.reduce((a, b) => a + b, 0) / tempoh.length; tempoh = [];
   $('ukurKini').textContent = `${(1000 / ms).toFixed(0)} bingkai sesaat · ${ms.toFixed(1)} ms · ${angka(lukisan)} lukisan · ${angka(segi)} segi tiga`;
@@ -58,7 +71,7 @@ function buka() {
   main = G;
   panel.hidden = false;
   $('btnUkurUji').hidden = !bolehUji(G);
-  $('ukurKini').textContent = '…'; nota(''); hasil('');
+  $('ukurKini').textContent = '…'; $('ukurAkhir').textContent = ''; main10 = []; kini10 = [0, 0]; nota(''); hasil('');
   G.renderer.info.autoReset = false; // satu bingkai terdiri daripada beberapa laluan lukisan; kira semuanya
   G.renderer.info.reset();
   tempoh = []; dimuat = null; akhir = papar = performance.now();
