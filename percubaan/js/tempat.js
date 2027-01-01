@@ -170,11 +170,19 @@ function binaBaris(nama, matriks, induk = G.tempat) {
 
 // Titik berlindung musuh: kotak pejalnya daripada enjin, jadi permainan tidak berubah. Benda diputar supaya panjangnya sama dengan kotak itu.
 const LINDUNG = { balak: 'balak', tong: 'tong', kereta: 'kereta', tunggul: 'tunggul' };
+// Kotak pejal itu untuk berjalan sahaja. Peluru berhenti pada bentuk yang kelihatan: [separuh panjang, separuh tebal, bawah, atas].
+// Jejari roda dan pagar kereta lembu terbuka, jadi hanya lantainya menghentikan peluru.
+const BENTUK = { balak: [[1.1, 0.33, 0, 0.68], [1.01, 0.28, 0.68, 1.2]], tong: [[0.93, 0.29, 0, 0.885], [0.91, 0.11, 0.885, 1.01], [0.76, 0.09, 1.01, 1.11]], tunggul: [[0.43, 0.43, 0, 1.25]], kereta: [[1.18, 0.6, 0.71, 0.86]] };
+function kotakPeluru(k, jenis) {
+  const x = (k.x0 + k.x1) / 2, z = (k.z0 + k.z1) / 2, melintang = k.x1 - k.x0 >= k.z1 - k.z0;
+  return BENTUK[jenis].map(([p, t, y0, y1]) => { const a = melintang ? p : t, b = melintang ? t : p; return { x0: x - a, x1: x + a, y0, y1, z0: z - b, z1: z + b, lalu: true }; });
+}
 let acakLindung = null;
 function perlindungan(x, z, arahX, arahZ, jenis, R) {
   const kotak = perlindunganAsal(new THREE.Scene(), x, z, arahX, arahZ, jenis, R), melintang = Math.abs(arahX) < Math.abs(arahZ);
   letak(LINDUNG[jenis], x, 0, z, (melintang || jenis === 'tunggul' ? 0 : Math.PI / 2) + (acakLindung() < 0.5 ? Math.PI : 0) + (jenis === 'tunggul' ? acakLindung() * 6.28 : 0));
-  return kotak;
+  Object.assign(kotak, { jenis, tembus: true });
+  return { kotak, peluru: kotakPeluru(kotak, jenis) };
 }
 
 // Peti Sten: terbuka, dan senapangnya hilang apabila pemain mengambilnya. Kedudukannya ialah pusat peti, seperti peti lama.

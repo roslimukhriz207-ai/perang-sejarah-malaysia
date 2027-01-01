@@ -12,13 +12,13 @@ if (new URLSearchParams(location.search).get('asal') !== '1') window.MISI['bukit
   // Semua kedudukan dalam misi ini, dalam meter: x ke timur, -z ke utara (sungai). Ujian ujian/tataletak.spec.js membaca nombor yang sama.
   const kotak = (x0, x1, z0, z1, y1) => ({ x0, x1, y0: 0, y1, z0, z1 });
   const SUSUN = {
-    // x, z: pusat; w, d: ukuran lantai; kotak: bahagian yang pejal
+    // x, z: pusat; w, d: ukuran lantai; kotak: bahagian yang pejal; bawah: tinggi lantai di atas tiang. Peluru lalu di bawahnya, orang tidak.
     bina: {
-      balai: { x: 0, z: -21, w: 14, d: 8, kotak: [kotak(-7.3, 7.3, -25.3, -17, 5.6), kotak(-9.6, -7.3, -22.4, -19.9, 5)] }, // badan balai, kemudian anjung dan tangga di hujung barat
-      berek: { x: 0.5, z: -10.25, w: 16, d: 4.1, kotak: [kotak(-7.8, 8.8, -12.6, -7.9, 5)] },
+      balai: { x: 0, z: -21, w: 14, d: 8, bawah: 0.85, kotak: [kotak(-7.3, 7.3, -25.3, -17, 5.6), kotak(-9.6, -7.3, -22.4, -19.9, 5)] }, // badan balai, kemudian anjung dan tangga di hujung barat
+      berek: { x: 0.5, z: -10.25, w: 16, d: 4.1, bawah: 0.85, kotak: [kotak(-7.8, 8.8, -12.6, -7.9, 5)] },
       dapur: { x: 3, z: -4.7, w: 11, d: 2.4, kotak: [kotak(-2.5, 8.5, -5.9, -3.5, 3)] },
-      pejabat: { x: -27, z: -20, w: 6, d: 6, kotak: [kotak(-30.3, -23.7, -23.3, -16.7, 6)] }, // pejabat ketua kampung
-      rumah: { x: -33, z: -11, w: 6, d: 6, kotak: [kotak(-36.3, -29.7, -14.3, -7.7, 6)] },
+      pejabat: { x: -27, z: -20, w: 6, d: 6, bawah: 1.3, kotak: [kotak(-30.3, -23.7, -23.3, -16.7, 6)] }, // pejabat ketua kampung
+      rumah: { x: -33, z: -11, w: 6, d: 6, bawah: 1.3, kotak: [kotak(-36.3, -29.7, -14.3, -7.7, 6)] },
       jeti: { x: -15, z: -40, w: 2.2, d: 9, kotak: [] }
     },
     kampungJauh: [[-66, -27, 0.4], [-67, -15, 1.2], [-65, -2, 0.1]], // rumah di luar jangkauan pemain: [x, z, putar]
@@ -114,8 +114,9 @@ if (new URLSearchParams(location.search).get('asal') !== '1') window.MISI['bukit
     G.air = D.binaAir(scene, -160, 160, -72, -36, -1.05);
     // bangunan
     const B = SUSUN.bina, rumah = (nama, putar) => {
-      const { x, z, kotak } = B[nama];
-      G.kotak.push(...kotak);
+      const { x, z, w, d, kotak, bawah } = B[nama];
+      // kotak berjalan 30 cm lebih besar daripada dindingnya; peluru pula berhenti pada dinding itu sendiri
+      kotak.forEach((k, i) => G.kotak.push(...(bawah ? [Object.assign(k, { tembus: true }), { ...k, ...(i ? {} : { x0: x - w / 2, x1: x + w / 2, z0: z - d / 2, z1: z + d / 2 }), y0: bawah, tembus: false, lalu: true }] : [k])));
       return tempat.rumah(nama, x, z, putar);
     };
     G.balai = rumah('balai');
@@ -130,7 +131,8 @@ if (new URLSearchParams(location.search).get('asal') !== '1') window.MISI['bukit
 
     // kubu pasir
     G.posisi = SUSUN.posisi;
-    for (const [x, z, jejari, mula, akhir] of Object.values(SUSUN.kubu)) G.kotak.push(...D.binaKubuPasir(G.tempat, x, z, jejari, mula, akhir, bayang));
+    // karung yang kelihatan hanya setinggi 0.9 m, tetapi kotak enjin 1.08 m; peluru yang melepasi karung tidak dihentikan oleh udara di atasnya
+    for (const [x, z, jejari, mula, akhir] of Object.values(SUSUN.kubu)) for (const k of D.binaKubuPasir(G.tempat, x, z, jejari, mula, akhir, bayang)) G.kotak.push(Object.assign(k, { tembus: true }), { ...k, y1: 0.95, tembus: false, lalu: true });
     G.pagar = window.Pagar.bina(G, SUSUN);
     // peti peluru & senjata
     const { sten, ...peluru } = SUSUN.peti;
@@ -155,8 +157,8 @@ if (new URLSearchParams(location.search).get('asal') !== '1') window.MISI['bukit
         const jenis = ['balak', 'tong', 'tunggul', 'balak', 'kereta'][Math.floor(R() * 5)];
         // cukup jauh ke hadapan supaya orang di belakangnya tidak berdiri di dalam kotaknya, walaupun ia menghadap serong
         const depan = Math.max(0.95, (TEBAL[jenis] + 0.41) / Math.max(Math.abs(dx), Math.abs(dz)) * d), ox = x + dx / d * depan, oz = z + dz / d * depan;
-        const kb = tempat.perlindungan(ox, oz, dx / d, dz / d, jenis, R);
-        G.kotak.push(kb);
+        const { kotak: kb, peluru } = tempat.perlindungan(ox, oz, dx / d, dz / d, jenis, R);
+        G.kotak.push(kb, ...peluru);
         return { x, z, diambil: null, kotak: kb };
       });
     }

@@ -34,7 +34,7 @@ test.describe('balai polis', () => {
     await p.buka({ akar: PERCUBAAN });
     await p.mula('darurat');
     const h = await p.keadaan(() => {
-      const { G: g, input } = window.__uji, G = g(), S = G.misi.susun, dekat = G.kotak.filter((k) => k.x1 > -10 && k.x0 < 8 && k.z1 > -25.5 && k.z0 < -14 && !k.rendah);
+      const { G: g, input } = window.__uji, G = g(), S = G.misi.susun, dekat = G.kotak.filter((k) => k.x1 > -10 && k.x0 < 8 && k.z1 > -25.5 && k.z0 < -14 && !k.rendah && !k.lalu);
       const jalan = (dari, yaw) => { Object.assign(G.pemain, dari, { kebal: 1e9 }); G.yaw = yaw; input.gerakZ = -1; for (let i = 0; i < 60; i++) window.__maju(50); input.gerakZ = 0; return [G.pemain.x, G.pemain.z]; };
       return { sama: JSON.stringify(dekat) === JSON.stringify(S.bina.balai.kotak), jumlah: dekat.length, sepanjang: jalan({ x: -6, z: -16 }, -Math.PI / 2), keDinding: jalan({ x: -3, z: -14.6 }, 0), keTangga: jalan({ x: -12, z: -21.1 }, -Math.PI / 2) };
     });
@@ -97,7 +97,7 @@ test.describe('berek, kampung, sungai dan pertahanan', () => {
       G.kotak.forEach((k, i) => {
         const cx = (k.x0 + k.x1) / 2, cz = (k.z0 + k.z1) / 2, w = k.x1 - k.x0, l = k.z1 - k.z0;
         // Tembok karung melengkung dan dibina daripada kotak kecil yang bertindih, jadi sisi setiap kotak berada di dalam tembok. Dari atas, mesti ada karung setinggi kotak itu.
-        if (k.rendah && k.y1 === 1.08) {
+        if (k.rendah && (k.y1 === 1.08 || k.lalu)) { // kotak berjalan dan kotak peluru
           r.set(q.set(cx, 3, cz), d.set(0, -1, 0)); r.far = 3;
           const j = r.intersectObject(benda, true)[0], y = j ? 3 - j.distance : 0;
           karung++; if (y < 0.75 || y > 1.35 || !/^karung/.test(j.object.name)) salah.push([i, 'karung', +y.toFixed(2), +cx.toFixed(2), +cz.toFixed(2)]);
