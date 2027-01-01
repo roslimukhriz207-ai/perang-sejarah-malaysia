@@ -35,9 +35,9 @@ test.describe('api di Bukit Kepong', () => {
       await sedia(p);
       const h = await p.keadaan(() => {
         const U = window.__api, { G } = U, r = G.renderer, S = G.misi.susun.posisi, hasil = {};
-        G.adaKedua = true; G.peringkat = 4; U.pandang(12.4, -25.4, 30, -28); U.lukis();
+        G.adaKedua = true; U.pandang(12.4, -25.4, 30, -28); U.lukis();
         const program = () => r.info.programs.length, dahulu = program();
-        G.misi.peringkat[4].mula();
+        G.peringkat = 4; G.misi.peringkat[4].mula(); // serentak: peringkat tanpa gelombangnya menghentikan enjin
         for (let i = 0; i < 300 && G.musuh.length < 6; i++) U.maju(100);
         U.api(1, 1); U.maju(1500);
         for (const [nama, pos, t] of [['selatan', S.selatan, [0, -20]], ['timur', S.timur, [0, -18]], ['sungai', S.sungai, [0, -19]]]) {

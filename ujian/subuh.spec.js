@@ -90,7 +90,9 @@ test.describe('cahaya pertama dan subuh', () => {
         const timur = [13.4, -17.5, Math.PI / 2], sungai = [12.9, -26, Math.PI / 2 + 0.3], barat = [12.9, -28, -Math.PI / 2 - 0.25];
         G.adaKedua = true; G.peringkat = 1; API.seterusnya(); S.maju(2000); ukur('2', [timur]);
         API.seterusnya(); S.maju(2000); ukur('3 mula', [timur]); S.maju(18000); ukur('3 terbakar', [timur, sungai]);
-        API.seterusnya(); S.maju(2000); ukur('4 mula', [sungai, barat]);
+        // pakaian penyerang bergilir-gilir, dan yang paling gelap paling sukar dilihat: ukur satu giliran penuh ketika cahaya paling lemah
+        for (let i = 0; i < 6; i++) ukur('3 giliran ' + i, [sungai]);
+        API.seterusnya(); S.maju(2000); ukur('4 mula', [sungai, barat]); for (let i = 0; i < 6; i++) ukur('4 giliran ' + i, [sungai]);
         for (const baki of [60, 30, 8]) { G.masaBertahan = baki; S.maju(3000); ukur('4 baki ' + baki, [sungai, barat]); }
         return hasil;
       });
