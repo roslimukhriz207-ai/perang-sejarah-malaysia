@@ -97,7 +97,7 @@ test.describe('api di Bukit Kepong', () => {
       const jalan = (saat) => { for (let i = 0; i < saat * 10; i++) { G.pemain.kebal = 1e9; U.maju(100); semak(); } };
       G.adaKedua = true; G.peringkat = 3; U.pandang(12.2, -17.5, 0, -21); G.misi.peringkat[3].mula();
       jalan(9); const sebelum = { ...mula };
-      U.pandang(S.posisi.keluarga.x, S.posisi.keluarga.z, 0, -21); U.maju(100); window.__uji.guna();
+      U.pandang(S.posisi.keluarga.x, S.posisi.keluarga.z, S.posisi.keluarga.x, -10); U.maju(100); window.__uji.guna();
       const keluar = G.keluargaKeluar; jalan(12);
       U.pandang(12.4, -25.4, 30, -28); G.peringkat = 4; G.misi.peringkat[4].mula(); jalan(40);
       G.peringkat = 5; G.misi.peringkat[5].mula(); for (let i = 0; i < 80; i++) { G.masaAkhir = 9; U.maju(100); semak(); }

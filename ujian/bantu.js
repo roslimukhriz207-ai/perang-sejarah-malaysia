@@ -119,7 +119,7 @@ class Permainan {
         if (g.masa >= matiPada) { matiPada = Infinity; g.pemain.kebal = 0; API.cederakanPemain(1000); continue; }
         g.pemain.kebal = 9;
         const s = g.objektif.sasaran; if (s) { g.pemain.x = s.x; g.pemain.z = s.z; }
-        if (g.zonAktif) guna();
+        if (g.zonAktif) guna(); else if (s) g.yaw += 0.6; // pandang sekeliling: sesetengah mesej muncul hanya apabila pemain memandang ke arahnya
         g.musuh.forEach((m) => { if (['mara', 'berlindung', 'serbu'].includes(m.keadaan) && Math.random() < 0.05) bunuh(m, true); });
         window.__maju(100);
         if (i % 50 === 0) await null;

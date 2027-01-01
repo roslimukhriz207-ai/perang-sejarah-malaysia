@@ -209,7 +209,7 @@ test.describe('tembakan dalam permainan utama', () => {
           for (let i = 0; i < 260 && tembakan < 14 && G.peringkat === n; i++) {
             const s = G.objektif.sasaran; if (s) { G.pemain.x = s.x; G.pemain.z = s.z; } // pemain berada di tempat yang diminta oleh misi
             Object.assign(G.pemain, { vx: 0, vz: 0, kebal: 9, nyawa: 100 });
-            if (G.zonAktif) guna();
+            if (G.zonAktif) guna(); else if (s) G.yaw += 0.6; // pandang sekeliling: sesetengah mesej muncul hanya apabila pemain memandang ke arahnya
             if (G.gelombang) Object.assign(G.gelombang, { jumlah: 1e9, ditahan: false });
             if (G.masaBertahan) G.masaBertahan = 60;
             window.__maju(250);
