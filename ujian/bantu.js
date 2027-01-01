@@ -50,23 +50,24 @@ class Permainan {
   // akar: folder laman yang diuji ('web' = permainan sekarang, 'binaan/percubaan' = salinan percubaan); laluan: alamat halaman
   async buka({ kualiti = 'rendah', jamPalsu = true, akar = 'web', laluan = '/', simpanan } = {}) {
     const { page } = this;
-    this.jamPalsu = jamPalsu;
+    this.jamPalsu = jamPalsu; this.kualiti = simpanan === undefined ? kualiti : null;
     page.on('pageerror', (e) => this.ralat.push(e.message));
     page.on('console', (m) => { if (m.type() === 'error') this.ralat.push(m.text()); });
     await page.route('**/*', (route) => {
       const fail = decodeURIComponent(new URL(route.request().url()).pathname);
       return route.fulfill({ path: path.join(AKAR, akar, fail === '/' ? 'index.html' : fail) });
     });
-    await page.addInitScript(([k, simpanan]) => {
+    // Playwright menghantar undefined sebagai null, jadi ada tidaknya simpanan diberitahu secara berasingan
+    await page.addInitScript(([k, sendiri, simpanan]) => {
       window.__UJI = true;
-      if (simpanan !== undefined) { // simpanan pemain sendiri (null: pemain baharu), ditulis sekali sahaja supaya ujian boleh memuat semula laman
+      if (sendiri) { // simpanan pemain sendiri (null: pemain baharu), ditulis sekali sahaja supaya ujian boleh memuat semula laman
         if (!sessionStorage.getItem('sudahMula')) { localStorage.clear(); if (simpanan) for (const kunci of ['perangSejarah.v1', 'perangSejarah.percubaan.v1']) localStorage.setItem(kunci, JSON.stringify(simpanan)); }
         sessionStorage.setItem('sudahMula', '1');
         return;
       }
       // permainan sekarang dan salinan percubaan menyimpan kemajuan secara berasingan
       for (const kunci of ['perangSejarah.v1', 'perangSejarah.percubaan.v1']) localStorage.setItem(kunci, JSON.stringify({ kualiti: k, catatan: [], selesai: [], suara: false }));
-    }, [kualiti, simpanan]);
+    }, [kualiti, simpanan !== undefined, simpanan]);
     if (jamPalsu) await page.addInitScript(pasangJamPalsu);
     await page.goto(laluan);
   }
@@ -87,6 +88,8 @@ class Permainan {
     await this.bukaMisi(kempen, mod);
     if (mod === 'tempur') await this.tekan('#naratifLangkau');
     await this.tungguMula();
+    // ujian yang meminta satu kualiti tidak boleh berjalan senyap-senyap pada kualiti lain
+    if (this.kualiti) base.expect(await this.keadaan(() => window.__uji.G().kualiti), 'kualiti yang diminta ujian').toBe(this.kualiti);
     if (!lukis) await this.hentiLukis();
   }
   // Salinan percubaan memuatkan fail dahulu. Tunggu dari Node, kerana pemasa pelayar mungkin palsu.

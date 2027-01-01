@@ -1067,7 +1067,7 @@ test.describe('tanah, karung dan rumput', () => {
       // kotak yang benar-benar dipakai oleh permainan
       const G = window.__uji.G(), nama = new Set(); let kotakLama = 0;
       G.scene.traverse((o) => { if (o.isInstancedMesh) { nama.add(o.name); if (o.geometry.type === 'BoxGeometry') kotakLama++; } });
-      return { banding, permainan: G.kotak.filter((k) => k.rendah && k.y1 === 1.08), nama: [...nama], kotakLama };
+      return { banding, permainan: G.kotak.filter((k) => k.rendah && k.y1 === 1.08).map(({ tembus, ...k }) => k), nama: [...nama], kotakLama };
     });
     const semua = []; expect(h.banding).toHaveLength(6);
     for (const { asal, baharu, nAsal, nBaharu } of h.banding) {
