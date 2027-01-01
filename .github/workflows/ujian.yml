@@ -13,11 +13,12 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 25 # only stops a run that is stuck; some GitHub machines are twice as slow as others
     # every test draws the game without a graphics card, so one machine cannot run them all in time.
-    # the slow tests sit next to each other: with 8 parts one part took 13 minutes or more, with 14 the slowest takes 6 to 12
+    # Playwright's own --shard cuts the list in order, and the slow tests sit next to each other: with 14 parts one part took
+    # 17 minutes, or over 25 on a slow machine. Dealt out one by one like cards, the longest of 17 parts takes about 8.
     strategy:
       fail-fast: false
       matrix:
-        bahagian: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]
+        bahagian: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17]
     steps:
       - uses: actions/checkout@v4
 
@@ -31,5 +32,14 @@ jobs:
           npm ci
           npx playwright install --with-deps --only-shell chromium
 
+      - name: Deal out the tests
+        shell: bash # stops when the list cannot be read, instead of testing nothing
+        run: |
+          npm run bina
+          npx playwright test --list --reporter=list > "$RUNNER_TEMP/semua.txt"
+          grep '›' "$RUNNER_TEMP/semua.txt" | sed 's/^ *//' | awk 'NR % ${{ strategy.job-total }} == ${{ strategy.job-index }}' > "$RUNNER_TEMP/bahagian.txt"
+          test -s "$RUNNER_TEMP/bahagian.txt"
+          echo "$(wc -l < "$RUNNER_TEMP/bahagian.txt") of: $(tail -1 "$RUNNER_TEMP/semua.txt")"
+
       - name: Play every mission
-        run: npm test -- --shard=${{ matrix.bahagian }}/14
+        run: npm test -- --test-list "$RUNNER_TEMP/bahagian.txt"
