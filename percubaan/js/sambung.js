@@ -14,6 +14,7 @@ import { Ringkas } from './ringkas.js';
 import { Malam } from './malam.js';
 import { Pasca } from './pasca.js';
 import { Ukur } from './ukur.js';
+import { Tembakan } from './tembakan.js';
 import { Tajam } from './tajam.js';
 import { panaskan } from './panas.js';
 
@@ -71,6 +72,7 @@ function pasangNyata() {
   let G = null, apiMisi = null, senjata = [], nama = null; // nama: rakan yang sedang dibina
   misi.pasang = (api) => {
     G = api.G; apiMisi = api;
+    Tembakan.pasang();
     Pantulan.kosongkan();
     // enjin memanggil dua fungsi ini di antara pasang() dan binaPeta(); misi lain tetap mendapat yang asal
     Grafik.binaPasca = (...a) => Pasca.bina(binaPasca, ...a);
@@ -97,7 +99,7 @@ function pasangNyata() {
   // enjin membina model senjata sebelum memanggil rakan()
   misi.rakan = () => { Pelakon.sedia(G, apiMisi); rakanMisi(); senjata = [Senjata.gantiRaifel(G.model.raifel), Senjata.gantiSten(G.model.sten)]; };
   misi.ulang = () => { Pelakon.lepasSampan(); ulangMisi(); };
-  misi.kemaskini = (dt) => { kemaskiniMisi(dt); for (const s of senjata) s.kemaskini(G); Pelakon.kemaskini(dt); Pagar.kemaskini(G); Pokok.kemaskini(G, dt); Malam.kemaskini(); };
+  misi.kemaskini = (dt) => { kemaskiniMisi(dt); for (const s of senjata) s.kemaskini(G); Pelakon.kemaskini(dt); Tembakan.kemaskini(G); Pagar.kemaskini(G); Pokok.kemaskini(G, dt); Malam.kemaskini(); };
   D.binaOrang = (jenis, opsyen) => Pelakon.orang(jenis, nama) || binaAsal(jenis, opsyen);
   // dalam mod jelajah tiada musuh, jadi anggota polis berdiri dengan raifel diturunkan
   D.animOrang = (o, dt, laju, tunduk, bidik) => (o.nyata ? Orang.anim(o, dt, laju, G.jelajah ? 0 : tunduk, bidik && !G.jelajah) : animAsal(o, dt, laju, tunduk, bidik));
@@ -109,7 +111,7 @@ for (const misi of Object.values(window.MISI)) {
   const { pasang } = misi;
   misi.pasang = (api) => {
     const { G } = api, bacaJam = G.jam.getDelta;
-    Malam.padamJauh(); Pelakon.tamat(); Ukur.sedia(api);
+    Malam.padamJauh(); Pelakon.tamat(); Tembakan.tanggal(); Ukur.sedia(api);
     if (!asal) Tajam.sedia(G);
     let sejuk = !asal;
     // enjin membaca jamnya pada permulaan setiap bingkai, sebelum apa-apa dilukis

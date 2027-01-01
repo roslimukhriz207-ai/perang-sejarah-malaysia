@@ -48,7 +48,7 @@ class Permainan {
 
   // jamPalsu: jam pelayar (setTimeout, requestAnimationFrame) hanya bergerak apabila ujian memanggil maju()
   // akar: folder laman yang diuji ('web' = permainan sekarang, 'binaan/percubaan' = salinan percubaan); laluan: alamat halaman
-  async buka({ kualiti = 'rendah', jamPalsu = true, akar = 'web', laluan = '/' } = {}) {
+  async buka({ kualiti = 'rendah', jamPalsu = true, akar = 'web', laluan = '/', simpanan } = {}) {
     const { page } = this;
     this.jamPalsu = jamPalsu;
     page.on('pageerror', (e) => this.ralat.push(e.message));
@@ -57,11 +57,16 @@ class Permainan {
       const fail = decodeURIComponent(new URL(route.request().url()).pathname);
       return route.fulfill({ path: path.join(AKAR, akar, fail === '/' ? 'index.html' : fail) });
     });
-    await page.addInitScript((k) => {
+    await page.addInitScript(([k, simpanan]) => {
       window.__UJI = true;
+      if (simpanan !== undefined) { // simpanan pemain sendiri (null: pemain baharu), ditulis sekali sahaja supaya ujian boleh memuat semula laman
+        if (!sessionStorage.getItem('sudahMula')) { localStorage.clear(); if (simpanan) for (const kunci of ['perangSejarah.v1', 'perangSejarah.percubaan.v1']) localStorage.setItem(kunci, JSON.stringify(simpanan)); }
+        sessionStorage.setItem('sudahMula', '1');
+        return;
+      }
       // permainan sekarang dan salinan percubaan menyimpan kemajuan secara berasingan
       for (const kunci of ['perangSejarah.v1', 'perangSejarah.percubaan.v1']) localStorage.setItem(kunci, JSON.stringify({ kualiti: k, catatan: [], selesai: [], suara: false }));
-    }, kualiti);
+    }, [kualiti, simpanan]);
     if (jamPalsu) await page.addInitScript(pasangJamPalsu);
     await page.goto(laluan);
   }

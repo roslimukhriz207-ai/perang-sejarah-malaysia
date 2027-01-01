@@ -1012,7 +1012,7 @@ test.describe('raifel dan tangan pemain', () => {
     expect((await p.keadaan(lampu)).tempat).toEqual(raifel.tempat);
   });
 
-  test('Sten: kerosakan, kelajuan dan bilangan peluru tidak berubah', async ({ p, browser }) => {
+  test('Sten: kelajuan dan bilangan peluru tidak berubah; hanya kerosakan dan serakan pinggulnya berbeza', async ({ p, browser }) => {
     const konteks = await browser.newContext({ viewport: { width: 480, height: 270 }, baseURL: 'http://localhost/' }), lama = new Permainan(await konteks.newPage());
     const ukur = async (q, laluan) => {
       await q.buka({ akar: PERCUBAAN, laluan });
@@ -1028,7 +1028,8 @@ test.describe('raifel dan tangan pemain', () => {
     };
     const baharu = await ukur(p, '/'), asal = await ukur(lama, '/?asal=1');
     expect(baharu.mula.kelopak).toBe(32); expect(baharu.ms).toBeGreaterThan(3000); expect(baharu.ms).toBeLessThan(5000);
-    expect(baharu).toEqual(asal);
+    expect({ ...asal.takrif, rosak: 100, seraknya: 0.012 }).toEqual(baharu.takrif); // satu kena menumpaskan (tembakan.js)
+    expect({ ...baharu, takrif: null }).toEqual({ ...asal, takrif: null });
     await konteks.close();
   });
 
