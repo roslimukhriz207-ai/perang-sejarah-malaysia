@@ -132,10 +132,16 @@ const pasangMataUtama = () => {
 const BIASA = { pinggul: [[15, 95], [25, 95], [35, 85]], jalan: [[15, 90], [25, 70]], bidik: [[25, 97], [35, 97]] };
 const HAD_SENJATA = { pemuras: { pinggul: [[6, 95], [12, 90]], jalan: [[8, 85]], bidik: [[12, 95]] } }; // peluru serak untuk jarak dekat
 
+// Kayu pagar, letak musuh dan serakan peluru dirawak oleh permainan. Benih tetap memberi ujian ini hasil yang sama setiap kali.
+const bukaUtama = async (p) => {
+  await p.page.addInitScript(() => { let b = 20270101; Math.random = () => (b = (b * 16807) % 2147483647) / 2147483647; });
+  await p.buka();
+};
+
 test.describe('tembakan dalam permainan utama', () => {
   for (const { kempen } of MISI) {
     test(`silang pada dada bermakna kena, dan satu kena menumpaskan: ${kempen}`, async ({ p }) => {
-      await p.buka();
+      await bukaUtama(p);
       await p.mula(kempen);
       const { h, semua } = await p.keadaan(([BIASA, HAD, kempen]) => {
         const { G: g, API, tembakPemain } = window.__uji, G = g(), hasil = [];
@@ -160,7 +166,7 @@ test.describe('tembakan dalam permainan utama', () => {
     });
 
     test(`peluru hanya dihentikan oleh benda yang kelihatan: ${kempen}`, async ({ p }) => {
-      await p.buka();
+      await bukaUtama(p);
       await p.mula(kempen);
       await p.maju(500);
       await p.keadaan(pasangMataUtama);
@@ -176,7 +182,9 @@ test.describe('tembakan dalam permainan utama', () => {
             for (let y = 0.1; y < Math.min(k.y1, 2.4); y += 0.1) for (let q = -0.475; q < 0.5; q += 0.05) {
               o.set((k.x0 + k.x1) / 2 - s[0] * tebal + s[1] * q * lebar, y, (k.z0 + k.z1) / 2 - s[1] * tebal + s[0] * q * lebar); d.set(s[0], 0, s[1]);
               const nampak = window.__terhalang(o, d, tebal * 2), peluru = (k.peluru || [k]).some((b) => potong(b, tebal * 2));
-              r.jumlah++; r.halimunan += peluru && !nampak; r.tembus += nampak && !peluru;
+              r.jumlah++; r.halimunan += peluru && !nampak;
+              // benda di sebelahnya (pagar di tepi lela) ada kotak sendiri
+              r.tembus += nampak && !peluru && !G.kotak.some((b) => !b.tembus && (b.peluru || [b]).some((c) => potong(c, tebal * 2)));
             }
           }
         }
@@ -189,7 +197,7 @@ test.describe('tembakan dalam permainan utama', () => {
     });
 
     test(`penyerang yang kelihatan jatuh apabila ditembak: ${kempen}`, async ({ p }) => {
-      await p.buka();
+      await bukaUtama(p);
       await p.mula(kempen);
       const jumlahPeringkat = await p.keadaan(() => window.__uji.G().misi.peringkat.length), semua = { tembakan: 0, terlepas: [], kepala: 0 };
       for (let n = 1; n < jumlahPeringkat - 1; n++) {
@@ -234,7 +242,7 @@ test.describe('tembakan dalam permainan utama', () => {
     });
   }
   test('penyerang yang sedang berundur pada peringkat akhir jatuh apabila ditembak, tanpa ralat', async ({ p }) => {
-    await p.buka();
+    await bukaUtama(p);
     await p.mula('darurat');
     await p.kePeringkat(4);
     await p.maju(6000);

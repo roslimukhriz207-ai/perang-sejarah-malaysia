@@ -237,7 +237,12 @@
     g.position.set(x, 0, z); g.rotation.y = putar || 0;
     scene.add(g);
     const kotak = { x0: x - 0.3, x1: x + 0.3, y0: 0, y1: 1.2, z0: z - 0.3, z1: z + 0.3, rendah: true };
-    kotak.peluru = [{ x0: x - 0.18, x1: x + 0.18, y0: 0, y1: 1.2, z0: z - 0.18, z1: z + 0.18 }]; // tiang sahaja
+    // peluru: tiang, dan laras di atasnya mengikut arah lela
+    kotak.peluru = [{ x0: x - 0.18, x1: x + 0.18, y0: 0, y1: 1.05, z0: z - 0.18, z1: z + 0.18 }];
+    for (const t of [-0.35, -0.1, 0.15, 0.4, 0.65, 0.8]) {
+      const lx = x + Math.sin(putar || 0) * t, lz = z + Math.cos(putar || 0) * t;
+      kotak.peluru.push({ x0: lx - 0.11, x1: lx + 0.11, y0: 1.03, y1: 1.23, z0: lz - 0.11, z1: lz + 0.11 });
+    }
     return { g, kepala, muncung, kotak };
   }
 
