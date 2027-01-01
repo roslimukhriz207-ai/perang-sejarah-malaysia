@@ -142,14 +142,14 @@ test('peringkat 4: langit menjadi cerah apabila penyerang ditumpaskan, bukan men
 
 test('ujian kelajuan di tengah-tengah kumpulan kedua memulangkan serangan seperti sebelumnya', async ({ p }) => {
   await sedia(p);
-  await p.keadaan(() => { const S = window.__s; S.ke(2); S.sampai(20); S.maju(2); S.baca = () => [S.G.peringkat, S.G.gelombang.tumpas, S.G.gelombang.dimunculkan, S.G.kumpulan, S.hidup().length, S.teks(), S.G.teksSerangan, S.hidup().every((m) => m.sasaran.diambil === m)]; S.sebelum = JSON.stringify(S.baca()); });
-  await p.keadaan(() => { window.__siap = null; window.Ukur.ujian60().then((k) => { window.__siap = k; }); });
+  await p.keadaan(() => { const S = window.__s; S.ke(2); S.sampai(20); S.maju(2); S.G.gelombang.selang = 0.1; S.baca = () => [S.G.peringkat, S.G.gelombang.tumpas, S.G.gelombang.dimunculkan, S.G.kumpulan, S.hidup().length, S.teks(), S.G.teksSerangan, S.hidup().every((m) => m.sasaran.diambil === m)]; S.sebelum = JSON.stringify(S.baca()); });
+  await p.keadaan(() => { window.Ukur.keputusan = null; window.Ukur.ujian60(); });
   // peringkat 1 diukur dengan dua belas penyerang, bukan enam, dan kebanyakannya sudah ada pada awal ujian
   await p.maju(12000); expect(await p.keadaan(() => window.__s.hidup().length)).toBeGreaterThanOrEqual(8);
-  await p.maju(23000); expect(await p.keadaan(() => window.__s.hidup().length)).toBe(12);
+  expect(await p.keadaan(() => { let t = 12; for (; t < 55 && window.__s.hidup().length < 12; t += 0.1) window.__maju(100); return [window.__s.hidup().length, t < 55]; })).toEqual([12, true]);
   expect(await p.keadaan(() => window.__s.G.peringkat)).toBe(1);
-  for (let i = 0; i < 60 && !await p.keadaan(() => !!window.__siap); i++) await p.maju(500);
-  const h = await p.keadaan(() => { const S = window.__s, selepas = S.baca(); return { ada: !!window.__siap, sebelum: JSON.parse(S.sebelum), selepas }; });
+  // keadaan dibaca pada bingkai ujian itu tamat: sebaik sahaja permainan disambung, penyerang seterusnya (selang 0.1 saat) akan muncul
+  const h = await p.keadaan(() => { const S = window.__s; for (let i = 0; i < 40000 && !window.Ukur.keputusan; i++) window.__maju(1); const selepas = S.baca(); return { ada: !!window.Ukur.keputusan, sebelum: JSON.parse(S.sebelum), selepas }; });
   expect(h.ada).toBe(true); expect(h.sebelum.slice(0, 2)).toEqual([2, 20]); expect(h.sebelum[3]).toEqual({ peringkat: 2, ke: 1 }); expect(h.sebelum.at(-1)).toBe(true);
   expect(h.selepas).toEqual(h.sebelum);
 });
