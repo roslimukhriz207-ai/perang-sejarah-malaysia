@@ -790,7 +790,8 @@ test.describe('label dan teks sejarah', () => {
   const REKAAN = [
     'Wajah semua watak dalam misi ini ialah rekaan. Tiada wajah yang ditiru daripada gambar sebenar. Nama Sarjan Jamil dan Koperal Mohd Yassin digunakan sebagai penghormatan. Semua dialog juga rekaan.',
     'Dalam misi ini pemain membawa keluarga ke tepi sungai. Dalam peristiwa sebenar, wanita dan kanak-kanak terkorban dalam kebakaran.',
-    'Susun atur balai, berek, kubu, pagar dan jalan raya mengikut lakaran serangan yang dilukis kemudian; jarak dan ukurannya ialah anggaran kami. Perkara berikut belum disahkan oleh sumber: rupa pagar kawat, berek, lampu halaman, jeti dan bot polis, tempat dua Bren diletakkan, warna baju dan lencana polis, kantung peluru, jenis senapang Sten, bahan kubu, jenis pelita, serta pakaian polis tambahan, keluarga dan penyerang.'
+    'Susun atur balai, berek, kubu, pagar dan jalan raya mengikut lakaran serangan yang dilukis kemudian; jarak dan ukurannya ialah anggaran kami. Masa api bermula, cara ia merebak, cuaca dan kabus di sungai juga rekaan kami.',
+    'Perkara berikut belum disahkan oleh sumber: warna dinding dan bumbung balai, rupa pagar kawat, berek, lampu halaman, jeti dan bot polis, tempat dua Bren diletakkan, bahan kubu, jenis pelita, warna baju, lencana dan tanda pangkat polis, kantung peluru, jenis raifel dan senapang Sten, senjata yang dipakai oleh isteri anggota polis, serta pakaian polis marin, polis tambahan, keluarga, penduduk kampung dan penyerang.'
   ];
   const TIBA = 'Penduduk Kampung Durian Chondong datang dengan sampan selepas pengganas berundur. Sumber tidak sependapat: ada yang menyebut mereka tiba di Bukit Kepong kira-kira jam 10 pagi, dan ada yang menyebut mereka tiba di Lenga pada waktu itu untuk membawa berita.';
   const baca = async (p, id) => { await p.tekan(`.itemCatatan[data-id="${id}"]`); return p.keadaan(() => [...document.querySelectorAll('#kertasCatatan p')].map((e) => e.textContent)); };
@@ -800,7 +801,7 @@ test.describe('label dan teks sejarah', () => {
     const terbuka = () => p.keadaan(() => [...document.querySelectorAll('.itemCatatan:not(.terkunci) b')].map((e) => e.textContent));
     await p.tekan('#btnKeCatatan');
     expect(await terbuka()).toEqual(['Apa yang direka']);
-    expect((await baca(p, 'rekaan')).slice(0, 3)).toEqual(REKAAN);
+    expect((await baca(p, 'rekaan')).slice(0, REKAAN.length)).toEqual(REKAAN);
     await p.tekan('#btnPadamKemajuan'); await p.tekan('#btnPadamKemajuan'); await p.tekan('#btnKeCatatan'); // butang itu meminta pengesahan
     expect(await terbuka()).toEqual(['Apa yang direka']);
   });
@@ -815,7 +816,7 @@ test.describe('label dan teks sejarah', () => {
       await p.tekan('#skrinNaratif');
     }
     expect(halaman.filter(([t]) => t === 'Apa yang direka').map(([, teks]) => teks)).toEqual(REKAAN);
-    expect(halaman.map(([t]) => t)).toEqual(['Tanah Melayu, 1948', 'Sungai Muar, Johor', 'Dinihari, 23 Februari 1950', 'Apa yang direka', 'Apa yang direka', 'Apa yang direka', 'Anda ialah']);
+    expect(halaman.map(([t]) => t)).toEqual(['Tanah Melayu, 1948', 'Sungai Muar, Johor', 'Dinihari, 23 Februari 1950', 'Apa yang direka', 'Apa yang direka', 'Apa yang direka', 'Apa yang direka', 'Anda ialah']);
   });
 
   test('catatan keluarga, bantuan dan Sten, dan fakta selepas misi, dibetulkan', async ({ p }) => {

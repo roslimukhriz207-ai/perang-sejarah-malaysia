@@ -144,6 +144,29 @@ These are wording changes. They do not change the mission.
 - **The Bren and Sten guns.** Add JJ Raj's account of the day before the attack.
 - **The rescue of the families.** In the mission the player leads them to safety. In reality women and children died in the fire. The opening already says that some action is invented. The closing notes should say plainly that this part is.
 
+## Still unknown or weak, and visible in the trial
+
+Checked on 1 January 2027, when the whole mission had its new look. This is the list to hand to anyone who checks the game from outside. The in-game note **Apa yang direka** tells the player about all of them.
+
+| What the player sees | How sure | How to change it |
+|---|---|---|
+| Clear, dry night with light river mist near dawn | **Unknown** | Mist strength in `percubaan/js/sungai.js` |
+| River colour: calm, slightly muddy | Not in any source we found | One colour in `percubaan/js/sungai.js` |
+| The way the fire spreads: station and barracks from the west end, out of the windows and then the roof | Not in any source we found. That they burned is **strong**, the time is **fair** | Fire positions in `percubaan/js/api.js` |
+| How the burnt station looks while the fight goes on | Photo B shows it after the attack only | `percubaan/js/tempat.js` |
+| Station wall colours and the plain zinc roof | **Weak** | Colours in the station model script |
+| Yard lights at the fence corners, and the oil lamp at the steps | Type **unknown** | Lamp models |
+| The police boat and the jetty | That they existed is **strong**, their look is **unknown** | Boat and jetty models |
+| The two Bren positions and the six sandbag positions: what they were built of | **Unknown** | Sandbag models |
+| Rubber trees in the south | **Weak** | Tree positions in `percubaan/js/misi/bukit-kepong.js` |
+| Police shirt colour (khaki) and rank stripes | **Weak** | `percubaan/js/pelakon.js` |
+| Police cap badge (no readable design) and ammunition pouches | **Unknown** | Same |
+| Who was in full uniform when the attack began, and what the marine police wore | **Unknown** | Same |
+| Clothes of the auxiliary police, the women, the children and the villagers | **Weak** | Same |
+| Attackers' clothes, shoes and packs. The cap with one red star is **strong** for the period but **unknown** for this attack | **Weak** | Same |
+| The rifle carried by the wife who fights | **Unknown** | Same |
+| Exact type of the police rifles (No. 4) and of the Sten | **Weak** | Gun models |
+
 ## Questions for the police museum, a historian or the families
 
 The first three matter most.
