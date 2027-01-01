@@ -48,7 +48,7 @@ const mulaTanpaTunggu = async (p) => { await p.bukaMisi('darurat'); await p.teka
 const adaPermainan = (p) => p.keadaan(() => !!(window.__uji && window.__uji.G()));
 
 test('fail gagal dimuatkan: mesej, kemudian cuba lagi tanpa memuat semula fail yang sudah siap', async ({ p }) => {
-  await p.buka({ akar: PERCUBAAN });
+  await p.buka({ akar: PERCUBAAN, kualiti: 'sederhana' }); // kualiti rendah tidak memuat turun fail relief
   const diminta = {};
   p.page.on('request', (r) => { const m = /\/aset\/(.+?)(\?|$)/.exec(r.url()); if (m && m[1] !== 'senarai.json') diminta[m[1]] = (diminta[m[1]] || 0) + 1; });
   let putus = true;
@@ -790,11 +790,21 @@ test.describe('label dan teks sejarah', () => {
   const REKAAN = [
     'Wajah semua watak dalam misi ini ialah rekaan. Tiada wajah yang ditiru daripada gambar sebenar. Nama Sarjan Jamil dan Koperal Mohd Yassin digunakan sebagai penghormatan. Semua dialog juga rekaan.',
     'Dalam misi ini pemain membawa keluarga ke tepi sungai. Dalam peristiwa sebenar, wanita dan kanak-kanak terkorban dalam kebakaran.',
-    'Susun atur balai, berek, kubu, pagar dan jalan raya mengikut lakaran serangan yang dilukis kemudian; jarak dan ukurannya ialah anggaran kami. Masa api bermula, cara ia merebak, cuaca dan kabus di sungai juga rekaan kami.',
-    'Perkara berikut belum disahkan oleh sumber: warna dinding dan bumbung balai, rupa pagar kawat, berek, lampu halaman, jeti dan bot polis, tempat dua Bren diletakkan, bahan kubu, jenis pelita, warna baju, lencana dan tanda pangkat polis, kantung peluru, jenis raifel dan senapang Sten, senjata yang dipakai oleh isteri anggota polis, serta pakaian polis marin, polis tambahan, keluarga, penduduk kampung dan penyerang.'
+    'Susun atur balai, berek, kubu, pagar dan jalan raya mengikut lakaran serangan yang dilukis kemudian; jarak dan ukurannya ialah anggaran kami. Masa api bermula, cara ia merebak, rupa balai semasa terbakar, cuaca, warna air dan kabus di sungai juga rekaan kami.',
+    'Perkara berikut belum disahkan oleh sumber: warna dinding dan bumbung balai, rupa pagar kawat dan tempat pagar itu dipotong, berek, lampu halaman, jenis pelita, jeti dan bot polis, pokok getah di sebelah selatan, tempat dua Bren diletakkan, bahan kubu, warna baju, lencana dan tanda pangkat polis, kantung peluru, siapa yang sempat beruniform penuh, jenis raifel dan senapang Sten, senjata yang dipakai oleh isteri anggota polis, serta pakaian polis marin, polis tambahan, keluarga, penduduk kampung dan penyerang.'
   ];
   const TIBA = 'Penduduk Kampung Durian Chondong datang dengan sampan selepas pengganas berundur. Sumber tidak sependapat: ada yang menyebut mereka tiba di Bukit Kepong kira-kira jam 10 pagi, dan ada yang menyebut mereka tiba di Lenga pada waktu itu untuk membawa berita.';
   const baca = async (p, id) => { await p.tekan(`.itemCatatan[data-id="${id}"]`); return p.keadaan(() => [...document.querySelectorAll('#kertasCatatan p')].map((e) => e.textContent)); };
+
+  // senarai bagi penyemak luar mengatakan nota itu menyebut setiap perkara di dalamnya
+  test('nota Apa yang direka menyebut setiap perkara yang belum pasti dalam helaian rujukan', async ({ p }) => {
+    const helaian = fs.readFileSync(path.join(AKAR, 'docs/rujukan/bukit-kepong.md'), 'utf8').split('## Still unknown or weak')[1].split('\n## ')[0];
+    const baris = helaian.split('\n').filter((b) => b.startsWith('| ')).slice(1).map((b) => b.split('|').map((s) => s.trim()));
+    expect(baris.length).toBeGreaterThan(20);
+    await p.buka({ akar: PERCUBAAN });
+    const nota = await p.keadaan(() => window.SEJARAH.catatan.find((c) => c.id === 'rekaan').teks.join(' '));
+    for (const [, perkara, , kata] of baris) for (const k of kata.split(';')) { expect(k.trim(), perkara).not.toBe(''); expect(nota, perkara).toContain(k.trim()); }
+  });
 
   test('nota Apa yang direka terbuka dari mula, dan kekal terbuka selepas kemajuan dipadam', async ({ p }) => {
     await p.buka({ akar: PERCUBAAN }); // kemajuan tersimpan tanpa nota itu, seperti pemain lama

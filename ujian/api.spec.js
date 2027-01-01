@@ -13,7 +13,7 @@ const sedia = (p) => p.keadaan(() => {
     pandang(x, z, tx, tz, pitch = 0) { Object.assign(G.pemain, { x, z, vx: 0, vz: 0 }); G.yaw = Math.atan2(-(tx - x), -(tz - z)); G.pitch = pitch; },
     api(balai, berek) { G.api.forEach((a) => { const v = { balai, berek }[a.id]; if (v !== undefined) { a.v = v; a.laju = 0; } }); },
     maju(ms) { for (let i = 0; i < ms; i += 100) { klik(); window.__maju(Math.min(100, ms - i)); } },
-    lukis() { r.render = window.__lukisAsal; window.__maju(16); r.render = kosong; },
+    lukis() { r.render = window.__lukisAsal; window.__maju(17); r.render = kosong; }, // 17 ms: satu bingkai ialah 16.7 ms, jadi 16 ms kadang-kadang tidak melukis apa-apa
     gambar() {
       U.lukis(); const k = r.domElement, c = document.createElement('canvas'); c.width = k.width; c.height = k.height; const g = c.getContext('2d', { willReadFrequently: true });
       g.drawImage(k, 0, 0); return { w: k.width, h: k.height, d: g.getImageData(0, 0, k.width, k.height).data };
@@ -175,5 +175,24 @@ test.describe('api di Bukit Kepong', () => {
       });
     });
     for (const [v, oren] of h) expect(oren, `api ${v} ${JSON.stringify(h)}`).toBeLessThan(0.05);
+  });
+
+  test('pada api penuh, setiap kepingan zink sudah jatuh ke lantai atau masih di bumbung, bukan tergantung di udara', async ({ p }) => {
+    await p.buka({ akar: PERCUBAAN, kualiti: 'sederhana' });
+    await p.mula('darurat');
+    await sedia(p);
+    const h = await p.keadaan(() => {
+      const U = window.__api, { G, T } = U, zink = []; G.balai.group.traverse((o) => { if (o.isMesh && o.name === 'zink') zink.push(o); });
+      G.peringkat = 3; G.misi.peringkat[3].mula(); U.maju(4000); U.api(1, 0); U.maju(500);
+      G.scene.traverseVisible((o) => { if ((o.isMesh || o.isPoints || o.isSprite || o.isLine) && !zink.includes(o)) o.layers.disable(0); });
+      G.scene.background = new T.Color(1, 0, 1); G.scene.fog.density = 0;
+      // kamera rata pada tinggi 2.5 m, 12 m di selatan balai: jalur sempit di sekitar ufuk ialah ruang antara lantai dan cucur bumbung
+      G.jeda = true; G.camera.position.set(0, 2.5, -5); G.camera.lookAt(0, 2.5, -21); G.camera.updateMatrixWorld(true);
+      const ada = U.gambar(); zink.forEach((o) => { o.visible = false; }); const tiada = U.gambar(), { w, h, d } = ada, t = tiada.d, f = h / 2 / Math.tan(T.MathUtils.degToRad(G.camera.fov / 2));
+      const ukur = (a, b) => { let n = 0; for (let y = Math.ceil(h / 2 - f * b); y < h / 2 - f * a; y++) for (let x = 0; x < w; x++) { const i = (y * w + x) * 4; n += Math.abs(d[i] - t[i]) + Math.abs(d[i + 1] - t[i + 1]) + Math.abs(d[i + 2] - t[i + 2]) > 120; } return n; };
+      return { zink: zink.length, gantung: ukur(-0.035, 0.03), bumbung: ukur(0.06, 0.25), lantai: ukur(-0.16, -0.06) };
+    });
+    expect(h.zink).toBeGreaterThan(0); expect(h.bumbung, JSON.stringify(h)).toBeGreaterThan(500); expect(h.lantai, JSON.stringify(h)).toBeGreaterThan(50);
+    expect(h.gantung, JSON.stringify(h)).toBe(0);
   });
 });

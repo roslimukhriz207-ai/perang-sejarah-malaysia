@@ -146,26 +146,34 @@ These are wording changes. They do not change the mission.
 
 ## Still unknown or weak, and visible in the trial
 
-Checked on 1 January 2027, when the whole mission had its new look. This is the list to hand to anyone who checks the game from outside. The in-game note **Apa yang direka** tells the player about all of them.
+Checked on 1 January 2027, when the whole mission had its new look. This is the list to hand to anyone who checks the game from outside. The in-game note **Apa yang direka** tells the player about every row. The third column holds the exact words used there, and a test in `ujian/percubaan.spec.js` checks that they are still in the note.
 
-| What the player sees | How sure | How to change it |
-|---|---|---|
-| Clear, dry night with light river mist near dawn | **Unknown** | Mist strength in `percubaan/js/sungai.js` |
-| River colour: calm, slightly muddy | Not in any source we found | One colour in `percubaan/js/sungai.js` |
-| The way the fire spreads: station and barracks from the west end, out of the windows and then the roof | Not in any source we found. That they burned is **strong**, the time is **fair** | Fire positions in `percubaan/js/api.js` |
-| How the burnt station looks while the fight goes on | Photo B shows it after the attack only | `percubaan/js/tempat.js` |
-| Station wall colours and the plain zinc roof | **Weak** | Colours in the station model script |
-| Yard lights at the fence corners, and the oil lamp at the steps | Type **unknown** | Lamp models |
-| The police boat and the jetty | That they existed is **strong**, their look is **unknown** | Boat and jetty models |
-| The two Bren positions and the six sandbag positions: what they were built of | **Unknown** | Sandbag models |
-| Rubber trees in the south | **Weak** | Tree positions in `percubaan/js/misi/bukit-kepong.js` |
-| Police shirt colour (khaki) and rank stripes | **Weak** | `percubaan/js/pelakon.js` |
-| Police cap badge (no readable design) and ammunition pouches | **Unknown** | Same |
-| Who was in full uniform when the attack began, and what the marine police wore | **Unknown** | Same |
-| Clothes of the auxiliary police, the women, the children and the villagers | **Weak** | Same |
-| Attackers' clothes, shoes and packs. The cap with one red star is **strong** for the period but **unknown** for this attack | **Weak** | Same |
-| The rifle carried by the wife who fights | **Unknown** | Same |
-| Exact type of the police rifles (No. 4) and of the Sten | **Weak** | Gun models |
+| What the player sees | How sure | Words in the note | Where to change it |
+|---|---|---|---|
+| When the fire starts: at first light | **Fair** | Masa api bermula | `percubaan/js/misi/bukit-kepong.js` |
+| The way the fire spreads: station and barracks from the west end, out of the windows and then the roof | Not in any source we found. That they burned is **strong** | cara ia merebak | Fire positions in `percubaan/js/api.js` |
+| How the burnt station looks while the fight goes on | Photo B shows it after the attack only | rupa balai semasa terbakar | `percubaan/js/tempat.js` |
+| Clear, dry night | **Unknown** | cuaca | `percubaan/js/malam.js` |
+| River colour: calm, slightly muddy | Not in any source we found | warna air | One colour in `percubaan/js/sungai.js` |
+| Light river mist near dawn | **Unknown** | kabus di sungai | Mist strength in `percubaan/js/sungai.js` |
+| Station wall colours and the plain zinc roof | **Weak** | warna dinding dan bumbung balai | Colours in `alat/model/balai.py` |
+| The look of the barbed wire fence, and where it was cut | Place of the cut **unknown** | rupa pagar kawat; tempat pagar itu dipotong | `percubaan/js/pagar.js`, mission file |
+| The look of the barracks | **Weak** | berek | `alat/model/bangunan.py` |
+| Yard lights at the fence corners | Type **unknown** | lampu halaman | `alat/model/pelita.py` |
+| Oil lamp at the station steps | Type **unknown** | jenis pelita | `alat/model/pelita.py` |
+| The police boat and the jetty | That they existed is **strong**, their look is **unknown** | jeti dan bot polis | `alat/model/sungai.py` |
+| The two Bren positions | Position **fair**, construction **unknown** | tempat dua Bren diletakkan; bahan kubu | Mission file |
+| The six sandbag positions | Construction **unknown** | bahan kubu | `alat/model/karung.py` |
+| Rubber trees in the south | **Weak** | pokok getah di sebelah selatan | Mission file |
+| Police shirt colour (khaki) | **Weak** | warna baju | `percubaan/js/pelakon.js` |
+| Police cap badge, with no readable design | **Unknown** | lencana | Same |
+| Rank stripes | **Weak** | tanda pangkat polis | Same |
+| Ammunition pouches | **Unknown** | kantung peluru | Same |
+| Who was in full uniform when the attack began | **Unknown** | siapa yang sempat beruniform penuh | Same |
+| Exact type of the police rifles (No. 4) and of the Sten | **Weak** | jenis raifel dan senapang Sten | Gun models |
+| The rifle carried by the wife who fights | **Unknown** | senjata yang dipakai oleh isteri anggota polis | `percubaan/js/pelakon.js` |
+| Clothes of the marine police (**unknown**), the auxiliary police, the families and the villagers | **Weak** | pakaian polis marin, polis tambahan, keluarga, penduduk kampung | Same |
+| Attackers' clothes, shoes and packs. The cap with one red star is **strong** for the period but **unknown** for this attack | **Weak** | penyerang | Same |
 
 ## Questions for the police museum, a historian or the families
 

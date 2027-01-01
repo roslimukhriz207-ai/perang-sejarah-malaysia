@@ -8,7 +8,7 @@ const landai = (x, a, b) => { const t = Math.min(Math.max((x - a) / (b - a), 0),
 const uFajar = { value: new THREE.Color(0, 0, 0) }, uTimur = { value: 0 };
 const FAJAR = `
 uniform vec3 uFajar; uniform float uTimur;
-float timurF(vec3 d) { return dot(normalize(d.xz + vec2(1e-5)), vec2(0.96, 0.28)) * 0.5 + 0.5; }
+float timurF(vec3 d) { return clamp(dot(normalize(d.xz + vec2(1e-5)), vec2(0.96, 0.28)) * 0.5 + 0.5, 0.0, 1.0); } // pembundaran boleh menjadikannya negatif, dan pow() di bawah tidak tentu bagi nombor negatif
 vec3 ufukF(vec3 uf, vec3 atas, float t) { return mix(uf, mix(atas * 1.15, uf, 0.30), uTimur * (1.0 - t * t)); }
 vec3 cahayaF(float t, float y) { return uFajar * pow(t, 5.0) * exp(-max(y, 0.0) * 5.5) * smoothstep(-0.25, 0.0, y); }
 `;
@@ -29,7 +29,7 @@ vec2 riak(vec2 p, float t, float d) {
 void main() {
   float d = length(vP - cameraPosition);
   vec2 g = riak(vP.xz, uMasa, d); vec3 N = normalize(vec3(-g.x, 1.0, -g.y)), V = normalize(cameraPosition - vP), R = reflect(-V, N); R.y = abs(R.y);
-  float fres = 0.03 + 0.97 * pow(1.0 - max(dot(N, V), 0.0), 4.0), timur = timurF(R), kabut = 1.0 - exp(-uKetumpatan * uKetumpatan * d * d);
+  float fres = 0.03 + 0.97 * pow(1.0 - clamp(dot(N, V), 0.0, 1.0), 4.0), timur = timurF(R), kabut = 1.0 - exp(-uKetumpatan * uKetumpatan * d * d);
   vec3 langit = mix(ufukF(uUfuk, uAtas, timur), uAtas, smoothstep(0.0, 1.0, pow(clamp(R.y, 0.0, 1.0), 0.55))) + cahayaF(timur, R.y);
   // bayang pokok di tebing seberang pada permukaan air
   float jarak = (vP.z + ${(-jauh).toFixed(1)}) / max(-R.z, 0.02), atas = vP.y + R.y * jarak, xT = vP.x + R.x * jarak;

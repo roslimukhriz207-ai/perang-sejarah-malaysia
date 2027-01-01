@@ -86,7 +86,7 @@ const JATUH = `
 #if defined(BAKAR) && defined(ZINK)
 if (uHangus > 0.0) {
   vec2 dariPusat = duniaB.xz - uPusat, lendut = max(1.0 - dariPusat * dariPusat / vec2(60.0, 22.0), 0.0);
-  float turun = uv1.y < 0.5 ? clamp((uHangus - 0.42 - uv1.y) * 6.0, 0.0, 1.0) : 0.0;
+  float turun = uv1.y < 0.5 ? clamp((uHangus - 0.42 - uv1.y * 0.8) * 6.0, 0.0, 1.0) : 0.0;
   duniaB.y -= uHangus * uHangus * lendut.x * lendut.y * (0.45 + 0.35 * sin(duniaB.x * 1.3 + 0.7));
   duniaB.y = mix(duniaB.y, min(duniaB.y, 1.25 + 0.5 * uv1.y), turun * turun);
   duniaB.xz = uPusat + mix(dariPusat, clamp(dariPusat, vec2(-6.6, -3.6), vec2(6.6, 3.6)), turun);

@@ -160,6 +160,24 @@ test.describe('cahaya pertama dan subuh', () => {
     expect(h.z[1]).toBeLessThanOrEqual(-35.5); expect(h.y[0]).toBeGreaterThan(-1.05); expect(h.y[1]).toBeLessThan(0.6);
   });
 
+  // pow() bagi nombor negatif tidak tentu, dan sesetengah kad grafik menjadikannya titik hitam atau terang di langit barat
+  test('kiraan fajar sentiasa antara 0 dan 1, juga tepat ke arah bertentangan dengan matahari', async ({ p }) => {
+    await p.buka({ akar: PERCUBAAN });
+    await p.mula('darurat');
+    const h = await p.keadaan(() => {
+      const G = window.__uji.G(), T = window.THREE, r = G.renderer, fungsi = /float timurF\(vec3 d\)[^\n]+/.exec(G.langit.mat.fragmentShader)[0], N = 256;
+      const sasaran = new T.WebGLRenderTarget(N, N, { type: T.FloatType }), scene = new T.Scene(), kamera = new T.Camera();
+      const mat = new T.ShaderMaterial({ vertexShader: 'varying vec2 vU; void main() { vU = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }', fragmentShader: 'varying vec2 vU;\n' + fungsi + `
+        void main() { float s = (vU.x - 0.5) * 0.004, k = 0.05 + vU.y * 40.0; vec2 a = vec2(0.96, 0.28), b = vec2(-0.28, 0.96); gl_FragColor = vec4(timurF(vec3(-a.x * k + b.x * s, 0.0, -a.y * k + b.y * s)), timurF(vec3(a.x * k + b.x * s, 0.0, a.y * k + b.y * s)), 0.0, 1.0); }` });
+      scene.add(new T.Mesh(new T.PlaneGeometry(2, 2), mat));
+      r.setRenderTarget(sasaran); window.__lukisAsal.call(r, scene, kamera); const d = new Float32Array(N * N * 4); r.readRenderTargetPixels(sasaran, 0, 0, N, N, d); r.setRenderTarget(null);
+      let min = 1, maks = 0; for (let i = 0; i < d.length; i += 4) { min = Math.min(min, d[i], d[i + 1]); maks = Math.max(maks, d[i], d[i + 1]); }
+      return { min, maks };
+    });
+    expect(h.min, JSON.stringify(h)).toBeGreaterThanOrEqual(0); expect(h.min).toBeLessThan(0.01);
+    expect(h.maks, JSON.stringify(h)).toBeLessThanOrEqual(1); expect(h.maks).toBeGreaterThan(0.99);
+  });
+
   test('ujian kelajuan bermula dengan pemain berdiri dan memegang raifel, kemudian memulangkan keadaan asal', async ({ p }) => {
     await p.buka({ akar: PERCUBAAN });
     await p.mula('darurat');
