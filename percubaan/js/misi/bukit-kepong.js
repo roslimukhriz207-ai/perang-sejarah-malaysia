@@ -1,5 +1,5 @@
 // Misi "Malam di Bukit Kepong" bagi percubaan. Salinan web/js/misi/bukit-kepong.js dengan susun atur baharu mengikut peta serangan
-// (docs/rujukan/bukit-kepong.md, peta C). Peringkat, bilangan musuh dan dialognya sama; hanya tempatnya berbeza.
+// (docs/rujukan/bukit-kepong.md, peta C). Peringkatnya sama; tempat, bilangan musuh dan beberapa dialog berbeza.
 // ?asal=1 menggunakan misi asal, supaya gambar sebelum dan selepas boleh dibandingkan.
 'use strict';
 
@@ -355,7 +355,7 @@ if (new URLSearchParams(location.search).get('asal') !== '1') window.MISI['bukit
             keluargaLari();
             bukaCatatan('keluarga');
             dialog('Isteri anggota polis', 'Bawa anak-anak ke sampan! Saya boleh menembak. Berikan raifel itu kepada saya!', 5.5);
-            A.tunda(2.5, () => setObjektif('Pergi ke kubu tepi sungai', { sasaran: G.posisi.sungai }));
+            A.tunda(2.5, () => { if (G.peringkat === 3) setObjektif('Pergi ke kubu tepi sungai', { sasaran: G.posisi.sungai }); }); // pemain yang berlari mungkin sudah tiba di kubu
           }
         });
       },

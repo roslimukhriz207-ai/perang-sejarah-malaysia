@@ -38,7 +38,7 @@ test.describe('api di Bukit Kepong', () => {
         G.adaKedua = true; U.pandang(12.4, -25.4, 30, -28); U.lukis();
         const program = () => r.info.programs.length, dahulu = program();
         G.peringkat = 4; G.misi.peringkat[4].mula(); // serentak: peringkat tanpa gelombangnya menghentikan enjin
-        for (let i = 0; i < 900 && G.musuh.length < 12; i++) U.maju(100); hasil.musuh = G.musuh.length;
+        for (let i = 0; i < 900 && G.musuh.length < 12; i++) U.maju(100); const musuh = G.musuh.length;
         U.api(1, 1); U.maju(1500);
         for (const [nama, pos, t] of [['selatan', S.selatan, [0, -20]], ['timur', S.timur, [0, -18]], ['sungai', S.sungai, [0, -19]]]) {
           U.pandang(pos.x, pos.z, ...t); U.maju(100); U.pandang(pos.x, pos.z, ...t);
@@ -47,8 +47,9 @@ test.describe('api di Bukit Kepong', () => {
           for (let i = 0; i < d.length; i += 4) { for (const k of [0, 1, 2]) jumlah[k] += d[i + k]; putih += d[i] > 250 && d[i + 1] > 250 && d[i + 2] > 235; api += U.nyala(d, i); }
           hasil[nama] = { segi: triangles, panggilan: calls, purata: jumlah.map((v) => v / (w * h)), putih: putih / (w * h), api: api / (w * h) };
         }
-        return { hasil, program: r.info.programs.slice(dahulu).map((x) => x.name + ' ' + x.cacheKey.slice(0, 60)) };
+        return { hasil, musuh, program: r.info.programs.slice(dahulu).map((x) => x.name + ' ' + x.cacheKey.slice(0, 60)) };
       });
+      expect(h.musuh).toBe(12);
       for (const [nama, x] of Object.entries(h.hasil)) {
         expect(x.segi, nama).toBeLessThanOrEqual(segi); expect(x.panggilan, nama).toBeLessThanOrEqual(panggilan);
         expect(Math.max(...x.purata), nama + ' ' + JSON.stringify(x)).toBeLessThan(235);

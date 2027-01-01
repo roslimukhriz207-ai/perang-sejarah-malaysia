@@ -401,7 +401,7 @@ test.describe('pelakon dalam misi', () => {
   const gelombang = (p, bil, peringkat = 1) => p.keadaan(([bil, n]) => {
     const { G: g } = window.__uji, G = g();
     G.pemain.kebal = 1e9; G.adaKedua = true; G.peringkat = n; G.misi.peringkat[n].mula();
-    for (let i = 0; i < 400 && G.musuh.length < bil; i++) { G.rakan.forEach((r) => { r.tembakSeterusnya = 2; }); document.querySelector('#lapisCatatan.aktif button')?.click(); window.__maju(100); }
+    for (let i = 0; i < 900 && G.musuh.length < bil; i++) { G.rakan.forEach((r) => { r.tembakSeterusnya = 2; }); document.querySelector('#lapisCatatan.aktif button')?.click(); window.__maju(100); }
     return G.musuh.length;
   }, [bil, peringkat]);
   // Letak musuh di tempat yang sama seperti ukuran sebelum watak nyata: 6, 13 dan 20 m di hadapan kubu. Musuh ketujuh hingga kedua belas berdiri di belakang mereka.
@@ -802,7 +802,7 @@ test.describe('label dan teks sejarah', () => {
   const REKAAN = [
     'Wajah semua watak dalam misi ini ialah rekaan. Tiada wajah yang ditiru daripada gambar sebenar. Nama Sarjan Jamil dan Koperal Mohd Yassin digunakan sebagai penghormatan. Semua dialog juga rekaan.',
     'Dalam misi ini pemain membawa keluarga ke tepi sungai. Dalam peristiwa sebenar, wanita dan kanak-kanak terkorban dalam kebakaran.',
-    'Dalam misi ini pemain mesti menembak kesemua 180 penyerang. Kebanyakan sumber menyebut kira-kira 180 orang menyerang balai; kira-kira 40 daripada mereka terbunuh, dan yang lain berundur selepas pertempuran selama kira-kira lima jam. Cara mereka dibahagikan mengikut arah dan kumpulan ialah rekaan kami.',
+    'Dalam misi ini pemain mesti menembak kesemua 180 penyerang. Kebanyakan sumber menyebut kira-kira 180 orang menyerang balai; kira-kira 40 daripada mereka terbunuh, dan yang lain berundur selepas pertempuran selama kira-kira lima jam. Jadi lebih ramai yang tumbang dalam misi ini daripada dalam peristiwa sebenar. Cara mereka dibahagikan mengikut arah dan kumpulan ialah rekaan kami.',
     'Susun atur balai, berek, kubu, pagar dan jalan raya mengikut lakaran serangan yang dilukis kemudian; jarak dan ukurannya ialah anggaran kami. Masa api bermula, cara ia merebak, rupa balai semasa terbakar, cuaca, warna air dan kabus di sungai juga rekaan kami.',
     'Perkara berikut belum disahkan oleh sumber: warna dinding dan bumbung balai, rupa pagar kawat dan tempat pagar itu dipotong, berek, lampu halaman, jenis pelita, jeti dan bot polis, pokok getah di sebelah selatan, tempat dua Bren diletakkan, bahan kubu, warna baju, lencana dan tanda pangkat polis, kantung peluru, siapa yang sempat beruniform penuh, jenis raifel dan senapang Sten, senjata yang dipakai oleh isteri anggota polis, serta pakaian polis marin, polis tambahan, keluarga, penduduk kampung dan penyerang.'
   ];

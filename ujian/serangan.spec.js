@@ -142,7 +142,7 @@ test('peringkat 4: langit menjadi cerah apabila penyerang ditumpaskan, bukan men
 
 test('ujian kelajuan di tengah-tengah kumpulan kedua memulangkan serangan seperti sebelumnya', async ({ p }) => {
   await sedia(p);
-  await p.keadaan(() => { const S = window.__s; S.ke(2); S.sampai(20); S.maju(2); S.baca = () => [S.G.peringkat, S.G.gelombang.tumpas, S.G.gelombang.dimunculkan, S.G.kumpulan, S.hidup().length, S.teks()]; S.sebelum = JSON.stringify(S.baca()); });
+  await p.keadaan(() => { const S = window.__s; S.ke(2); S.sampai(20); S.maju(2); S.baca = () => [S.G.peringkat, S.G.gelombang.tumpas, S.G.gelombang.dimunculkan, S.G.kumpulan, S.hidup().length, S.teks(), S.G.teksSerangan, S.hidup().every((m) => m.sasaran.diambil === m)]; S.sebelum = JSON.stringify(S.baca()); });
   await p.keadaan(() => { window.__siap = null; window.Ukur.ujian60().then((k) => { window.__siap = k; }); });
   // peringkat 1 diukur dengan dua belas penyerang, bukan enam, dan kebanyakannya sudah ada pada awal ujian
   await p.maju(12000); expect(await p.keadaan(() => window.__s.hidup().length)).toBeGreaterThanOrEqual(8);
@@ -150,8 +150,28 @@ test('ujian kelajuan di tengah-tengah kumpulan kedua memulangkan serangan sepert
   expect(await p.keadaan(() => window.__s.G.peringkat)).toBe(1);
   for (let i = 0; i < 60 && !await p.keadaan(() => !!window.__siap); i++) await p.maju(500);
   const h = await p.keadaan(() => { const S = window.__s, selepas = S.baca(); return { ada: !!window.__siap, sebelum: JSON.parse(S.sebelum), selepas }; });
-  expect(h.ada).toBe(true); expect(h.sebelum.slice(0, 2)).toEqual([2, 20]); expect(h.sebelum[3]).toEqual({ peringkat: 2, ke: 1 });
+  expect(h.ada).toBe(true); expect(h.sebelum.slice(0, 2)).toEqual([2, 20]); expect(h.sebelum[3]).toEqual({ peringkat: 2, ke: 1 }); expect(h.sebelum.at(-1)).toBe(true);
   expect(h.selepas).toEqual(h.sebelum);
+});
+
+test('grafik asal: ujian kelajuan masih mengekalkan paling banyak enam musuh, supaya keputusan lama boleh dibandingkan', async ({ p }) => {
+  await p.buka({ akar: PERCUBAAN, laluan: '/?asal=1' });
+  await p.mula('darurat');
+  await p.keadaan(() => { const G = window.__uji.G(); G.adaKedua = true; window.Ukur.ujian60(); });
+  await p.maju(30000);
+  const h = await p.keadaan(() => { const G = window.__uji.G(); return { dimunculkan: G.gelombang.dimunculkan, maks: G.gelombang.maks }; });
+  expect(h.maks).toBe(6); expect(h.dimunculkan).toBe(6);
+});
+
+test('berlari terus ke kubu tepi sungai selepas membantu keluarga: arahan peringkat 4 tidak ditimpa', async ({ p }) => {
+  await sedia(p);
+  const h = await p.keadaan(() => {
+    const S = window.__s, { G } = S; S.ke(3);
+    G.zon.find((z) => z.label === 'Bantu keluarga keluar').lakukan();
+    S.maju(1); Object.assign(G.pemain, { x: G.posisi.sungai.x, z: G.posisi.sungai.z }); S.maju(0.5); const peringkat = G.peringkat; S.maju(4);
+    return { peringkat, teks: S.teks() };
+  });
+  expect(h.peringkat).toBe(4); expect(h.teks).toContain('Bertahan di tebing sungai'); expect(h.teks).toContain('(0/70)');
 });
 
 test('misi lain: peluru rakan masih boleh menumpaskan musuh, seperti dahulu', async ({ p }) => {

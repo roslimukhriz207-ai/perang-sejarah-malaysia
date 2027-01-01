@@ -5,7 +5,6 @@ import { Tajam } from './tajam.js';
 const NAMA = { rendah: 'Rendah', sederhana: 'Sederhana', tinggi: 'Tinggi' };
 const TEMPOH = 60000, PANAS = 500; // milisaat; setengah saat pertama tidak dikira
 const TEMPAT = { x: 0, z: -9.2 };  // di belakang karung pasir hadapan dalam susun atur asal (?asal=1)
-const MUSUH = 12;
 const SEPARUH = 500, SIMPAN = 20; // purata dikira setiap setengah saat; 20 yang terakhir bersamaan 10 saat
 const SENARAI = 15; // bilangan bingkai tersekat yang disenaraikan
 
@@ -140,8 +139,8 @@ function barisTersekat(b) {
 function langkahUjian(G, kini, dt, lukisan, segi, keadaan) {
   const u = ujian, t = kini - u.mula;
   if (G !== u.G || G.jeda || G.kalah || G.tamat || G.kad) return hentikan();
-  // dua belas musuh sentiasa ada, sebanyak yang paling ramai dalam misi, tetapi gelombang tidak pernah tamat. Mereka muncul lebih cepat daripada biasa, supaya seluruh ujian sama berat.
-  Object.assign(G.gelombang, { tumpas: 0, dimunculkan: Math.min(G.gelombang.dimunculkan, MUSUH), selang: Math.min(G.gelombang.selang, 0.3) });
+  // musuh sentiasa ada, sebanyak yang paling ramai dalam misi (dua belas, atau enam dengan ?asal=1), tetapi gelombang tidak pernah tamat. Mereka muncul lebih cepat daripada biasa, supaya seluruh ujian sama berat.
+  Object.assign(G.gelombang, { tumpas: 0, dimunculkan: Math.min(G.gelombang.dimunculkan, G.gelombang.maks), selang: Math.min(G.gelombang.selang, 0.3) });
   Object.assign(G.pemain, G.misi.susun ? G.misi.susun.mula[1] : TEMPAT, { vx: 0, vz: 0, kebal: 9, nyawa: 100 });
   G.yaw = Math.PI + t / TEMPOH * 4 * Math.PI; G.pitch = -0.04; // dua pusingan penuh
   if (t < PANAS) return;

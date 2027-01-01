@@ -10,7 +10,7 @@ const JUMLAH = { rendah: { getah: 151, hutan: 180, semak: 132, kelapa: 6 }, sede
 const gelombang = (p, bil) => p.keadaan((bil) => {
   const G = window.__uji.G();
   G.pemain.kebal = 1e9; G.adaKedua = true; G.peringkat = 1; G.misi.peringkat[1].mula();
-  for (let i = 0; i < 400 && G.musuh.length < bil; i++) { G.rakan.forEach((r) => { r.tembakSeterusnya = 2; }); document.querySelector('#lapisCatatan.aktif button')?.click(); window.__maju(100); }
+  for (let i = 0; i < 900 && G.musuh.length < bil; i++) { G.rakan.forEach((r) => { r.tembakSeterusnya = 2; }); document.querySelector('#lapisCatatan.aktif button')?.click(); window.__maju(100); }
   return G.musuh.length;
 }, bil);
 

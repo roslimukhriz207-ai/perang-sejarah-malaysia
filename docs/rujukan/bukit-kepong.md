@@ -121,7 +121,7 @@ Photo A is the main source for this section. Because it is small and brown-toned
 | Clothes | Khaki or faded green shirt and trousers, uneven and patched, with cloth wrapped around the lower legs. Some men in ordinary village clothes | [Digger History][digger] for khaki and puttees. The village clothes are my call | **Weak** |
 | Shoes | Canvas and rubber shoes, not leather boots | [Digger History][digger] | **Weak** |
 | Equipment | Cloth pack, water bottle, ammunition pouches, some with a [cotton scarf][skarf] | The scarf is a captured one. The rest is general | **Weak** |
-| Number and directions | 180 in all, and the player has to shoot every one: 60 from the south, then 50 from the east, then 70 from the river side and the west. They come in nine groups, with at most 12 alive at once | 180 in most sources, 200 in some. About 40 of them were killed and the rest withdrew ([Wikipedia][en-wiki], [Malay Wikipedia][ms-wiki]), so the game shows more deaths than really happened, and the in-game note says so. Three directions: [map][peta]. The order, the split and the nine groups are the game's | **Fair** |
+| Number and directions | 180 in all, and the player has to shoot every one: 60 from the south, then 50 from the east, then 70 around the river bank, from both the east and the west. They come in nine groups, with at most 12 alive at once | 180 in most sources, 200 in some. About 40 of them were killed and the rest withdrew ([Wikipedia][en-wiki], [Malay Wikipedia][ms-wiki]), so the game shows more deaths than really happened, and the in-game note says so. Three directions: [map][peta]. The order, the split and the nine groups are the game's | **Fair** |
 
 ## Weapons
 
