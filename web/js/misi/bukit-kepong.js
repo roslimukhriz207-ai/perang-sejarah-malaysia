@@ -132,7 +132,6 @@
     D.binaSemak(scene, semak);
     // pokok kelapa di kampung
     [[-28, -32], [-37, -20], [-20, -16], [26, -33], [32, -18], [-12, -31]].forEach(([x, z]) => D.binaKelapa(scene, x, z, R));
-    G.kotak.push({ x0: -0.3, x1: 0.3, y0: 0, y1: 6, z0: -0.3, z1: 0.3, lalu: true }); // dummy
     // rumput (bergoyang ditiup angin)
     const nRumput = kualiti === 'tinggi' ? 9000 : kualiti === 'sederhana' ? 3500 : 0;
     if (nRumput) {

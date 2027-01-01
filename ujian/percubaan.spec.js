@@ -1012,7 +1012,7 @@ test.describe('raifel dan tangan pemain', () => {
     expect((await p.keadaan(lampu)).tempat).toEqual(raifel.tempat);
   });
 
-  test('Sten: kelajuan dan bilangan peluru tidak berubah; hanya kerosakan dan serakan pinggulnya berbeza', async ({ p, browser }) => {
+  test('Sten: kelajuan, peluru dan kerosakan sama seperti versi sekarang', async ({ p, browser }) => {
     const konteks = await browser.newContext({ viewport: { width: 480, height: 270 }, baseURL: 'http://localhost/' }), lama = new Permainan(await konteks.newPage());
     const ukur = async (q, laluan) => {
       await q.buka({ akar: PERCUBAAN, laluan });
@@ -1028,8 +1028,7 @@ test.describe('raifel dan tangan pemain', () => {
     };
     const baharu = await ukur(p, '/'), asal = await ukur(lama, '/?asal=1');
     expect(baharu.mula.kelopak).toBe(32); expect(baharu.ms).toBeGreaterThan(3000); expect(baharu.ms).toBeLessThan(5000);
-    expect({ ...asal.takrif, rosak: 100, seraknya: 0.012 }).toEqual(baharu.takrif); // satu kena menumpaskan (tembakan.js)
-    expect({ ...baharu, takrif: null }).toEqual({ ...asal, takrif: null });
+    expect(baharu).toEqual(asal);
     await konteks.close();
   });
 
@@ -1073,7 +1072,7 @@ test.describe('tanah, karung dan rumput', () => {
     for (const { asal, baharu, nAsal, nBaharu } of h.banding) {
       expect(baharu.length).toBe(asal.length); expect(nBaharu).toBe(nAsal);
       asal.forEach((k, i) => { for (const s of ['x0', 'x1', 'y0', 'y1', 'z0', 'z1']) expect(Math.abs(k[s] - baharu[i][s]), s).toBeLessThan(0.001); expect(baharu[i].rendah).toBe(k.rendah); });
-      semua.push(...asal);
+      semua.push(...asal.map(({ peluru, ...k }) => k)); // saiz dan tempat kotak berjalan; peluru diuji dalam tembakan.spec.js
     }
     expect(h.permainan).toEqual(semua);
     expect(h.nama).toEqual(expect.arrayContaining(['karung0', 'karung1', 'karung2'])); expect(h.kotakLama).toBe(0);

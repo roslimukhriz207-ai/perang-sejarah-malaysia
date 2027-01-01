@@ -32,9 +32,8 @@ const TUKAR_MENU = [
   ["'perangSejarah.v1'", "'perangSejarah.percubaan.v1'"],
   // kualiti permulaan mengikut kad grafik (percubaan/js/kad.js). Pilihan yang disimpan pemain tetap didahulukan.
   ["kualiti: sentuhan ? 'sederhana' : 'tinggi'", "kualiti: sentuhan ? 'sederhana' : window.Percubaan.kualitiPermulaan()"],
-  // Suara mesin pelayar kedengaran seperti robot membaca skrip, jadi ia dimatikan, juga bagi pemain yang simpanannya masih hidup. suaraMati: sudah dimatikan
-  // sekali; selepas itu pilihan pemain dalam Tetapan dihormati. Nota 'Apa yang direka' pula sentiasa terbuka, juga selepas kemajuan dipadam (percubaan/js/nota.js).
-  ['suara: true }, baca());', 'suara: false }, baca()); if (!data.suaraMati) Object.assign(data, { suara: false, suaraMati: true }); window.Percubaan.sediaCatatan(data);'],
+  // nota 'Apa yang direka' sentiasa terbuka, juga selepas kemajuan dipadam (percubaan/js/nota.js)
+  ['suara: false }, baca());', 'suara: false }, baca()); window.Percubaan.sediaCatatan(data);'],
   ['data.catatan = []; data.selesai = [];', 'data.catatan = []; data.selesai = []; window.Percubaan.sediaCatatan(data);']
 ];
 const tukarMenu = {

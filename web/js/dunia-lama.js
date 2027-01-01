@@ -236,7 +236,9 @@
     const muncung = new T.Object3D(); muncung.position.set(0, 0.08, 0.9); kepala.add(muncung);
     g.position.set(x, 0, z); g.rotation.y = putar || 0;
     scene.add(g);
-    return { g, kepala, muncung, kotak: { x0: x - 0.3, x1: x + 0.3, y0: 0, y1: 1.2, z0: z - 0.3, z1: z + 0.3, rendah: true } };
+    const kotak = { x0: x - 0.3, x1: x + 0.3, y0: 0, y1: 1.2, z0: z - 0.3, z1: z + 0.3, rendah: true };
+    kotak.peluru = [{ x0: x - 0.18, x1: x + 0.18, y0: 0, y1: 1.2, z0: z - 0.18, z1: z + 0.18 }]; // tiang sahaja
+    return { g, kepala, muncung, kotak };
   }
 
   // ---------- gerai pasar: tiang, atap nipah, tempayan dan guni ----------
@@ -249,7 +251,13 @@
     for (let i = 0; i < 3; i++) tambah(g, new T.SphereGeometry(0.25, 10, 8), mTanah, -0.8 + i * 0.8, 1.15, 0, 0, 0, 0).scale.set(1, 1.2, 1);
     for (let i = 0; i < 2; i++) tambah(g, new T.SphereGeometry(0.3, 8, 6), mGuni, -1.2 + i * 2.4, 0.3, 1.2).scale.set(1, 1.3, 0.8);
     g.position.set(x, 0, z); g.rotation.y = putar || 0; scene.add(g);
-    return { x0: x - 1.6, x1: x + 1.6, y0: 0, y1: 2.6, z0: z - 1.3, z1: z + 1.3, rendah: true };
+    // peluru dihentikan oleh meja, tempayan dan guni; selebihnya terbuka
+    const c = Math.cos(putar || 0), s = Math.sin(putar || 0);
+    const keping = (a, b, ha, hb, y0, y1) => { const px = x + a * c + b * s, pz = z - a * s + b * c; return { x0: px - ha, x1: px + ha, y0, y1, z0: pz - hb, z1: pz + hb }; };
+    const peluru = [keping(0, 0, 1.3, 0.7, 0.81, 0.89)];
+    for (let i = 0; i < 3; i++) peluru.push(keping(-0.8 + i * 0.8, 0, 0.2, 0.2, 0.89, 1.4));
+    for (let i = 0; i < 2; i++) peluru.push(keping(-1.2 + i * 2.4, 1.2, 0.26, 0.2, 0, 0.62));
+    return { x0: x - 1.6, x1: x + 1.6, y0: 0, y1: 2.6, z0: z - 1.3, z1: z + 1.3, rendah: true, peluru };
   }
 
   // ---------- ranjau (caltrop) & pancang di pantai ----------

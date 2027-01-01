@@ -13,7 +13,10 @@
   const KUNCI = 'perangSejarah.v1';
   function baca() { try { return JSON.parse(localStorage.getItem(KUNCI)) || {}; } catch (e) { return {}; } }
   function simpan() { try { localStorage.setItem(KUNCI, JSON.stringify(data)); } catch (e) {} }
-  const data = Object.assign({ catatan: [], selesai: [], kualiti: sentuhan ? 'sederhana' : 'tinggi', kepekaan: 1, kelantangan: 0.8, terbalikY: false, suara: true }, baca());
+  const data = Object.assign({ catatan: [], selesai: [], kualiti: sentuhan ? 'sederhana' : 'tinggi', kepekaan: 1, kelantangan: 0.8, terbalikY: false, suara: false }, baca());
+  // Suara mesin pelayar kedengaran seperti robot membaca skrip, jadi ia dimatikan, juga bagi pemain yang simpanannya masih hidup.
+  // suaraMati: sudah dimatikan sekali; selepas itu pilihan pemain dalam Tetapan dihormati.
+  if (!data.suaraMati) Object.assign(data, { suara: false, suaraMati: true });
 
   // ---------- bijian filem ----------
   {
