@@ -1,5 +1,6 @@
 // Menyambungkan grafik nyata kepada permainan dari luar. Tiada fail di bawah web/ yang diubah.
 // /?asal=1 mematikan semua grafik baharu, supaya gambar sebelum dan selepas boleh dibandingkan.
+import { pilihCara } from './enjin.js';
 import { Aset, RalatGrafik } from './aset.js';
 import { Pemuat } from './pemuat.js';
 import { Pantulan } from './pantulan.js';
@@ -115,6 +116,7 @@ for (const misi of Object.values(window.MISI)) {
   misi.pasang = (api) => {
     const { G } = api, bacaJam = G.jam.getDelta;
     Malam.padamJauh(); Pelakon.tamat(); Ukur.sedia(api);
+    pilihCara(asal || misi !== window.MISI['bukit-kepong']);
     if (!asal) Tajam.sedia(G);
     let sejuk = !asal;
     // enjin membaca jamnya pada permulaan setiap bingkai, sebelum apa-apa dilukis
