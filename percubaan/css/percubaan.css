@@ -17,5 +17,5 @@
 #ukur[hidden],#ukur [hidden]{display:none}
 #ukur p{margin:0;font-variant-numeric:tabular-nums}
 #ukurNota{color:var(--kertas2)}
-#ukurNota:empty{display:none}
+#ukurNota:empty,#ukurAkhir:empty{display:none}
 #ukur textarea{width:100%;resize:none;padding:8px;border:1px solid var(--garis);border-radius:3px;background:var(--hitam);color:var(--kertas);font:14px/1.45 ui-monospace,Consolas,monospace}

@@ -9,7 +9,7 @@ const TAMBAH = 1.2, REHAT = 120000;                       // 20% lebih banyak ti
 const TUNGGU = 7;                                         // kira-kira 10 saat lancar sebelum menambah titik, kerana menukar saiz juga membuat permainan tersekat seketika
 
 const ingat = {}; // titik terakhir bagi setiap kualiti, supaya main semula bermula dengan ketajaman yang sama
-let G = null, titik = 0, saiz = 0, tempoh = [], jumlah = 0, abai = 0, lapang = 0, dahulu = null, gagal = null, tetapHingga = 0, rehat = REHAT;
+let G = null, titik = 0, saiz = 0, tempoh = [], jumlah = 0, abai = 0, lapang = 0, dahulu = null, semak = null, gagal = null, tetapHingga = 0, rehat = REHAT;
 
 const luas = () => window.innerWidth * window.innerHeight;
 const nisbahHad = () => Math.min(window.devicePixelRatio || 1, HAD[G.kualiti]);
@@ -23,7 +23,7 @@ function sedia(g) {
   titik = Math.min(ingat[G.kualiti] || Math.min(biasa, had), terbanyak());
   if (titik !== biasa) G.renderer.setPixelRatio(nisbah());
   saiz = luas();
-  dahulu = gagal = null; lapang = tetapHingga = 0; rehat = REHAT;
+  dahulu = semak = gagal = null; lapang = tetapHingga = 0; rehat = REHAT;
   kosongkan(30); // bingkai pertama menyediakan shader dan tekstur
 }
 
@@ -43,12 +43,15 @@ function purata() {
   return t.reduce((a, b) => a + b, 0) / t.length;
 }
 
+// Adakah bilangan titik yang lebih sedikit (ms sebingkai: sedikit) benar-benar lebih laju daripada yang lebih banyak (ms: banyak)?
+const membantu = (sedikit, banyak, nisbahTitik) => banyak / sedikit >= 1 + 0.25 * (nisbahTitik - 1);
+
 // Dipanggil pada permulaan setiap bingkai, sebelum apa-apa dilukis. Kanvas yang ditukar selepas dilukis akan berkelip kosong.
 function bingkai(saat) {
   if (G.jeda || G.kalah || G.kad || G.tamat) return kosongkan(5);
   if (luas() !== saiz) { // tetingkap ditukar saiznya; enjin mengekalkan nisbah, jadi bilangan titik berubah
     saiz = luas(); titik = Math.min(saiz * G.renderer.getPixelRatio() ** 2, terbanyak());
-    dahulu = null; lapang = 0; kosongkan(5);
+    dahulu = semak = null; lapang = 0; kosongkan(5);
   }
   if (abai > 0) { abai--; return; }
   const ms = saat * 1000;
@@ -57,11 +60,15 @@ function bingkai(saat) {
   const kini = performance.now(), p = purata(), fps = 1000 / p, lama = dahulu;
   kosongkan(0); dahulu = null;
 
-  // Kurang titik sepatutnya lebih laju. Jika tidak, sebabnya bukan kad grafik (contohnya pelayar mengehadkan 30 bingkai), jadi pulangkan gambar tajam.
-  if (lama && lama.p / p < 1 + 0.25 * (lama.titik / titik - 1)) {
-    tetapHingga = kini + rehat; rehat *= 2; gagal = null;
+  // Kurang titik sepatutnya lebih laju. Jika tidak, sebabnya mungkin bukan kad grafik (contohnya pelayar mengehadkan 30 bingkai), jadi pulangkan gambar tajam.
+  // Tetapi pemain mungkin baru berpaling ke arah yang lebih berat. Jadi ukur sekali lagi pada gambar tajam sebelum membuat keputusan:
+  // jika gambar tajam itu lebih perlahan, titik memang penting dan boleh dikurangkan semula di bawah.
+  if (lama && !membantu(p, lama.p, lama.titik / titik)) {
+    semak = { titik, p }; gagal = null;
     return tukar(lama.titik);
   }
+  const s = semak; semak = null;
+  if (s && fps < PERLAHAN && !membantu(s.p, p, titik / s.titik)) { tetapHingga = kini + rehat; rehat *= 2; }
   if (fps < PERLAHAN) {
     lapang = 0;
     const kurang = Math.max(Math.min(TERENDAH, titik), titik * fps / SASARAN);

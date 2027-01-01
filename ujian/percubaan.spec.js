@@ -1396,7 +1396,7 @@ test.describe('ketajaman automatik', () => {
     window.requestAnimationFrame = (fn) => setTimeout(() => {
       window.__bingkai++; fn(performance.now());
       if (window.__belumLukis) { window.__kosong++; window.__belumLukis = false; } // kanvas dikosongkan tetapi tidak dilukis semula
-    }, Math.max(paling, r.domElement.width * r.domElement.height / 1e6 * msSejuta));
+    }, Math.max(paling, r.domElement.width * r.domElement.height / 1e6 * msSejuta * (window.__berat || 1))); // __berat: pandangan yang lebih berat atau ringan
   }, [msSejuta, paling]);
   const lebar = (p) => p.keadaan(() => window.__uji.G().renderer.domElement.width);
   const laju = async (p, saat) => { const n = () => p.keadaan(() => window.__bingkai), a = await n(); await p.maju(saat * 1000); return (await n() - a) / saat; };
@@ -1439,6 +1439,17 @@ test.describe('ketajaman automatik', () => {
     const ubah = await p.keadaan(() => window.__ubah);
     expect(await laju(p, 30)).toBeGreaterThanOrEqual(40);
     expect(await p.keadaan(() => window.__ubah)).toBe(ubah); // tidak berulang-alik
+  });
+
+  test('memandang ke arah yang lebih berat semasa ketajaman diubah tidak mengunci permainan pada kelajuan yang perlahan', async ({ p }) => {
+    await mula(p, 'sederhana');
+    await kadTiruan(p, 16.5); // 37 bingkai sesaat, seperti bacaan pemilik di tebing sungai: sedikit sahaja di bawah had, jadi pengurangannya juga kecil
+    // sebaik sahaja titik dikurangkan kali pertama, pemain berpaling ke arah yang 25% lebih berat, jadi pengurangan itu kelihatan seperti tidak membantu
+    await p.keadaan(() => { const r = window.__uji.G().renderer, f = r.setPixelRatio; r.setPixelRatio = function (n) { window.__berat = 1.25; return f.call(this, n); }; });
+    await p.maju(12000);
+    const ubah = await p.keadaan(() => window.__ubah);
+    expect(await laju(p, 30)).toBeGreaterThanOrEqual(40);
+    expect(ubah).toBeLessThanOrEqual(5); expect(await p.keadaan(() => window.__ubah)).toBe(ubah); // selepas itu ketajaman tidak berulang-alik
   });
 
   test('had 30 bingkai oleh pelayar tidak mengaburkan gambar', async ({ p }) => {
@@ -1648,6 +1659,26 @@ test.describe('pembilang dan ujian kelajuan', () => {
     expect(await f3(p)).toBe(true);
     await expect(panel(p)).toBeHidden();
     expect(await p.keadaan(() => window.__uji.G().renderer.info.autoReset)).toBe(true);
+  });
+
+  test('pembilang menyimpan purata 10 saat terakhir bermain, dan jeda tidak mengubahnya', async ({ p }) => {
+    await p.buka({ akar: PERCUBAAN });
+    await p.mula('darurat');
+    await p.keadaan(() => { window.__uji.G().pemain.kebal = 1e9; window.__ms = 20; window.requestAnimationFrame = (fn) => setTimeout(() => fn(performance.now()), window.__ms); });
+    await p.maju(100); await f3(p);
+    const baris = () => p.keadaan(() => document.getElementById('ukurAkhir').textContent), kelajuan = (ms) => p.keadaan((n) => { window.__ms = n; }, ms);
+    await p.maju(600); expect(await baris()).toMatch(/^1 saat terakhir/); // belum cukup 10 saat: nyatakan tempoh sebenar
+    await p.maju(14400);
+    expect(await baris()).toBe('10 saat terakhir: purata 50, paling perlahan 50 · saiz lukisan 384 × 216');
+    await kelajuan(40); await p.maju(3000); // tiga saat pada 25 bingkai sesaat: (7 × 50 + 3 × 25) / 10
+    const [, purata, paling] = /purata (\d+), paling perlahan (\d+)/.exec(await baris()).map(Number);
+    expect(purata).toBeGreaterThanOrEqual(41); expect(purata).toBeLessThanOrEqual(44); expect(paling).toBe(25);
+    // pemain menekan Esc untuk membaca atau mengambil gambar: bingkai yang perlahan semasa jeda tidak dikira
+    await p.jeda(); await kelajuan(20); await p.maju(100); const dijeda = await baris();
+    await kelajuan(200); await p.maju(6000); expect(await baris()).toBe(dijeda);
+    await kelajuan(20); await p.sambung(); await p.maju(11000);
+    expect(await baris()).toBe('10 saat terakhir: purata 50, paling perlahan 50 · saiz lukisan 384 × 216');
+    await f3(p); await f3(p); expect(await baris()).toBe(''); // dibuka semula: mula mengira dari awal
   });
 
   test('ujian kelajuan 60 saat memberi keputusan yang boleh disalin', async ({ p }) => {
