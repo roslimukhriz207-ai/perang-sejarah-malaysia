@@ -38,7 +38,7 @@ test.describe('api di Bukit Kepong', () => {
         G.adaKedua = true; U.pandang(12.4, -25.4, 30, -28); U.lukis();
         const program = () => r.info.programs.length, dahulu = program();
         G.peringkat = 4; G.misi.peringkat[4].mula(); // serentak: peringkat tanpa gelombangnya menghentikan enjin
-        for (let i = 0; i < 300 && G.musuh.length < 6; i++) U.maju(100);
+        for (let i = 0; i < 900 && G.musuh.length < 12; i++) U.maju(100); hasil.musuh = G.musuh.length;
         U.api(1, 1); U.maju(1500);
         for (const [nama, pos, t] of [['selatan', S.selatan, [0, -20]], ['timur', S.timur, [0, -18]], ['sungai', S.sungai, [0, -19]]]) {
           U.pandang(pos.x, pos.z, ...t); U.maju(100); U.pandang(pos.x, pos.z, ...t);
@@ -133,10 +133,10 @@ test.describe('api di Bukit Kepong', () => {
     await sedia(p);
     const h = await p.keadaan(() => {
       const U = window.__api, { G, T } = U, hasil = {};
-      G.peringkat = 4; G.misi.peringkat[4].mula(); G.gelombang.dimunculkan = G.gelombang.jumlah = 0; G.masaBertahan = 9; U.maju(7000);
+      G.peringkat = 4; G.misi.peringkat[4].mula(); G.gelombang.dimunculkan = G.gelombang.jumlah = 0; G.fajar = 0.91; U.maju(7000);
       const kotak = { balai: [[-6.5, 1.3, -25.05], [6.5, 1.9, -25.05], [-1, -34, 0, -21, 0.05]], berek: [[-5, 1.2, -8.1], [5, 1.8, -8.1], [-12, 0.4, 0, -9, 0]], bot: [[-13.5, -0.9, -43.5], [-12.1, -0.5, -38.5], [-8, -35, -12.75, -41, -0.15]] };
       const warna = () => Object.fromEntries(Object.entries(kotak).map(([n, [a, b, [x, z, tx, tz, pitch]]]) => {
-        U.pandang(x, z, tx, tz, pitch); G.masaBertahan = 9; U.maju(100); U.pandang(x, z, tx, tz, pitch); G.masaBertahan = 9;
+        U.pandang(x, z, tx, tz, pitch); G.fajar = 0.91; U.maju(100); U.pandang(x, z, tx, tz, pitch); G.fajar = 0.91;
         const api = ['nyala', 'asap', 'bara'].flatMap((n) => G.scene.getObjectsByProperty('name', n)); // dinding diukur tanpa nyala di hadapannya
         api.forEach((o) => { o.material.visible = false; }); const { w, h, d } = U.gambar(); api.forEach((o) => { o.material.visible = true; });
         const s = [a, b].map((q) => { const v = new T.Vector3(...q).project(G.camera); return [(v.x + 1) / 2 * w, (1 - v.y) / 2 * h]; }), x0 = Math.max(0, Math.min(s[0][0], s[1][0])) | 0, x1 = Math.min(w, Math.max(s[0][0], s[1][0])), y0 = Math.max(0, Math.min(s[0][1], s[1][1])) | 0, y1 = Math.min(h, Math.max(s[0][1], s[1][1]));
@@ -147,7 +147,7 @@ test.describe('api di Bukit Kepong', () => {
       const papan = new T.Mesh(new T.PlaneGeometry(60, 40), new T.MeshBasicMaterial({ color: 0xff00ff, side: T.DoubleSide, fog: false })); papan.position.set(0, 15, -16.2); papan.visible = false; G.scene.add(papan);
       const lubang = () => {
         const api = ['nyala', 'asap', 'bara'].flatMap((n) => G.scene.getObjectsByProperty('name', n));
-        U.pandang(-1, -34, 0, -21, 0.05); G.masaBertahan = 9; papan.visible = true; api.forEach((o) => { o.material.visible = false; }); const ada = U.gambar(); papan.visible = false; api.forEach((o) => { o.material.visible = true; });
+        U.pandang(-1, -34, 0, -21, 0.05); G.fajar = 0.91; papan.visible = true; api.forEach((o) => { o.material.visible = false; }); const ada = U.gambar(); papan.visible = false; api.forEach((o) => { o.material.visible = true; });
         const s = [[-2.8, 4.1, -24.5], [2.8, 4.9, -22.6]].map((q) => { const v = new T.Vector3(...q).project(G.camera); return [(v.x + 1) / 2 * ada.w, (1 - v.y) / 2 * ada.h]; }); let n = 0, tembus = 0;
         for (let y = s[1][1] | 0; y < s[0][1]; y++) for (let x = s[1][0] | 0; x < s[0][0]; x++) { const [r, g, b] = ada.d.subarray((y * ada.w + x) * 4); n++; tembus += r - g > 70 && b - g > 70; }
         return tembus / n;

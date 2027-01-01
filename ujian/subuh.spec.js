@@ -18,6 +18,7 @@ const sedia = (p) => p.keadaan(() => {
       const k = r.domElement, c = document.createElement('canvas'); c.width = k.width; c.height = k.height; const g = c.getContext('2d', { willReadFrequently: true });
       g.drawImage(k, 0, 0); return { w: k.width, h: k.height, d: g.getImageData(0, 0, k.width, k.height).data };
     },
+    subuh(k) { G.fajar = k; G.gelombang.tumpas = Math.round(k * G.gelombang.jumlah); }, // peringkat 4: bahagian penyerang yang telah ditumpaskan, 0 hingga 1
     terang: (d, i) => 0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2],
     purata({ d }) { let t = 0; for (let i = 0; i < d.length; i += 4) t += window.__s.terang(d, i); return t / (d.length / 4); }
   };
@@ -44,11 +45,11 @@ test.describe('cahaya pertama dan subuh', () => {
         G.adaKedua = true; G.peringkat = 1; API.seterusnya(); S.maju(3000); catat(hasil.langit, '2'); ufuk();
         API.seterusnya(); for (let i = 0; i < 8; i++) { S.maju(1500); catat(hasil.langit, '3'); }
         API.seterusnya(); S.maju(100); catat(hasil.langit, '4 mula'); ufuk();
-        for (const baki of [90, 80, 65]) { G.masaBertahan = baki; S.maju(300); catat(hasil.langit, '4'); }
+        for (const baki of [90, 80, 65]) { S.subuh(1 - baki / 95); S.maju(300); catat(hasil.langit, '4'); }
         // tewas dan mula semula: masa berundur, tetapi langit tidak kembali kepada malam
         ulang(); S.maju(100); catat(hasil.ulang, '4 ulang');
-        for (const baki of [64, 50, 35, 20, 8]) { G.masaBertahan = baki; S.maju(300); catat(hasil.langit, '4'); }
-        G.masaBertahan = 0.05; S.maju(200); catat(hasil.langit, '5 mula'); for (let i = 0; i < 4; i++) { S.maju(1500); catat(hasil.langit, '5'); } ufuk();
+        for (const baki of [64, 50, 35, 20, 8]) { S.subuh(1 - baki / 95); S.maju(300); catat(hasil.langit, '4'); }
+        G.fajar = 1; G.gelombang.tumpas = G.gelombang.jumlah; S.maju(200); catat(hasil.langit, '5 mula'); for (let i = 0; i < 4; i++) { S.maju(1500); catat(hasil.langit, '5'); } ufuk();
         return { ...hasil, peringkat: G.peringkat };
       });
       expect(h.peringkat).toBe(5);
@@ -73,12 +74,13 @@ test.describe('cahaya pertama dan subuh', () => {
       await sedia(p);
       const h = await p.keadaan(() => {
         const S = window.__s, { G, T } = S, D = window.Dunia, { API } = window.__uji, hasil = [];
-        const ukur = (nama, tempat) => {
-          for (const [px, pz, sudut] of tempat) {
+        // bil penyerang diukur di setiap tempat, dengan latar yang sama
+        const ukur = (nama, tempat, bil = 1) => {
+          for (const [px, pz, sudut] of tempat) for (let ke = 0, a = null; ke < bil; ke++) {
             const x = px + Math.sin(sudut) * 20, z = pz + Math.cos(sudut) * 20, o = D.binaOrang('pengganas', { senjata: true, senjataJenis: 'moden' });
             o.g.position.set(x, 0, z); o.g.rotation.y = Math.PI + sudut; D.linearkan(o.g); D.animOrang(o, 0.016, 0, 0, true);
             const lain = G.musuh.map((m) => [m.o.g, m.o.g.visible]); lain.forEach(([g]) => { g.visible = false; });
-            const a = S.gambar([px, 1.62, pz], Math.PI + sudut, -0.02);
+            a = a || S.gambar([px, 1.62, pz], Math.PI + sudut, -0.02);
             const t = [[-0.25, 0], [0.25, 0], [-0.25, 1.7], [0.25, 1.7]].map(([s, y]) => new T.Vector3(x + Math.cos(sudut) * s, y, z - Math.sin(sudut) * s).project(G.camera)), xs = t.map((v) => (v.x + 1) / 2 * a.w), ys = t.map((v) => (1 - v.y) / 2 * a.h);
             G.scene.add(o.g); const b = S.gambar([px, 1.62, pz], Math.PI + sudut, -0.02); G.scene.remove(o.g); lain.forEach(([g, v]) => { g.visible = v; });
             // hanya piksel yang diliputi penyerang itu: berapa jauh kecerahannya berbeza daripada latar di belakangnya
@@ -90,10 +92,10 @@ test.describe('cahaya pertama dan subuh', () => {
         const timur = [13.4, -17.5, Math.PI / 2], sungai = [12.9, -26, Math.PI / 2 + 0.3], barat = [12.9, -28, -Math.PI / 2 - 0.25];
         G.adaKedua = true; G.peringkat = 1; API.seterusnya(); S.maju(2000); ukur('2', [timur]);
         API.seterusnya(); S.maju(2000); ukur('3 mula', [timur]); S.maju(18000); ukur('3 terbakar', [timur, sungai]);
-        // pakaian penyerang bergilir-gilir, dan yang paling gelap paling sukar dilihat: ukur satu giliran penuh ketika cahaya paling lemah
-        for (let i = 0; i < 6; i++) ukur('3 giliran ' + i, [sungai]);
-        API.seterusnya(); S.maju(2000); ukur('4 mula', [sungai, barat]); for (let i = 0; i < 6; i++) ukur('4 giliran ' + i, [sungai]);
-        for (const baki of [60, 30, 8]) { G.masaBertahan = baki; S.maju(3000); ukur('4 baki ' + baki, [sungai, barat]); }
+        // pakaian penyerang bergilir-gilir, dan yang paling gelap paling sukar dilihat: ukur satu giliran penuh ketika cahaya paling lemah, dan di setiap tempat sehingga matahari hampir terbit
+        ukur('3 giliran', [sungai], 6);
+        API.seterusnya(); S.maju(2000); ukur('4 mula', [sungai, barat]); ukur('4 giliran', [sungai], 6);
+        for (const baki of [60, 30, 8, 1]) { S.subuh(1 - baki / 95); S.maju(3000); ukur(`4 baki ${baki} sungai`, [sungai], 6); ukur(`4 baki ${baki} barat`, [barat], 6); }
         return hasil;
       });
       for (const [nama, beza, n] of h) { expect(n, `${nama} ${JSON.stringify(h)}`).toBeGreaterThan(60); expect(beza, `${nama} ${JSON.stringify(h)}`).toBeGreaterThanOrEqual(10); }
@@ -152,7 +154,7 @@ test.describe('cahaya pertama dan subuh', () => {
           return +(h.t / h.n).toFixed(1);
         });
       };
-      S.maju(500); const malam = beza(); G.peringkat = 4; G.misi.peringkat[4].mula(); G.masaBertahan = 12; S.maju(1000); G.api.forEach((a) => { a.v = 0; });
+      S.maju(500); const malam = beza(); G.peringkat = 4; G.misi.peringkat[4].mula(); S.subuh(0.87); S.maju(1000); G.api.forEach((a) => { a.v = 0; });
       return { malam, subuh: beza(), z: [kotak.min.z, kotak.max.z], y: [kotak.min.y, kotak.max.y] };
     });
     const teks = JSON.stringify(h);
