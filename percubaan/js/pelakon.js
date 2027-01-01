@@ -27,13 +27,13 @@ const WATAK = { // wajah -> [kumpulan, rupa]
 const NAMA = { 'Sarjan Jamil': ['jamil'], 'Koperal Mohd Yassin': ['yassin'], Konstabel: ['konstabel_a', 'konstabel_b'], 'Polis Tambahan': ['tambahan_a', 'tambahan_b'], 'Isteri anggota polis': ['isteri'] };
 const JENIS = { wanita: ['ibu'], budak: ['budak_l', 'budak_p'] };
 
-// Enam belas penyerang disediakan pada permulaan: paling banyak tujuh hidup dan sembilan di tanah.
+// Dua puluh empat penyerang disediakan pada permulaan: paling ramai dua belas hidup dan dua belas di tanah. Rupa mereka berulang selepas enam belas orang.
 // Wajah berselang Melayu dan Cina. Setiap penyerang ketiga berpakaian kampung, setiap yang ketiga membawa Sten dan seorang dalam lapan membawa Bren,
 // tetapi kiraannya berasingan, jadi tiada wajah atau kaum yang terikat pada satu jenis pakaian, penutup kepala atau senjata.
 const GILIR = 'acbd';
-const BERBAJU_KAMPUNG = [2, 5, 8, 11, 14], TANPA_TOPI = [3, 10, 13], BERSTEN = [1, 4, 7, 11, 14], BERBREN = [6, 13], BILANGAN = 16;
+const BERBAJU_KAMPUNG = [2, 5, 8, 11, 14], TANPA_TOPI = [3, 10, 13], BERSTEN = [1, 4, 7, 11, 14], BERBREN = [6, 13], RUPA = 16, BILANGAN = 24;
 function rupaPenyerang(n) {
-  const i = n % BILANGAN;
+  const i = n % RUPA;
   const pakaian = BERBAJU_KAMPUNG.includes(i) ? [...KAMPUNG, 'ikat_kepala'] : [...LARAS, ...(TANPA_TOPI.includes(i) ? [] : ['topi_bintang']), i % 8 < 4 ? 'tali_dada' : 'beg'];
   return { wajah: 'penyerang_' + GILIR[i % 4], pakaian, senjata: BERSTEN.includes(i) ? 'sten' : BERBREN.includes(i) ? 'bren' : 'raifel-no4' };
 }

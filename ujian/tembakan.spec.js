@@ -50,8 +50,6 @@ test.describe('tembakan', () => {
       G.senjata = 'raifel';
       for (let i = 0; i < 340 && tembakan < 40; i++) {
         Object.assign(G.pemain, G.misi.susun.mula[G.peringkat], { vx: 0, vz: 0, kebal: 9, nyawa: 100 });
-        if (G.gelombang) G.gelombang.jumlah = 1e9;
-        if (G.masaBertahan) G.masaBertahan = 60;
         window.__maju(250);
         if (i % 20 === 0) await null;
         // bahagian badan bergilir: dada, kepala, pinggul

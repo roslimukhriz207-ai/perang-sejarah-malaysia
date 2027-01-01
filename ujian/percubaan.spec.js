@@ -401,14 +401,14 @@ test.describe('pelakon dalam misi', () => {
   const gelombang = (p, bil, peringkat = 1) => p.keadaan(([bil, n]) => {
     const { G: g } = window.__uji, G = g();
     G.pemain.kebal = 1e9; G.adaKedua = true; G.peringkat = n; G.misi.peringkat[n].mula();
-    for (let i = 0; i < 400 && G.musuh.length < bil; i++) { G.rakan.forEach((r) => { r.tembakSeterusnya = 2; }); document.querySelector('#lapisCatatan.aktif button')?.click(); window.__maju(100); }
+    for (let i = 0; i < 900 && G.musuh.length < bil; i++) { G.rakan.forEach((r) => { r.tembakSeterusnya = 2; }); document.querySelector('#lapisCatatan.aktif button')?.click(); window.__maju(100); }
     return G.musuh.length;
   }, [bil, peringkat]);
-  // Letak enam musuh di tempat yang sama seperti ukuran sebelum watak nyata: 6, 13 dan 20 m di hadapan kubu.
+  // Letak musuh di tempat yang sama seperti ukuran sebelum watak nyata: 6, 13 dan 20 m di hadapan kubu. Musuh ketujuh hingga kedua belas berdiri di belakang mereka.
   const barisan = () => {
     const G = window.__uji.G();
     G.gelombang.dimunculkan = G.gelombang.jumlah;
-    G.musuh.slice(0, 6).forEach((m, i) => Object.assign(m, { x: -21 + i * 3.6, z: 8.5 + (i % 3) * 7, keadaan: 'skrip', putar: Math.PI, laju: 0 }));
+    G.musuh.slice(0, 12).forEach((m, i) => Object.assign(m, { x: -21 + (i % 6) * 3.6 + (i > 5 ? 1.6 : 0), z: 8.5 + (i % 3) * 7 + (i > 5 ? 2.5 : 0), keadaan: 'skrip', putar: Math.PI, laju: 0 }));
     Object.assign(G.pemain, { x: -12, z: -6.1, vx: 0, vz: 0 }); G.yaw = Math.PI; G.pitch = -0.02;
   };
 
@@ -559,7 +559,7 @@ test.describe('pelakon dalam misi', () => {
       const lukis = () => { const k = r.render; r.render = window.__lukisAsal; window.__maju(17); r.render = k; };
       Object.assign(G.pemain, { x: -12, z: -6.1 }); G.yaw = Math.PI; G.adaKedua = true; G.peringkat = 1; G.misi.peringkat[1].mula(); window.__maju(100);
       G.musuh.forEach((m) => G.scene.remove(m.o.g)); G.musuh = []; // hanya kira empat puluh yang berikut
-      API.mulaGelombang({ jumlah: 40, maks: 7, arah: ['selatan', 'timur'] });
+      API.mulaGelombang({ jumlah: 40, maks: 12, arah: ['selatan', 'timur'] });
       lukis(); const awal = kira(), jumpa = new Set(); let serentak = 0;
       for (let i = 0; i < 200; i++) {
         G.pemain.kebal = 9; G.gelombang.selang = 0; G.gelombang.ditahan = false;
@@ -578,7 +578,7 @@ test.describe('pelakon dalam misi', () => {
       return { jumpa: jumpa.size, tumpas: G.stat.tumpas, serentak, awal, akhir: kira() };
     });
     expect(h.jumpa).toBe(40); expect(h.tumpas).toBe(40);
-    expect(h.serentak).toBeGreaterThan(16); // lebih daripada yang disediakan, jadi orang tambahan dibina
+    expect(h.serentak).toBeGreaterThan(24); // lebih daripada yang disediakan, jadi orang tambahan dibina
     expect(h.akhir).toEqual(h.awal);        // orang tambahan hanya menambah tulangnya sendiri, tiada gambar atau shader baharu
   });
 
@@ -710,12 +710,12 @@ test.describe('pelakon dalam misi', () => {
     expect(h).toEqual({ jauh: false, bidik: true, lepas: false, hampir: true, keluar: true, jauh2: false, masuk: false });
   });
 
-  // Berat lukisan sebelum watak nyata, 640 x 360, enam musuh di hadapan kubu. Angka daripada pelan.
+  // Berat lukisan sebelum watak nyata, 640 x 360. Angka daripada pelan, diukur dengan enam musuh; sekarang dua belas musuh tidak boleh lebih berat daripada itu.
   for (const [kualiti, segi, panggilan] of [['rendah', 423000, 323], ['sederhana', 1392000, 594], ['tinggi', 2394000, 872]]) {
     test(`pertempuran tidak lebih berat daripada dahulu, dan musuh tidak lebih sukar dilihat: ${kualiti}`, async ({ p }) => {
       await p.buka({ akar: PERCUBAAN, kualiti });
       await p.mula('darurat');
-      await gelombang(p, 6);
+      expect(await gelombang(p, 12)).toBe(12);
       const h = await p.keadaan((baris) => {
         const G = window.__uji.G(), T = window.THREE, r = G.renderer, kosong = r.render, letak = eval(baris), beban = [];
         const lukis = () => { r.render = window.__lukisAsal; window.__maju(17); r.render = kosong; };
@@ -802,6 +802,7 @@ test.describe('label dan teks sejarah', () => {
   const REKAAN = [
     'Wajah semua watak dalam misi ini ialah rekaan. Tiada wajah yang ditiru daripada gambar sebenar. Nama Sarjan Jamil dan Koperal Mohd Yassin digunakan sebagai penghormatan. Semua dialog juga rekaan.',
     'Dalam misi ini pemain membawa keluarga ke tepi sungai. Dalam peristiwa sebenar, wanita dan kanak-kanak terkorban dalam kebakaran.',
+    'Dalam misi ini pemain mesti menembak kesemua 180 penyerang. Kebanyakan sumber menyebut kira-kira 180 orang menyerang balai; kira-kira 40 daripada mereka terbunuh, dan yang lain berundur selepas pertempuran selama kira-kira lima jam. Jadi lebih ramai yang tumbang dalam misi ini daripada dalam peristiwa sebenar. Cara mereka dibahagikan mengikut arah dan kumpulan ialah rekaan kami.',
     'Susun atur balai, berek, kubu, pagar dan jalan raya mengikut lakaran serangan yang dilukis kemudian; jarak dan ukurannya ialah anggaran kami. Masa api bermula, cara ia merebak, rupa balai semasa terbakar, cuaca, warna air dan kabus di sungai juga rekaan kami.',
     'Perkara berikut belum disahkan oleh sumber: warna dinding dan bumbung balai, rupa pagar kawat dan tempat pagar itu dipotong, berek, lampu halaman, jenis pelita, jeti dan bot polis, pokok getah di sebelah selatan, tempat dua Bren diletakkan, bahan kubu, warna baju, lencana dan tanda pangkat polis, kantung peluru, siapa yang sempat beruniform penuh, jenis raifel dan senapang Sten, senjata yang dipakai oleh isteri anggota polis, serta pakaian polis marin, polis tambahan, keluarga, penduduk kampung dan penyerang.'
   ];
@@ -838,7 +839,7 @@ test.describe('label dan teks sejarah', () => {
       await p.tekan('#skrinNaratif');
     }
     expect(halaman.filter(([t]) => t === 'Apa yang direka').map(([, teks]) => teks)).toEqual(REKAAN);
-    expect(halaman.map(([t]) => t)).toEqual(['Tanah Melayu, 1948', 'Sungai Muar, Johor', 'Dinihari, 23 Februari 1950', 'Apa yang direka', 'Apa yang direka', 'Apa yang direka', 'Apa yang direka', 'Anda ialah']);
+    expect(halaman.map(([t]) => t)).toEqual(['Tanah Melayu, 1948', 'Sungai Muar, Johor', 'Dinihari, 23 Februari 1950', 'Apa yang direka', 'Apa yang direka', 'Apa yang direka', 'Apa yang direka', 'Apa yang direka', 'Anda ialah']);
   });
 
   test('catatan keluarga, bantuan dan Sten, dan fakta selepas misi, dibetulkan', async ({ p }) => {

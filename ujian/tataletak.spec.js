@@ -163,7 +163,7 @@ test.describe('susun atur mengikut peta', () => {
         return luar(G.pemain);
       };
       for (const [nama, dari, yaw] of cuba) hasil[nama] = [jalan(dari, yaw, false), jalan(dari, yaw, true)];
-      G.peringkat = 4; G.masaBertahan = 95; G.gelombang = { jumlah: 0, arah: [] };
+      G.peringkat = 4; G.misi.peringkat[4].mula(); G.gelombang.dimunculkan = G.gelombang.jumlah = 0;
       hasil['kawat barat selepas dipotong'] = [jalan({ x: -17.6, z: -28 }, Math.PI / 2, false), jalan({ x: -17.6, z: -28 }, Math.PI / 2, true)];
       return hasil;
     }, CUBA);
@@ -173,12 +173,15 @@ test.describe('susun atur mengikut peta', () => {
 
 test.describe('misi yang sama di tempat yang baharu', () => {
   const dialog = (teks) => [...teks.matchAll(/dialog\('([^']*)', '([^']*)'/g)].map((m) => m[1] + ': ' + m[2]);
-  test('dialog sama seperti permainan sekarang, kecuali dua arahan yang menyebut tempat', () => {
+  test('dialog sama seperti permainan sekarang, kecuali arahan yang menyebut tempat dan kata-kata antara dua kumpulan penyerang', () => {
     const a = dialog(ASAL), b = dialog(BAHARU);
-    expect(b.length).toBe(a.length); expect(a.length).toBeGreaterThan(10);
-    expect(b.filter((t, i) => t !== a[i])).toEqual([
+    expect(b.length).toBe(a.length + 2); expect(a.length).toBeGreaterThan(10);
+    expect(b.filter((t) => !a.includes(t))).toEqual([
+      'Sarjan Jamil: Lebih ramai lagi sedang datang! Isi peluru, cepat!',
+      'Koperal Mohd Yassin: Ada satu kumpulan lagi! Jimat peluru, tembak bila mereka jelas kelihatan!',
       'Sarjan Jamil: Bangun! Kita diserang! Semua ke posisi! Ke kubu pasir selatan, cepat!',
-      'Sarjan Jamil: Mereka datang dari arah jalan raya! Ambil senapang Sten dalam peti itu!'
+      'Sarjan Jamil: Mereka datang dari arah jalan raya! Ambil senapang Sten dalam peti itu!',
+      'Koperal Mohd Yassin: Lihat! Sampan di sungai! Orang kampung datang membantu!' // semua penyerang telah ditumpaskan, jadi tiada sesiapa yang berundur
     ]);
   });
   test('nota sejarah menyebut tempat berek dan sumber susun atur', async ({ p }) => {
@@ -187,10 +190,7 @@ test.describe('misi yang sama di tempat yang baharu', () => {
     expect(teks.keluarga).toContain('di berek di belakang balai'); expect(teks.keluarga).not.toContain('bersebelahan');
     expect(teks.rekaan).toMatch(/Susun atur .* mengikut lakaran .* dilukis kemudian/);
   });
-  test('bilangan musuh dan masa bertahan pada setiap peringkat tidak berubah', () => {
-    const nombor = (teks) => [...teks.matchAll(/(jumlah: \d+, maks: \d+|masaBertahan = \d+|jumlah \+= \d+)/g)].map((m) => m[1]);
-    expect(nombor(BAHARU)).toEqual(nombor(ASAL)); expect(nombor(ASAL).length).toBe(5);
-  });
+  // bilangan penyerang pada setiap peringkat diuji dalam serangan.spec.js
   test('grafik asal (?asal=1) masih menggunakan susun atur asal', async ({ p }) => {
     await p.buka({ akar: PERCUBAAN, laluan: '/?asal=1' });
     await p.mula('darurat');
@@ -224,7 +224,8 @@ test('setiap musuh sampai ke setiap tempat berlindung, dan dapat berundur', asyn
     const contoh = G.musuh[0], tambah = (nama, x, z, lagi) => semua.push(Object.assign({}, contoh, { nama, x, z, tahap: 99, ditembak: 0, nyawa: 1e9 }, lagi));
     const maju = (set) => set.slice(1).forEach((n, i) => { for (const a of C[set[i]]) for (const b of C[n]) if (a !== b) tambah(`${set[i]} ${a.x},${a.z} -> ${n} ${b.x},${b.z}`, a.x, a.z, { keadaan: 'mara', sasaran: { x: b.x, z: b.z } }); });
     // laluan setiap arah, sama seperti laluan() dalam misi
-    maju(['selatanJauh', 'selatanTengah', 'selatanDekat']); maju(['tenggaraJauh', 'tenggaraDekat']); maju(['timurJauh', 'timurDekat']); maju(['timurJauh', 'sungaiTimur']); maju(['barat', 'sungaiBarat']);
+    maju(['selatanJauh', 'selatanTengah', 'selatanDekat']); maju(['selatanJauh', 'selatanDekat']); maju(['selatanTengah', 'selatanJauh']); // juga terus ke hadapan atau ke belakang apabila satu barisan penuh
+    maju(['tenggaraJauh', 'tenggaraDekat']); maju(['timurJauh', 'timurDekat']); maju(['timurJauh', 'sungaiTimur']); maju(['barat', 'sungaiBarat']);
     for (const [arah, sets] of Object.entries({ selatan: ['selatanJauh', 'selatanTengah', 'selatanDekat'], timur: ['timurJauh', 'timurDekat'], sungai: ['timurJauh', 'sungaiTimur'], sungaiBarat: ['barat', 'sungaiBarat'] })) {
       for (const n of sets) for (const a of C[n]) tambah(`undur ${arah} ${a.x},${a.z}`, a.x, a.z, { keadaan: 'undur', arah });
     }

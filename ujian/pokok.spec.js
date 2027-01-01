@@ -10,7 +10,7 @@ const JUMLAH = { rendah: { getah: 151, hutan: 180, semak: 132, kelapa: 6 }, sede
 const gelombang = (p, bil) => p.keadaan((bil) => {
   const G = window.__uji.G();
   G.pemain.kebal = 1e9; G.adaKedua = true; G.peringkat = 1; G.misi.peringkat[1].mula();
-  for (let i = 0; i < 400 && G.musuh.length < bil; i++) { G.rakan.forEach((r) => { r.tembakSeterusnya = 2; }); document.querySelector('#lapisCatatan.aktif button')?.click(); window.__maju(100); }
+  for (let i = 0; i < 900 && G.musuh.length < bil; i++) { G.rakan.forEach((r) => { r.tembakSeterusnya = 2; }); document.querySelector('#lapisCatatan.aktif button')?.click(); window.__maju(100); }
   return G.musuh.length;
 }, bil);
 
@@ -151,7 +151,7 @@ test.describe('pokok dan belukar', () => {
     test(`pandangan dari kubu timur dan sungai tidak lebih berat daripada dahulu, dan musuh 20 m nampak: ${kualiti}`, async ({ p }) => {
       await p.buka({ akar: PERCUBAAN, kualiti });
       await p.mula('darurat');
-      await gelombang(p, 6);
+      expect(await gelombang(p, 12)).toBe(12);
       const h = await p.keadaan(() => {
         const G = window.__uji.G(), T = window.THREE, r = G.renderer, kosong = r.render, S = G.misi.susun, hasil = {}, C = S.perlindungan;
         G.pemain.kebal = 1e9; G.gelombang.dimunculkan = G.gelombang.jumlah;

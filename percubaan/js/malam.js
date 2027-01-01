@@ -140,7 +140,9 @@ function kemaskini() {
   kuatPantulan(); fajar();
   // kelipan pelita dalam misi ini lebih lembut daripada kelipan enjin; mulai peringkat 4 enjin menetapkannya semula
   const malam = 2.2 * (1 - G.subuh);
-  uJauh.value = KUAT_JAUH[G.kualiti] * (1 - G.subuh) * (1 - 0.5 * Math.min(1, G.apiMaks)); // api menerangi musuh juga, tetapi tidak cukup bagi pakaian yang gelap
+  // Api menerangi musuh juga, tetapi tidak cukup bagi pakaian yang gelap, dan semakin kurang apabila hari semakin cerah.
+  // Sejurus sebelum matahari terbit, baju kelabu hampir sama cerah dengan sungai di belakangnya, jadi terang ini hanya padam apabila hari sudah siang.
+  uJauh.value = KUAT_JAUH[G.kualiti] * (1 - G.subuh ** 3) * (1 - 0.5 * Math.min(1, G.apiMaks) * Math.max(0, 1 - G.subuh / 0.6));
   lampu.forEach((l, i) => { l.intensity = malam * (0.95 + 0.05 * Math.sin(G.masa * 9 + i * 3) * Math.sin(G.masa * 3.7 + i)); });
   if (!BAYANG[G.kualiti].length) return;
   // Bayang pelita dan bayang langit dikemas kini bergilir-gilir. Bingkai pertama membina kedua-duanya.
