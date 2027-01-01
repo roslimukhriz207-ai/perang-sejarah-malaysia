@@ -131,8 +131,7 @@ if (new URLSearchParams(location.search).get('asal') !== '1') window.MISI['bukit
 
     // kubu pasir
     G.posisi = SUSUN.posisi;
-    // karung yang kelihatan hanya setinggi 0.9 m, tetapi kotak enjin 1.08 m; peluru yang melepasi karung tidak dihentikan oleh udara di atasnya
-    for (const [x, z, jejari, mula, akhir] of Object.values(SUSUN.kubu)) for (const k of D.binaKubuPasir(G.tempat, x, z, jejari, mula, akhir, bayang)) G.kotak.push(Object.assign(k, { tembus: true }), { ...k, y1: 0.95, tembus: false, lalu: true });
+    for (const [x, z, jejari, mula, akhir] of Object.values(SUSUN.kubu)) G.kotak.push(...D.binaKubuPasir(G.tempat, x, z, jejari, mula, akhir, bayang));
     G.pagar = window.Pagar.bina(G, SUSUN);
     // peti peluru & senjata
     const { sten, ...peluru } = SUSUN.peti;

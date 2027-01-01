@@ -98,7 +98,7 @@ test.describe('tembakan', () => {
       for (const k of new Set(Object.values(G.perlindungan).flat().map((t) => t.kotak))) periksa(k.jenis, k, k.y1);
       // karung pasir: peluru berhenti setinggi karung yang kelihatan (0.9 m), dan pemain yang tunduk masih terlindung (0.85 m ke muncung musuh 10 m jauhnya)
       hasil.karung = { halimunan: 0, jumlah: 0 };
-      for (const k of G.kotak) if (k.rendah && !k.tembus) { hasil.karung.jumlah++; hasil.karung.halimunan += k.y1 > 0.96 || k.y1 < 0.93; }
+      for (const k of G.kotak) if (k.rendah && !k.tembus) for (const b of k.peluru || [k]) { hasil.karung.jumlah++; hasil.karung.halimunan += b.y1 > 0.96 || b.y1 < 0.93; }
       for (const n of ['balai', 'berek', 'pejabat', 'rumah']) {
         const k = G.misi.susun.bina[n].kotak[0], r = hasil['tepi ' + n] = { halimunan: 0, jumlah: 0 };
         periksa('bawah ' + n, k, 0.75);

@@ -1066,13 +1066,13 @@ test.describe('tanah, karung dan rumput', () => {
       // kotak yang benar-benar dipakai oleh permainan
       const G = window.__uji.G(), nama = new Set(); let kotakLama = 0;
       G.scene.traverse((o) => { if (o.isInstancedMesh) { nama.add(o.name); if (o.geometry.type === 'BoxGeometry') kotakLama++; } });
-      return { banding, permainan: G.kotak.filter((k) => k.rendah && k.y1 === 1.08).map(({ tembus, ...k }) => k), nama: [...nama], kotakLama };
+      return { banding, permainan: G.kotak.filter((k) => k.rendah), nama: [...nama], kotakLama };
     });
     const semua = []; expect(h.banding).toHaveLength(6);
     for (const { asal, baharu, nAsal, nBaharu } of h.banding) {
       expect(baharu.length).toBe(asal.length); expect(nBaharu).toBe(nAsal);
       asal.forEach((k, i) => { for (const s of ['x0', 'x1', 'y0', 'y1', 'z0', 'z1']) expect(Math.abs(k[s] - baharu[i][s]), s).toBeLessThan(0.001); expect(baharu[i].rendah).toBe(k.rendah); });
-      semua.push(...asal.map(({ peluru, ...k }) => k)); // saiz dan tempat kotak berjalan; peluru diuji dalam tembakan.spec.js
+      semua.push(...asal);
     }
     expect(h.permainan).toEqual(semua);
     expect(h.nama).toEqual(expect.arrayContaining(['karung0', 'karung1', 'karung2'])); expect(h.kotakLama).toBe(0);
