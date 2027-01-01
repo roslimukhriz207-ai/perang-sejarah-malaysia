@@ -153,6 +153,8 @@
     // kenderaan, jet dan bot
     G.kenderaan = binaKenderaan(scene);
     G.kotakKenderaan = { x0: -48, x1: -40, y0: 0, y1: 2.6, z0: -1.5, z1: 1.5 };
+    // peluru: badan, turet dan empat gandar, diukur dari tengah kenderaan (a hingga b) dan bergerak bersamanya
+    G.kotakKenderaan.peluru = [[-3.3, 4, 0.7, 2, 1.3], [-1.2, 0.4, 2, 2.6, 0.7], [-2.9, -1.9, 0, 0.7, 1.5], [-1.3, -0.3, 0, 0.7, 1.5], [0.3, 1.3, 0, 0.7, 1.5], [1.9, 2.9, 0, 0.7, 1.5]].map(([a, b, y0, y1, t]) => ({ a, b, x0: a - 44, x1: b - 44, y0, y1, z0: -t, z1: t }));
     G.kotak.push(G.kotakKenderaan);
     G.jet = [binaJet(scene), binaJet(scene)];
     G.bot = [0, 1].map(i => { const b = D.binaSampan(scene, 140 + i * 12, -1.3, -8 + i * 16, PI / 2, 7); return b; });
@@ -354,6 +356,7 @@
       if (k.position.x < sasar) { k.position.x = Math.min(sasar, k.position.x + dt * 2.4); k.position.y = Math.sin(G.masa * 10) * 0.015; }
     }
     Object.assign(G.kotakKenderaan, { x0: k.position.x - 3.6, x1: k.position.x + 3.6, z0: -1.5, z1: 1.5 });
+    for (const b of G.kotakKenderaan.peluru) { b.x0 = k.position.x + b.a; b.x1 = k.position.x + b.b; }
     // jet
     if (G.jetLalu) G.jet.forEach(j => { if (j.visible) { j.position.x += dt * 120; if (j.position.x > 260) j.visible = false; } });
     // asap kampung

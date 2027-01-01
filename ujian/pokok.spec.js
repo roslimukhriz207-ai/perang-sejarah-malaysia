@@ -169,14 +169,14 @@ test.describe('pokok dan belukar', () => {
           // pakaian mereka berbeza-beza, jadi keenam-enamnya diukur
           G.sceneModel.visible = false; hasil.nampak = [];
           for (const m of G.musuh.slice(0, 6)) {
-          const sedia = () => { letak(); G.musuh.forEach((x) => x !== m && Object.assign(x, { x: 0, z: -300 })); Object.assign(m, { x: pos.x + 19.6, z: pos.z + 4 }); };
+          const sedia = () => { letak(); G.musuh.forEach((x) => x !== m && Object.assign(x, { x: 0, z: -300 })); Object.assign(m, { x: pos.x + 19.6, z: pos.z + 4, putar: Math.atan2(-19.6, -4) }); }; // menghadap pemain, seperti penyerang sebenar
           sedia(); window.__maju(100); sedia(); const a = gambar(); m.o.g.visible = false; sedia(); const d = gambar(); m.o.g.visible = true;
           const q = (y) => { const w = new T.Vector3(m.x, y, m.z).project(G.camera); return [(w.x + 1) / 2 * k.width, (1 - w.y) / 2 * k.height]; }, [x0, y0] = q(1.75), [, y1] = q(0), l = (y1 - y0) * 0.22; let n = 0, beza = 0;
           for (let y = y0 | 0; y < y1; y++) for (let x = (x0 - l) | 0; x < x0 + l; x++) {
             const i = (y * k.width + x) * 4, L = (z) => 0.2126 * z[i] + 0.7152 * z[i + 1] + 0.0722 * z[i + 2];
             if ([0, 1, 2].reduce((t, e) => t + Math.abs(a[i + e] - d[i + e]), 0) > 4) { n++; beza += Math.abs(L(a) - L(d)); }
           }
-          hasil.nampak.push({ wajah: m.o.g.userData.wajah, bahagian: +(n / ((y1 - y0) * 2 * l)).toFixed(2), beza: +(beza / Math.max(n, 1)).toFixed(1) });
+          hasil.nampak.push({ wajah: m.o.g.userData.wajah, bahagian: n / ((y1 - y0) * 2 * l), beza: +(beza / Math.max(n, 1)).toFixed(1) });
           }
           G.sceneModel.visible = true;
         }
@@ -188,7 +188,7 @@ test.describe('pokok dan belukar', () => {
         expect(h[nama].panggilan, nama + ' ' + JSON.stringify(h)).toBeLessThanOrEqual(panggilan);
       }
       expect(h.nampak.length).toBe(6);
-      for (const e of h.nampak) expect(e.bahagian, JSON.stringify(h)).toBeGreaterThan(0.15); // seorang yang berdiri memenuhi kira-kira 17 hingga 27% daripada kotak yang mengelilinginya
+      for (const e of h.nampak) expect(e.bahagian, JSON.stringify(h)).toBeGreaterThan(0.15); // seorang yang berdiri menghadap pemain memenuhi kira-kira 19 hingga 27% daripada kotak yang mengelilinginya
       for (const e of h.nampak) expect(e.beza, JSON.stringify(h)).toBeGreaterThan(8);
     });
   }

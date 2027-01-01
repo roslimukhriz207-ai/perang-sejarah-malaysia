@@ -102,7 +102,9 @@
       }
       g.position.set(x, 0, z); g.rotation.y = putar; scene.add(g);
       const c = Math.abs(Math.cos(putar)) > 0.5;
-      G.kotak.push({ x0: x - (c ? 3.8 : 1.8), x1: x + (c ? 3.8 : 1.8), y0: 0, y1: 2.0, z0: z - (c ? 1.8 : 3.8), z1: z + (c ? 1.8 : 3.8) });
+      // peluru: satu kotak bagi setiap lapis balak yang ada
+      const peluru = [[1.6, 0, 0.84], [1.2, 0.84, 1.54], [0.8, 1.54, 2.2]].slice(0, n > 7 ? 3 : n > 4 ? 2 : 1).map(([t, y0, y1]) => ({ x0: x - (c ? 3.6 : t), x1: x + (c ? 3.6 : t), y0, y1, z0: z - (c ? t : 3.6), z1: z + (c ? t : 3.6) }));
+      G.kotak.push({ x0: x - (c ? 3.8 : 1.8), x1: x + (c ? 3.8 : 1.8), y0: 0, y1: 2.0, z0: z - (c ? 1.8 : 3.8), z1: z + (c ? 1.8 : 3.8), peluru });
     }
     timbunan(-28, 10, 0, 9); timbunan(22, 22, 0.1, 9); timbunan(-30, -12, PI / 2, 7); timbunan(10, 24, 0, 4);
     { // lori balak
@@ -113,7 +115,9 @@
       [[-1, 3.2], [1, 3.2], [-1, -2.6], [1, -2.6], [-1, -0.6], [1, -0.6]].forEach(([x, z]) => { const r = new T.Mesh(new T.CylinderGeometry(0.5, 0.5, 0.35, 14), mHitam); r.rotation.z = PI / 2; r.position.set(x * 1.05, 0.5, z); g.add(r); });
       for (let i = 0; i < 3; i++) { const b = new T.Mesh(new T.CylinderGeometry(0.4, 0.4, 6, 12), [mBalak, mHujung, mHujung]); b.rotation.x = PI / 2; b.position.set(-0.7 + i * 0.7, 1.45, -1.4); g.add(b); }
       g.position.set(-24, 0, 20); g.rotation.y = PI / 2 + 0.1; scene.add(g);
-      G.kotak.push({ x0: -28.5, x1: -20, y0: 0, y1: 2.5, z0: 18.8, z1: 21.2 });
+      // peluru: balak dan lantai, kabin, muka lori dan tiga gandar; ruang di bawah dan di atas balak terbuka
+      const peluru = [[-28.4, -22.5, 0.75, 1.85], [-22.5, -20.7, 0.7, 2.5], [-20.7, -19.8, 0.7, 1.7], [-27.05, -26.15, 0, 1], [-25.05, -24.15, 0, 1], [-21.25, -20.35, 0, 1]].map(([x0, x1, y0, y1]) => ({ x0, x1, y0, y1, z0: 18.8, z1: 21.2 }));
+      G.kotak.push({ x0: -28.5, x1: -20, y0: 0, y1: 2.5, z0: 18.8, z1: 21.2, peluru });
     }
     // pagar dawai keliling kem
     {

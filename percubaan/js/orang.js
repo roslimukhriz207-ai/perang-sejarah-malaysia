@@ -174,7 +174,7 @@ function bina(kumpulan, { wajah, pakaian, senjata = 'raifel-no4', warnaBaju = nu
   const campur = new THREE.AnimationMixer(akar), aksi = {}, tempoh = {}, { laju_jalan: jalan, laju_lari: lari } = akar.getObjectByName('rangka').userData;
   for (const k of klip) if (tetap ? k.name === tetap : !senapang === /_kosong$/.test(k.name) && (meniarap || !/_bren$/.test(k.name))) { aksi[k.name] = campur.clipAction(k).play(); tempoh[k.name] = k.duration; }
   const o = {
-    nyata: true, kumpulan, wajah, g, badan, pinggul, torsoG, kepalaG, kakiK: kaki(-1), kakiN: kaki(1), tanganK: tangan(-1), tanganN: tangan(1),
+    nyata: true, tinggi: [1.85, 1.24], /* puncak kepala ketika berdiri dan ketika mencangkung, untuk tembakan */ kumpulan, wajah, g, badan, pinggul, torsoG, kepalaG, kakiK: kaki(-1), kakiN: kaki(1), tanganK: tangan(-1), tanganN: tangan(1),
     senjata: senapang, jenisSenjata: senjata, hujung, fasa: 0, nafas: 0, campur, aksi, tempoh, kelajuan: { jalan, lari }, tetap, akar, soket, dekat, jauh: versiJauh, hampir: null,
     lengan: ['upperarm_l', 'lowerarm_l', 'hand_l'].map((n) => akar.getObjectByName(n)), berat: null, jatuh: null
   };

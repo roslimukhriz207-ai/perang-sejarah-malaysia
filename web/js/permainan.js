@@ -17,20 +17,22 @@ window.Permainan = (function () {
     sukar: { tepat: 1.45, rosak: 1.25, bilangan: 1.25 }
   };
 
+  // Apa yang pemain nampak ialah apa yang dikenakan: silang pada badan musuh bermakna kena pada jarak pertempuran biasa, juga tanpa membidik (seraknya),
+  // dan satu kena daripada mana-mana senjata menumpaskan musuh (rosak 100 = nyawa musuh). Membidik sentiasa lebih tepat.
   const SENJATA = window.SENJATA_DEF = {
-    raifel: { nama: 'Lee-Enfield', kelopak: 10, simpanan: 40, selang: 0.95, isi: 2.8, rosak: 100, seraknya: 0.02, seraknyaBidik: 0.0015, sentak: 0.055, fov: 46, auto: false, bolt: true, berat: true },
-    sten: { nama: 'Sten', kelopak: 32, simpanan: 128, selang: 0.115, isi: 2.3, rosak: 40, seraknya: 0.03, seraknyaBidik: 0.009, sentak: 0.014, fov: 58, auto: true },
+    raifel: { nama: 'Lee-Enfield', kelopak: 10, simpanan: 40, selang: 0.95, isi: 2.8, rosak: 100, seraknya: 0.007, seraknyaBidik: 0.0015, sentak: 0.055, fov: 46, auto: false, bolt: true, berat: true },
+    sten: { nama: 'Sten', kelopak: 32, simpanan: 128, selang: 0.115, isi: 2.3, rosak: 100, seraknya: 0.012, seraknyaBidik: 0.009, sentak: 0.014, fov: 58, auto: true },
     // zaman Melaka: senapang sumbu (sumbu dinyalakan, sedikit tunda sebelum meletup) dan pemuras (peluru serak)
-    istinggar: { nama: 'Istinggar', kelopak: 1, simpanan: 30, selang: 0.5, isi: 2.9, rosak: 120, seraknya: 0.022, seraknyaBidik: 0.003, sentak: 0.09, fov: 48, auto: false, tunda: 0.14, asap: 7, bunyi: 'istinggar', berat: true },
+    istinggar: { nama: 'Istinggar', kelopak: 1, simpanan: 30, selang: 0.5, isi: 2.9, rosak: 120, seraknya: 0.009, seraknyaBidik: 0.003, sentak: 0.09, fov: 48, auto: false, tunda: 0.14, asap: 7, bunyi: 'istinggar', berat: true },
     // zaman Perang Perak: senapang lantak (batu api) dan Snider-Enfield (diisi dari belakang)
-    senapang: { nama: 'Senapang lantak', kelopak: 1, simpanan: 30, selang: 0.5, isi: 2.6, rosak: 110, seraknya: 0.025, seraknyaBidik: 0.004, sentak: 0.085, fov: 50, auto: false, asap: 6, bunyi: 'istinggar', berat: true, model: 'lantak' },
-    snider: { nama: 'Snider-Enfield', kelopak: 1, simpanan: 40, selang: 0.4, isi: 1.5, rosak: 110, seraknya: 0.02, seraknyaBidik: 0.002, sentak: 0.06, fov: 46, auto: false, asap: 3, bunyi: 'raifel', berat: true, model: 'raifel' },
+    senapang: { nama: 'Senapang lantak', kelopak: 1, simpanan: 30, selang: 0.5, isi: 2.6, rosak: 110, seraknya: 0.009, seraknyaBidik: 0.003, sentak: 0.085, fov: 50, auto: false, asap: 6, bunyi: 'istinggar', berat: true, model: 'lantak' },
+    snider: { nama: 'Snider-Enfield', kelopak: 1, simpanan: 40, selang: 0.4, isi: 1.5, rosak: 110, seraknya: 0.007, seraknyaBidik: 0.002, sentak: 0.06, fov: 46, auto: false, asap: 3, bunyi: 'raifel', berat: true, model: 'raifel' },
     // Perang Dunia Kedua, Konfrontasi dan Op Daulat
-    bren: { nama: 'Bren', kelopak: 30, simpanan: 150, selang: 0.12, isi: 3.0, rosak: 45, seraknya: 0.034, seraknyaBidik: 0.011, sentak: 0.022, fov: 54, auto: true, bunyi: 'mesingan', model: 'bren' },
-    slr: { nama: 'SLR L1A1', kelopak: 20, simpanan: 100, selang: 0.17, isi: 2.4, rosak: 75, seraknya: 0.022, seraknyaBidik: 0.003, sentak: 0.04, fov: 46, auto: false, bunyi: 'raifel', model: 'slr' },
-    m4: { nama: 'M4', kelopak: 30, simpanan: 180, selang: 0.085, isi: 2.2, rosak: 36, seraknya: 0.024, seraknyaBidik: 0.004, sentak: 0.014, fov: 42, auto: true, bunyi: 'moden', model: 'm4' },
-    gpmg: { nama: 'GPMG', kelopak: 100, simpanan: 200, selang: 0.075, isi: 4.0, rosak: 40, seraknya: 0.04, seraknyaBidik: 0.016, sentak: 0.02, fov: 56, auto: true, bunyi: 'mesingan', model: 'bren' },
-    pemuras: { nama: 'Pemuras', kelopak: 1, simpanan: 18, selang: 0.5, isi: 2.3, rosak: 55, pelet: 7, seraknya: 0.075, seraknyaBidik: 0.055, sentak: 0.12, fov: 62, auto: false, asap: 6, bunyi: 'istinggar', berat: true }
+    bren: { nama: 'Bren', kelopak: 30, simpanan: 150, selang: 0.12, isi: 3.0, rosak: 100, seraknya: 0.012, seraknyaBidik: 0.008, sentak: 0.022, fov: 54, auto: true, bunyi: 'mesingan', model: 'bren' },
+    slr: { nama: 'SLR L1A1', kelopak: 20, simpanan: 100, selang: 0.17, isi: 2.4, rosak: 100, seraknya: 0.007, seraknyaBidik: 0.003, sentak: 0.04, fov: 46, auto: false, bunyi: 'raifel', model: 'slr' },
+    m4: { nama: 'M4', kelopak: 30, simpanan: 180, selang: 0.085, isi: 2.2, rosak: 100, seraknya: 0.009, seraknyaBidik: 0.003, sentak: 0.014, fov: 42, auto: true, bunyi: 'moden', model: 'm4' },
+    gpmg: { nama: 'GPMG', kelopak: 100, simpanan: 200, selang: 0.075, isi: 4.0, rosak: 100, seraknya: 0.012, seraknyaBidik: 0.009, sentak: 0.02, fov: 56, auto: true, bunyi: 'mesingan', model: 'bren' },
+    pemuras: { nama: 'Pemuras', kelopak: 1, simpanan: 18, selang: 0.5, isi: 2.3, rosak: 100, pelet: 7, seraknya: 0.075, seraknyaBidik: 0.055, sentak: 0.12, fov: 62, auto: false, asap: 6, bunyi: 'istinggar', berat: true }
   };
 
   // ---------------- input ----------------
@@ -170,12 +172,13 @@ window.Permainan = (function () {
     else { t1 = (b.z0 - oz) / dz; t2 = (b.z1 - oz) / dz; if (t1 > t2) { tt = t1; t1 = t2; t2 = tt; } if (t1 > tmin) tmin = t1; if (t2 < tmax) tmax = t2; if (tmin > tmax) return Infinity; }
     return tmin;
   }
+  // kotak.peluru: bentuk yang menghentikan peluru dan pandangan jika ia lebih kecil daripada kotak berjalan (rumah bertiang, karung pasir, tong)
   function sinarDunia(ox, oy, oz, dx, dy, dz, maxT) {
     let terdekat = maxT, kena = null;
+    const uji = b => { const t = sinarKotak(ox, oy, oz, dx, dy, dz, terdekat, b); if (t < terdekat) { terdekat = t; kena = b; } };
     for (const b of G.kotak) {
       if (b.tembus) continue;
-      const t = sinarKotak(ox, oy, oz, dx, dy, dz, terdekat, b);
-      if (t < terdekat) { terdekat = t; kena = b; }
+      if (b.peluru) b.peluru.forEach(uji); else uji(b);
     }
     // tanah
     if (dy < -1e-6) { const tg = -oy / dy; if (tg < terdekat) { terdekat = tg; kena = 'tanah'; } }
@@ -660,7 +663,7 @@ window.Permainan = (function () {
       tahap: 0, sasaran: null, masa: 0, tembakSeterusnya: 1.5 + Math.random() * 2, tunduk: 0, mengintai: false, laju: 0,
       putar: 0, masaMati: 0, ditembak: 0, tombak: gaya === 'tombak', tikam: 1
     };
-    if (m.tombak) { m.keadaan = 'serbu'; m.nyawa = 140; } else pilihPerlindungan(m);
+    if (m.tombak) m.keadaan = 'serbu'; else pilihPerlindungan(m);
     G.musuh.push(m);
     return m;
   }
@@ -729,10 +732,10 @@ window.Permainan = (function () {
     const o = G.camera.position;
     const dunia = sinarDunia(o.x, o.y, o.z, _d.x, _d.y, _d.z, 160);
     let tKena = dunia.t, musuhKena = null;
-    const jejari = G.sentuhan ? 0.55 : 0.4;
+    const jejari = G.sentuhan ? 0.55 : 0.4, TINGGI = [1.95, 1.52]; // puncak kepala ketika berdiri dan ketika mencangkung
     for (const m of G.musuh) {
       if (m.keadaan === 'mati' || m.keadaan === 'hilang') continue;
-      const tinggi = 1.0 + (1 - m.tunduk) * 0.85;
+      const [tegak, cangkung] = m.o.tinggi || TINGGI, tinggi = lerp(tegak, cangkung, m.tunduk);
       const t = sinarSilinder(o.x, o.y, o.z, _d.x, _d.y, _d.z, m.x, m.z, jejari, 0, tinggi);
       if (t < tKena) { tKena = t; musuhKena = m; }
     }
@@ -757,7 +760,7 @@ window.Permainan = (function () {
   function bunuhMusuh(m, olehPemain) {
     m.keadaan = 'mati'; m.masaMati = 0; m.nyawa = 0;
     if (m.sasaran) { m.sasaran.diambil = null; m.sasaran = null; }
-    G.gelombang.tumpas++;
+    if (G.gelombang) G.gelombang.tumpas++; // penyerang yang berundur pada peringkat akhir tidak tergolong dalam mana-mana gelombang
     if (olehPemain) G.stat.tumpas++;
     kemaskiniObjektif();
   }

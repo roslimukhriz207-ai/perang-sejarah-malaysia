@@ -788,9 +788,12 @@ window.Dunia = (function () {
     g.position.set(o.x, 0, o.z); if (o.putar) g.rotation.y = o.putar;
     scene.add(g);
     const tepiZ = o.d / 2 + (o.serambi ? 2.6 : 0.3);
+    const kotak = { x0: o.x - o.w / 2 - 0.3, x1: o.x + o.w / 2 + 0.3, y0: 0, y1: fl + dw + tinggiB, z0: o.z - o.d / 2 - 0.3, z1: o.z + tepiZ };
+    // orang tidak boleh masuk ke bawah rumah atau ke serambi, tetapi peluru dan pandangan hanya dihentikan oleh dinding dan lantai yang kelihatan
+    kotak.peluru = [{ x0: o.x - o.w / 2 - 0.08, x1: o.x + o.w / 2 + 0.08, y0: fl - 0.22, y1: kotak.y1, z0: o.z - o.d / 2 - 0.08, z1: o.z + o.d / 2 + 0.08 }];
+    if (o.serambi) kotak.peluru.push({ x0: o.x - o.w / 2, x1: o.x + o.w / 2, y0: fl - 0.22, y1: fl + 0.1, z0: o.z + o.d / 2, z1: o.z + o.d / 2 + 2 });
     return {
-      group: g,
-      kotak: { x0: o.x - o.w / 2 - 0.3, x1: o.x + o.w / 2 + 0.3, y0: 0, y1: fl + dw + tinggiB, z0: o.z - o.d / 2 - 0.3, z1: o.z + tepiZ },
+      group: g, kotak,
       tinggiBumbung: fl + dw + tinggiB
     };
   }
@@ -856,7 +859,9 @@ window.Dunia = (function () {
         e.set((Math.random() - 0.5) * 0.08, -a2 + Math.PI / 2, (Math.random() - 0.5) * 0.06); q.setFromEuler(e);
         m.compose(v, q, s); im.setMatrixAt(k++, m);
       }
-      kotak.push({ x0: x - 0.38, x1: x + 0.38, y0: 0, y1: 1.08, z0: z - 0.38, z1: z + 0.38, rendah: true });
+      const k1 = { x0: x - 0.38, x1: x + 0.38, y0: 0, y1: 1.08, z0: z - 0.38, z1: z + 0.38, rendah: true };
+      k1.peluru = [Object.assign({}, k1, { y1: 0.94 })]; // setinggi karung yang kelihatan
+      kotak.push(k1);
     }
     im.instanceMatrix.needsUpdate = true;
     if (bayang) { im.castShadow = true; im.receiveShadow = true; }
@@ -869,6 +874,8 @@ window.Dunia = (function () {
     const g = new T.Group();
     let kotak;
     const melintang = Math.abs(arahX) < Math.abs(arahZ); // halangan perlu melintang terhadap arah tembakan
+    // bentuk sebenar untuk peluru: a = separuh panjang, b = separuh tebal, sisi = anjakan ke tepi
+    const keping = (a, b, y0, y1, sisi) => { const s = sisi || 0; return melintang ? { x0: x - a, x1: x + a, y0, y1, z0: z + s - b, z1: z + s + b } : { x0: x + s - b, x1: x + s + b, y0, y1, z0: z - a, z1: z + a }; };
     if (jenis === 'balak') {
       const m = new T.Mesh(new T.CylinderGeometry(0.32, 0.36, 2.2, 8), bahan('kulit', 1, 1));
       m.rotation.z = Math.PI / 2; if (!melintang) m.rotation.y = Math.PI / 2;
@@ -876,6 +883,7 @@ window.Dunia = (function () {
       kotak = melintang ? { x0: x - 1.1, x1: x + 1.1, y0: 0, y1: 0.7, z0: z - 0.35, z1: z + 0.35 } : { x0: x - 0.35, x1: x + 0.35, y0: 0, y1: 0.7, z0: z - 1.1, z1: z + 1.1 };
       const m2 = m.clone(); m2.position.y = 0.95; m2.scale.set(0.9, 0.8, 0.9); g.add(m2);
       kotak.y1 = 1.25;
+      kotak.peluru = [keping(1.1, 0.33, 0, 0.66), keping(0.88, 0.29, 0.66, 1.24)];
     } else if (jenis === 'tong') {
       const mat = new T.MeshStandardMaterial({ color: 0x3d4a3a, roughness: 0.7, metalness: 0.4 });
       for (let i = 0; i < 3; i++) {
@@ -884,6 +892,7 @@ window.Dunia = (function () {
       }
       kotak = melintang ? { x0: x - 0.95, x1: x + 0.95, y0: 0, y1: 0.9, z0: z - 0.32, z1: z + 0.32 } : { x0: x - 0.32, x1: x + 0.32, y0: 0, y1: 0.9, z0: z - 0.95, z1: z + 0.95 };
       kotak.y1 = 1.15;
+      kotak.peluru = [keping(0.92, 0.3, 0, 0.9)];
     } else if (jenis === 'kereta') { // kereta lembu
       const mk = bahan('papan', 1, 1);
       const badan = new T.Mesh(new T.BoxGeometry(melintang ? 2.4 : 1.4, 0.8, melintang ? 1.4 : 2.4), mk); badan.position.y = 0.9; g.add(badan);
@@ -896,9 +905,11 @@ window.Dunia = (function () {
         g.add(r);
       });
       kotak = melintang ? { x0: x - 1.2, x1: x + 1.2, y0: 0, y1: 1.3, z0: z - 0.75, z1: z + 0.75 } : { x0: x - 0.75, x1: x + 0.75, y0: 0, y1: 1.3, z0: z - 1.2, z1: z + 1.2 };
+      kotak.peluru = [keping(1.2, 0.7, 0.5, 1.3), keping(0.52, 0.06, 0, 1.25, -0.78), keping(0.52, 0.06, 0, 1.25, 0.78)]; // badan dan dua roda; ruang di bawahnya terbuka
     } else { // tunggul / batang pokok besar
       const m = new T.Mesh(new T.CylinderGeometry(0.45, 0.6, 1.3, 9), bahan('kulit', 1, 1)); m.position.y = 0.65; g.add(m);
       kotak = { x0: x - 0.55, x1: x + 0.55, y0: 0, y1: 1.3, z0: z - 0.55, z1: z + 0.55 };
+      kotak.peluru = [keping(0.52, 0.22, 0, 1.3), keping(0.22, 0.52, 0, 1.3), keping(0.38, 0.38, 0, 1.3)]; // bulat
     }
     g.position.set(x, 0, z); scene.add(g);
     g.traverse(m => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } });
