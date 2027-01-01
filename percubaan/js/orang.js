@@ -130,7 +130,7 @@ function bina(kumpulan, { wajah, pakaian, senjata = 'raifel-no4', warnaBaju = nu
   const semua = {}, { nada } = akar.getObjectByName('kulit_' + wajah).userData;
   akar.traverse((m) => { if (m.isMesh) semua[m.name] = m; });
   for (const n in semua) if (!pakai.includes(n)) semua[n].removeFromParent();
-  const seragam = kumpulan === 'kampung' ? ['baju_melayu'] : ['baju', 'seluar'], warna = {}, kulitJala = pakai.map((n) => {
+  const seragam = { kampung: ['baju_melayu'], wanita: ['kebaya'] }[kumpulan] || ['baju', 'seluar'], warna = {}, kulitJala = pakai.map((n) => {
     if (!semua[n]) throw new Error('orang.js: ' + kumpulan + ' tiada ' + n);
     return semua[n];
   });

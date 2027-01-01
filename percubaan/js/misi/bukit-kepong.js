@@ -42,7 +42,7 @@ if (new URLSearchParams(location.search).get('asal') !== '1') window.MISI['bukit
       selatan: { x: -12, z: -6, label: 'Kubu pasir selatan' },
       timur: { x: 13.4, z: -17.5, label: 'Kubu pasir timur' },
       sungai: { x: 12.9, z: -26, label: 'Kubu tepi sungai' },
-      keluarga: { x: 3, z: -14.3, label: 'Tangga berek' }
+      keluarga: { x: 5.83, z: -13.1, label: 'Tangga berek' } // kaki tangga timur: paling dekat dengan kubu tempat pemain bermula
     },
     // tempat pemain bermula, dan bermula semula pada setiap peringkat
     mula: { 0: { x: 0, z: -14.8 }, 1: { x: -12, z: -7.6 }, 2: { x: 12.2, z: -17.5 }, 3: { x: 12.2, z: -17.5 }, 4: { x: 12.4, z: -25.4 }, 5: { x: 12.4, z: -25.4 } },
@@ -63,7 +63,7 @@ if (new URLSearchParams(location.search).get('asal') !== '1') window.MISI['bukit
     orang: {
       jamil: { x: -13.9, z: -8.5 }, konstabel_a: { x: -8.6, z: -21.1, y: 1.1 }, konstabel_b: { x: -10.1, z: -8.2 },
       yassin: { x: -13.7, z: -17.4 }, tambahan_a: { x: -13.5, z: -15.7 }, tambahan_b: { x: 13.4, z: -6.4 },
-      isteri: { x: 4.4, z: -14 }, ibu: { x: 2.4, z: -14 }, budak_l: { x: 3, z: -13.9 }, budak_p: { x: 3.6, z: -14 }
+      isteri: { x: 7.1, z: -13.3 }, ibu: { x: 4.9, z: -13.3 }, budak_l: { x: 5.6, z: -13.4 }, budak_p: { x: 6.35, z: -13.3 } // di kaki tangga berek
     },
     // orang berlari dalam garis lurus dari satu titik ke titik seterusnya
     laluanKeluarga: [{ x: 9.4, z: -14.8 }, { x: 9.4, z: -33.6 }],
@@ -296,7 +296,7 @@ if (new URLSearchParams(location.search).get('asal') !== '1') window.MISI['bukit
         G.rakan.forEach(r => { if (r.y > 0.5) lari(r, SUSUN.laluanAnjung); });
         G.zon.push({
           x: G.posisi.keluarga.x, z: G.posisi.keluarga.z, r: 2.4, label: 'Bantu keluarga keluar',
-          aktif: () => G.peringkat === 3 && !G.keluargaKeluar,
+          aktif: () => G.peringkat === 3 && !G.keluargaKeluar && memandangBerek(),
           lakukan: () => {
             G.keluargaKeluar = true; window.Bunyi.klik('ui');
             keluargaLari();
@@ -348,6 +348,13 @@ if (new URLSearchParams(location.search).get('asal') !== '1') window.MISI['bukit
       }
     }
   ];
+
+  // Balai yang terbakar berada di belakang pemain yang memandang berek. Mesej itu tidak boleh muncul di hadapan api, seolah-olah keluarga berada di dalamnya.
+  // Arah diukur ke satu titik di dalam berek, di belakang tangga, supaya arahnya jelas walaupun pemain berdiri di kaki tangga.
+  function memandangBerek() {
+    const t = G.posisi.keluarga, dx = t.x - G.pemain.x, dz = t.z + 1.6 - G.pemain.z;
+    return (-Math.sin(G.yaw) * dx - Math.cos(G.yaw) * dz) / Math.hypot(dx, dz) > Math.cos(PI / 4);
+  }
 
   // Enjin menggerakkan orang terus ke satu tujuan. Berikan titik seterusnya sebelum dia sampai, supaya dia tidak berhenti di tengah jalan.
   function lari(r, titik) { r.laluan = titik.slice(); r.tuju = r.laluan.shift(); }

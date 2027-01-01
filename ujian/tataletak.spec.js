@@ -72,11 +72,37 @@ test.describe('susun atur mengikut peta', () => {
     expect(h).toEqual({ salah: [], cukup: true });
   });
 
+  test('mesej bantu keluarga muncul hanya apabila pemain memandang berek, dan penandanya di tangga berek', async ({ p }) => {
+    await mula(p); await p.kePeringkat(3); await p.maju(200);
+    const h = await p.keadaan(() => {
+      const { S, G, dekat } = window.__L, { guna } = window.__uji, { berek, balai } = S.bina, t = S.posisi.keluarga, kotak = balai.kotak[0], h = { kosong: [], salah: [], bil: 0 };
+      // tiga tangga: di tengah barisan, dan sepertiga panjangnya ke kiri dan ke kanan (alat/model/bangunan.py)
+      h.tangga = Math.min(...[-1, 0, 1].map((k) => Math.hypot(t.x - (berek.x + k * berek.w / 3), t.z - (berek.z - berek.d / 2 - 0.73)))); // jarak penanda dari kaki tangga
+      h.penanda = [G.objektif.sasaran.x === t.x, G.objektif.sasaran.z === t.z];
+      const teks = () => { const e = document.getElementById('petunjuk'); return e.hidden ? '' : e.textContent; };
+      const pandang = (x, z, tx, tz) => { Object.assign(G.pemain, { x, z, vx: 0, vz: 0, kebal: 99, nyawa: 100 }); G.yaw = Math.atan2(x - tx, z - tz); window.__maju(17); return teks(); };
+      const api = []; for (let i = 0; i <= 6; i++) api.push([kotak.x0 + (kotak.x1 - kotak.x0) * i / 6, kotak.z1], [kotak.x0, kotak.z0 + (kotak.z1 - kotak.z0) * i / 6], [kotak.x1, kotak.z0 + (kotak.z1 - kotak.z0) * i / 6]);
+      for (let x = t.x - 2; x <= t.x + 2; x += 0.5) for (let z = -15; z <= -13; z += 0.5) {
+        const d = Math.hypot(x - t.x, z - t.z); if (d > 2.2 || dekat(x, z) < 0.35) continue;
+        h.bil++;
+        for (const [ax, az] of api) { const m = pandang(x, z, ax, az); if (m) h.salah.push([x, z, ax, az, m]); guna(); if (G.keluargaKeluar) { h.salah.push('E berfungsi'); G.keluargaKeluar = false; } }
+        if (d > 1.4 && z < -13.2) { const m = pandang(x, z, t.x, t.z); if (m !== '[E] Bantu keluarga keluar') h.kosong.push([x, z, m]); }
+      }
+      pandang(t.x, t.z - 1.8, t.x, t.z); guna(); h.keluar = G.keluargaKeluar;
+      // mereka muncul di kaki tangga, di hadapan pemain, bukan di dalam pandangannya
+      h.hadapan = [...G.keluarga, G.rakan.at(-1)].map((k) => Math.hypot(k.x - t.x, k.z - t.z) < 1.9 && Math.hypot(k.x - t.x, k.z - t.z + 1.8) > 1);
+      return h;
+    });
+    expect(h.tangga).toBeLessThan(0.3); expect(h.penanda).toEqual([true, true]); expect(h.bil).toBeGreaterThan(12);
+    expect(h.salah.slice(0, 5)).toEqual([]); expect(h.kosong).toEqual([]);
+    expect(h.keluar).toBe(true); expect(h.hadapan).toEqual([true, true, true, true]);
+  });
+
   test('laluan keluarga dan isteri tidak melalui dinding, kubu atau kawat', async ({ p }) => {
     await mula(p);
     const h = await p.keadaan(() => {
       const { S, G, dekat, silang } = window.__L, { API, maju } = { API: window.__uji.API, maju: window.__maju }, salah = [], pagar = [...S.pagar, ...S.pagarPutus];
-      G.pemain.kebal = 1e9; G.peringkat = 2; API.seterusnya(); Object.assign(G.pemain, S.posisi.keluarga); maju(50); window.__uji.guna(); maju(20);
+      G.pemain.kebal = 1e9; G.peringkat = 2; API.seterusnya(); Object.assign(G.pemain, S.posisi.keluarga); G.yaw = Math.PI; maju(50); window.__uji.guna(); maju(20);
       const anjung = G.rakan.find((r) => r.nama === 'Konstabel' && r.laluan), lari = [...G.keluarga, G.rakan.at(-1), anjung], henti = lari.map(() => 0), dahulu = lari.map((r) => [r.x, r.z]);
       let saat = 0;
       for (; saat < 25 && lari.some((r) => r.tuju || r.selepas || r.laluan.length); saat += 0.05) {

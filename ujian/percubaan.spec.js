@@ -419,7 +419,7 @@ test.describe('pelakon dalam misi', () => {
     const h = await p.keadaan(async () => {
       const { G: g, API, guna } = window.__uji, G = g(), h = { musuh: G.musuh.map((m) => [!!m.o.nyata, m.o.kumpulan]), rakan: G.rakan.map((r) => !!r.o.nyata) };
       const maju = (n, siap = () => false) => { for (let i = 0; i < n && !siap(); i++) { document.querySelector('#lapisCatatan.aktif button')?.click(); G.pemain.kebal = 9; window.__maju(100); } };
-      G.peringkat = 2; API.seterusnya(); Object.assign(G.pemain, G.misi.susun.posisi.keluarga); maju(10); guna(); maju(5);
+      G.peringkat = 2; API.seterusnya(); Object.assign(G.pemain, G.misi.susun.posisi.keluarga); G.yaw = Math.PI; maju(10); guna(); maju(5);
       h.keluarga = G.keluarga.map((k) => [!!k.o.nyata, k.o.wajah, !!k.o.senjata]);
       const isteri = G.rakan.at(-1); h.isteri = [isteri.nama, !!isteri.o.nyata, isteri.o.wajah, !!isteri.o.senjata];
       G.peringkat = 4; API.seterusnya(); maju(5);
@@ -461,10 +461,22 @@ test.describe('pelakon dalam misi', () => {
     for (const [nama, ruang] of Object.entries(h)) expect(ruang, nama).toBeGreaterThan(0.28); // separuh tebal karung, dan tebal lutut
   });
 
+  test('baju isteri anggota polis tidak menyerupai warna kulitnya dalam cahaya api', async ({ p }) => {
+    await p.buka({ akar: PERCUBAAN });
+    await p.mula('darurat');
+    const nisbah = await p.keadaan(() => {
+      const G = window.__uji.G(), h = []; G.peringkat = 2; window.__uji.API.seterusnya(); Object.assign(G.pemain, G.misi.susun.posisi.keluarga); G.yaw = Math.PI; window.__maju(100); window.__uji.guna(); window.__maju(100);
+      G.rakan.at(-1).o.g.traverse((m) => { if (m.isMesh && m.material.name === 'kebaya') h.push(m.material.color.r / m.material.color.b); });
+      return h;
+    });
+    expect(nisbah.length).toBeGreaterThan(0);
+    for (const n of nisbah) expect(n).toBeLessThan(0.8); // kulit lebih merah daripada biru; kain mesti sebaliknya, supaya cahaya api yang jingga tidak menyamakan kedua-duanya
+  });
+
   test('keluarga dan rakan berlari mengelilingi karung pasir di tepi sungai, bukan menembusinya atau satu sama lain', async ({ p }) => {
     await p.buka({ akar: PERCUBAAN });
     await p.mula('darurat'); await p.kePeringkat(3);
-    await p.keadaan(() => { const G = window.__uji.G(); Object.assign(G.pemain, G.misi.susun.posisi.keluarga, { kebal: 99 }); });
+    await p.keadaan(() => { const G = window.__uji.G(); Object.assign(G.pemain, G.misi.susun.posisi.keluarga, { kebal: 99 }); G.yaw = Math.PI; });
     await p.maju(600);
     const h = await p.keadaan(() => {
       const G = window.__uji.G(), kubu = Object.values(G.misi.susun.kubu), hasil = {};
@@ -1557,7 +1569,7 @@ test.describe('semua grafik disediakan sebelum permainan bermula', () => {
         const kad = document.querySelector('#lapisCatatan.aktif button'); if (kad) kad.click();
         g.pemain.kebal = 9;
         const s = g.objektif.sasaran; if (s) { g.pemain.x = s.x; g.pemain.z = s.z; }
-        if (g.zonAktif) guna();
+        if (g.zonAktif) guna(); else if (s) g.yaw += 0.6; // pandang sekeliling: sesetengah mesej muncul hanya apabila pemain memandang ke arahnya
         g.musuh.forEach((m) => { if (['mara', 'berlindung', 'serbu'].includes(m.keadaan) && Math.random() < 0.05) bunuh(m, true); });
         window.__maju(100);
         if (i % 10 === 0) semak(g);

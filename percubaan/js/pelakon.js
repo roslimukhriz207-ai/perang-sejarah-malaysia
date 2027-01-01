@@ -16,7 +16,7 @@ const WATAK = { // wajah -> [kumpulan, rupa]
   konstabel_b: ['polis', { pakaian: POLIS, topi: false }], // dikejutkan oleh serangan, tidak sempat memakai songkok
   tambahan_a: ['tambahan', { pakaian: TAMBAHAN }],
   tambahan_b: ['tambahan', { pakaian: TAMBAHAN }],
-  isteri: ['wanita', { pakaian: ['kebaya', 'sarung_b'] }],
+  isteri: ['wanita', { pakaian: ['kebaya', 'sarung_b'], warnaBaju: '#4a6f7c' }], // biru: kain berwarna krim kelihatan seperti kulit dalam cahaya api
   ibu: ['wanita', { pakaian: ['baju_kurung', 'sarung', 'selendang'], senjata: null }],
   budak_l: ['budak_l', { pakaian: ['baju', 'seluar_pendek'], senjata: null }],
   budak_p: ['budak_p', { pakaian: ['gaun'], senjata: null }],
