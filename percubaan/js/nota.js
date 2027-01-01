@@ -44,8 +44,8 @@ misi.penutup[halaman(misi.penutup, '23 Februari 1950, pagi')].teks = 'Dalam peri
 
 // Halaman Tentang dalam web/index.html menyatakan semua seni dicipta khas. Itu tidak lagi benar bagi misi ini (lihat docs/ASET.md).
 const KHAS = 'Semua seni, watak dan bunyi dalam permainan ini dicipta khas.', kredit = [...document.querySelectorAll('#skrinTentang p')].find((p) => p.textContent.includes(KHAS));
-if (!kredit) throw new Error('nota.js: kredit dalam halaman Tentang sudah berubah');
-kredit.textContent = kredit.textContent.replace(KHAS, 'Sebahagian bahan grafik misi Malam di Bukit Kepong, seperti tekstur tanah, kayu dan kain serta bentuk asas badan, kulit dan rambut, datang daripada Poly Haven dan komuniti MakeHuman (lesen CC0). Seni lain, watak dan bunyi dicipta khas.');
+// halaman lama yang disimpan pelayar mungkin mempunyai ayat lain; itu bukan sebab untuk menghentikan permainan (ujian memeriksa teksnya)
+if (kredit) kredit.textContent = kredit.textContent.replace(KHAS, 'Sebahagian bahan grafik misi Malam di Bukit Kepong, seperti tekstur tanah, kayu dan kain serta bentuk asas badan, kulit dan rambut, datang daripada Poly Haven dan komuniti MakeHuman (lesen CC0). Seni lain, watak dan bunyi dicipta khas.');
 
 // Nota ini sentiasa terbuka, juga bagi pemain yang sudah ada kemajuan tersimpan. Dipanggil oleh menu.js (lihat alat/bina.mjs).
 window.Percubaan.sediaCatatan = (data) => { if (!data.catatan.includes(DIREKA.id)) data.catatan.unshift(DIREKA.id); };

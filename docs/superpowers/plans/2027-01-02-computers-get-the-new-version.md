@@ -14,7 +14,8 @@ Design approved by the owner in chat on 1 January 2027: "yes, computers get the 
 
 ## Decisions
 
-- **One address.** The main page decides before it loads any game code. Its rule for "phone" is the one `web/js/menu.js` already uses: a coarse main pointer and no mouse. Android, iPhone and iPad are also phones when they have a pen or a mouse, because the promise is that phones keep the old game. A computer without WebGL 2, or where the new engine fails to start, gets the old game too.
+- **One address.** The main page decides before it loads any game code. Its rule for "phone" is the one `web/js/menu.js` already uses: a coarse main pointer and no mouse. Android, iPhone and iPad are also phones when they have a pen or a mouse, because the promise is that phones keep the old game. Large tablets call themselves computers, so touch screens that are not Windows or ChromeOS count as tablets, also with a trackpad. A computer without WebGL 2, or where the new engine fails to start, gets the old game too; a failed download is tried again on the next visit.
+- **A way back.** Bukit Kepong is a 64 to 71 MB download on the new engine; it was part of a 0.3 MB game before. The loading screen offers the old version (`?enjin=lama`), so nobody loses the mission because of a slow connection or computer.
 - **`web/` does not change**, so the Android app and the phone game stay byte for byte the same. The page that decides is made by `alat/bina.mjs`.
 - **The old trial address keeps working.** `/percubaan/` sends people to the main page.
 - **Progress is kept.** Both versions use the saved game `perangSejarah.v1`. Notes and finished missions from the trial's own save are added to it once.

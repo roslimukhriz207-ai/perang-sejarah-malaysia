@@ -40,7 +40,7 @@ Senjata Bukit Kepong: raifel Lee-Enfield (bolt-action) dan senapang Sten. Kawala
 ## Nota reka bentuk
 
 ### Gaya visual
-Rujukan kualiti: penembak tentera sinematik yang realistik (malam, api, kilat muncung, kabus sungai, hutan getah). Semua seni, watak, peta dan jenama dicipta khas di sini; tiada aset, nama atau reka letak yang disalin daripada mana-mana permainan sedia ada. Grafik dijana dengan kod (three.js) supaya permainan kecil dan boleh dimainkan di telefon tanpa internet.
+Rujukan kualiti: penembak tentera sinematik yang realistik (malam, api, kilat muncung, kabus sungai, hutan getah). Seni, watak, peta dan jenama dicipta khas di sini; tiada aset, nama atau reka letak yang disalin daripada mana-mana permainan sedia ada. Grafik dijana dengan kod (three.js) supaya permainan kecil dan boleh dimainkan di telefon tanpa internet. Pada komputer, misi Bukit Kepong juga memakai tekstur daripada Poly Haven dan bentuk badan daripada MakeHuman (CC0), disenaraikan dalam [docs/ASET.md](docs/ASET.md).
 
 Grafik sinematik (tetapan kualiti Sederhana dan Tinggi): pencahayaan HDR dengan cahaya kembang (bloom), gred warna filem, vignet, bijian filem dan FXAA (fail tambahan rasmi three.js r128 dalam `web/js/tambahan/`, lesen MIT); tekstur PBR dengan peta normal yang dijana dengan kod (papan, zink, atap nipah, laterit, tanah, karung pasir, kulit kayu, kain, kayu senjata); pantulan persekitaran pada logam; daun dan rumput yang bergoyang ditiup angin; awan, cahaya bulan dan kabus rendah. Kualiti Rendah mematikan semua kesan ini supaya telefon lama masih lancar.
 
@@ -84,7 +84,7 @@ Cerita disampaikan melalui watak dalam peristiwa sebenar, dengan tarikh dan temp
 
 ## Versi komputer
 
-Satu alamat, dua versi. Komputer mendapat enjin baharu, dengan misi *Malam di Bukit Kepong* dalam grafik nyata. Telefon, tablet dan komputer tanpa WebGL 2 mendapat permainan asal dalam `web/`, begitu juga aplikasi Android. Halaman utama memilihnya sebelum apa-apa kod permainan dimuat turun (`percubaan/js/pilih.js`). Jika enjin baharu gagal dimulakan, permainan asal dibuka.
+Satu alamat, dua versi. Komputer mendapat enjin baharu, dengan misi *Malam di Bukit Kepong* dalam grafik nyata. Telefon, tablet dan komputer tanpa WebGL 2 mendapat permainan asal dalam `web/`, begitu juga aplikasi Android. Halaman utama memilihnya sebelum apa-apa kod permainan dimuat turun (`percubaan/js/pilih.js`). Jika enjin baharu gagal dimulakan, permainan asal dibuka. Pemain juga boleh memilih versi lama dalam skrin memuat, atau dengan `?enjin=lama` pada alamat.
 
 Lima misi lain kelihatan sama pada kedua-dua enjin (`ujian/cahaya.spec.js`). Alamat percubaan yang lama, `/percubaan/`, membawa pemain ke halaman utama.
 
@@ -94,7 +94,7 @@ Lima misi lain kelihatan sama pada kedua-dua enjin (`ujian/cahaya.spec.js`). Ala
 - Balai, berek dan bot polis terbakar menjelang subuh (`percubaan/js/api.js`), kemudian langit cerah dan kabus naik di sungai (`percubaan/js/sungai.js`, `percubaan/js/malam.js`). Tiada sesiapa ditunjukkan di dalam atau di tepi api.
 - Tekan **F3** semasa bermain untuk melihat kelajuan. Baris kedua ialah purata 10 saat terakhir bermain, dan nilainya kekal semasa jeda. Panel itu juga mempunyai ujian kelajuan 60 saat. Ujian itu juga menyenaraikan setiap kali permainan tersekat. Keputusannya tidak dihantar ke mana-mana.
 - **Ketajaman automatik** (`percubaan/js/tajam.js`): bilangan titik yang dilukis disesuaikan supaya permainan kekal lancar. Kualiti permulaan dipilih mengikut kad grafik (`percubaan/js/kad.js`), kecuali jika pemain sudah menyimpan pilihannya.
-- Kemajuan pemain daripada permainan asal dan daripada salinan percubaan kekal (`percubaan/js/simpanan.js`). Kualiti *Tinggi* yang disimpan oleh permainan asal tidak dibawa, kerana ia terlalu berat bagi enjin baharu pada kebanyakan komputer riba.
+- Kemajuan pemain daripada permainan asal dan daripada salinan percubaan kekal (`percubaan/js/simpanan.js`). Permainan asal menyimpan kualiti *Tinggi* untuk semua komputer, yang terlalu berat bagi enjin baharu pada kebanyakan komputer riba, jadi kualiti diturunkan mengikut kad grafik.
 - Tambah `?asal=1` pada alamat untuk melihat grafik asal dalam enjin yang sama. `node alat/gambar.mjs` mengambil gambar sebelum dan selepas ke `binaan/gambar/`; `node alat/gambar.mjs binaan/gambar jamil` mengambil satu adegan sahaja.
 - Model dibina dengan skrip Blender dalam `alat/model/`, kemudian dimampatkan ke `percubaan/aset/` dengan `node alat/model/mampat.mjs <nama>`. Sumber, pencipta dan lesen setiap fail ada dalam [docs/ASET.md](docs/ASET.md). Rujukan sejarahnya ada dalam [docs/rujukan/bukit-kepong.md](docs/rujukan/bukit-kepong.md).
 
