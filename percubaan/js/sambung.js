@@ -22,6 +22,9 @@ const asal = new URLSearchParams(location.search).get('asal') === '1';
 const perlu = ['polis', 'tambahan', 'penyerang', 'wanita', 'budak_l', 'budak_p', 'kampung', 'raifel-no4', 'sten', 'bren', 'tangan', 'karung', 'rumput',
   'balai', 'berek', 'dapur', 'pejabat', 'rumah', 'rumah_jauh', 'jeti', 'sampan', 'bot', 'balak', 'tong', 'tunggul', 'kereta', 'peti', 'peti_sten', 'tiang_pagar', 'tiang_lampu', 'tiang_pelita', 'pelita',
   'nyala', 'asap', 'atap-warna', 'atap-normal', 'kulit-warna', 'kulit-normal', 'pokok', ...['ranting', 'jauh', 'kulit_getah', 'kulit_kelapa'].flatMap((n) => [n + '-warna', n + '-normal']), ...['laterit', 'rumput', 'daun', 'papan', 'zink'].flatMap((n) => [n + '-warna', n + '-normal', n + '-arm'])];
+// kualiti rendah dilukis tanpa tekstur timbul pada tanah dan bangunan
+const PENUH = ['laterit', 'rumput', 'daun', 'papan', 'zink', 'atap', 'kulit'].map((n) => n + '-normal');
+const perluBagi = (kualiti) => (kualiti === 'rendah' ? perlu.filter((n) => !PENUH.includes(n)) : perlu);
 Object.assign(window.Percubaan, { asal, perlu });
 
 const P = window.Permainan, mulaAsal = P.mula, hentiAsal = P.henti;
@@ -44,9 +47,10 @@ function ulangPanduan() {
 
 P.mula = (opsyen, cb) => {
   batal();
-  if (asal || opsyen.misi !== 'bukit-kepong' || perlu.every(Aset.ada)) return mulaAsal(opsyen, cb);
+  const fail = perluBagi(opsyen.kualiti);
+  if (asal || opsyen.misi !== 'bukit-kepong' || fail.every(Aset.ada)) return mulaAsal(opsyen, cb);
   const ini = muatan = new AbortController();
-  const cuba = () => Aset.muat(perlu, { kemajuan: (d, j) => { if (muatan === ini) Pemuat.kemajuan(d, j); }, isyarat: ini.signal }).then(() => {
+  const cuba = () => Aset.muat(fail, { kemajuan: (d, j) => { if (muatan === ini) Pemuat.kemajuan(d, j); }, isyarat: ini.signal }).then(() => {
     if (muatan !== ini) return;
     muatan = null;
     Pemuat.tutup();

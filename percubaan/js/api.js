@@ -52,7 +52,7 @@ function tempatAsap(R, banyak) {
   };
   tiang(BALAI, 44, () => [-5.5 + R() * 11, 5.4 + R() * 1.2, -21 + (R() - 0.5) * 3.4], 10.5, 9, 3.1, 0.12);
   tiang(BEREK, 36, () => [-6.5 + R() * 14, 4.6 + R(), -10.25 + (R() - 0.5) * 2], 9.0, 8.5, 2.9, 0.12);
-  tiang(BOT, 18, () => [G.sungai.bot.position.x, 0.3 + R() * 0.4, G.sungai.bot.position.z + (R() - 0.5) * 3], 4.6, 6.5, 2.2, 0.15);
+  tiang(BOT, 34, () => [G.sungai.bot.position.x, 0.3 + R() * 0.4, G.sungai.bot.position.z + (R() - 0.5) * 3], 4.6, 6.5, 2.2, 0.15);
   return t;
 }
 
@@ -134,15 +134,17 @@ void main() {
   p.xz += uAngin * (0.5 * saat + 0.16 * saat * saat) + vec2(sin(iC.y * 40.0 + uMasa * 0.3), cos(iC.y * 23.0 + uMasa * 0.23)) * a * 1.3;
   float saiz = mix(iB.x, iB.y, pow(a, 0.75));
   vec4 mv = viewMatrix * vec4(p, 1.0);
-  mv.xy += position.xy * saiz;
+  // setiap kepulan dicondongkan berlainan, supaya kepulan yang berturutan tidak kelihatan seperti cap yang sama
+  float condong = (fract(iC.y * 7.13) - 0.5) * 1.7, sc = sin(condong), cc = cos(condong);
+  mv.xy += vec2(position.x * cc - position.y * sc, position.x * sc + position.y * cc) * saiz;
   gl_Position = projectionMatrix * mv;
   float n = min(a * 63.0, 62.99), f = floor(n);
   vec2 q = vec2(iC.y < 0.5 ? 0.5 - position.x : 0.5 + position.x, position.y + 0.5);
   vPetak = vec4(petak(q, f), petak(q, f + 1.0));
   float j = -mv.z * uKabut;
   // x: campuran bingkai; y: cahaya api dari bawah; z: kabus; w: cahaya langit
-  vNilai = vec4(n - f, exp(-saat * iC.x / 7.5) * v, exp(-j * j), 1.0);
-  vTebal = k * iC.w * smoothstep(0.0, 0.10, a) * (1.0 - smoothstep(0.35, 1.0, a)) * smoothstep(2.0, 7.0, -mv.z);
+  vNilai = vec4(n - f, exp(-saat * iC.x / pilih(vec3(7.5, 7.5, 2.6), iA.w)) * v * pilih(vec3(1.0, 1.0, 0.55), iA.w), exp(-j * j), 1.0);
+  vTebal = k * iC.w * smoothstep(0.0, 0.20, a) * (1.0 - smoothstep(0.35, 1.0, a)) * smoothstep(2.0, 7.0, -mv.z);
 }`;
 const ASAP_F = `
 uniform sampler2D uPeta;
@@ -155,7 +157,7 @@ varying float vTebal;
 void main() {
   vec4 c = mix(texture2D(uPeta, vPetak.xy), texture2D(uPeta, vPetak.zw), vNilai.x);
   float tebal = c.a * vTebal * 0.72;
-  vec3 warna = vec3(0.42, 0.13, 0.034) * (c.r * (0.3 + 0.7 * c.r) * vNilai.y * uKelip) + uLangit * (0.25 + 0.75 * c.g);
+  vec3 warna = vec3(0.34, 0.105, 0.028) * (c.r * (0.3 + 0.7 * c.r) * vNilai.y * uKelip) + uLangit * (0.25 + 0.75 * c.g);
   gl_FragColor = vec4(mix(uKabutWarna, warna, vNilai.z) * tebal, tebal);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>

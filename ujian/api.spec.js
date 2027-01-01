@@ -143,17 +143,37 @@ test.describe('api di Bukit Kepong', () => {
         let t = 0, k = 0; for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) { t += U.terang(d, (y * w + x) * 4); k++; }
         return [n, t / k];
       }));
-      // bahagian lereng bumbung balai yang tembus: pikselnya sama seperti gambar tanpa balai
+      // bahagian lereng bumbung balai yang tembus: papan ungu terang di belakang balai kelihatan melaluinya
+      const papan = new T.Mesh(new T.PlaneGeometry(60, 40), new T.MeshBasicMaterial({ color: 0xff00ff, side: T.DoubleSide, fog: false })); papan.position.set(0, 15, -16.2); papan.visible = false; G.scene.add(papan);
       const lubang = () => {
-        const api = ['nyala', 'asap', 'bara'].flatMap((n) => G.scene.getObjectsByProperty('name', n)), ambil = () => { U.pandang(-1, -34, 0, -21, 0.05); G.masaBertahan = 9; return U.gambar(); };
-        api.forEach((o) => { o.material.visible = false; }); const ada = ambil(); G.balai.group.visible = false; const tiada = ambil(); G.balai.group.visible = true; api.forEach((o) => { o.material.visible = true; });
-        const s = [[-2.8, 4.1, -24.5], [2.8, 4.9, -22.6]].map((q) => { const v = new T.Vector3(...q).project(G.camera); return [(v.x + 1) / 2 * ada.w, (1 - v.y) / 2 * ada.h]; }); let n = 0, sama = 0;
-        for (let y = s[1][1] | 0; y < s[0][1]; y++) for (let x = s[1][0] | 0; x < s[0][0]; x++) { const i = (y * ada.w + x) * 4; n++; sama += [0, 1, 2].every((k) => Math.abs(ada.d[i + k] - tiada.d[i + k]) < 8); }
-        return sama / n;
+        const api = ['nyala', 'asap', 'bara'].flatMap((n) => G.scene.getObjectsByProperty('name', n));
+        U.pandang(-1, -34, 0, -21, 0.05); G.masaBertahan = 9; papan.visible = true; api.forEach((o) => { o.material.visible = false; }); const ada = U.gambar(); papan.visible = false; api.forEach((o) => { o.material.visible = true; });
+        const s = [[-2.8, 4.1, -24.5], [2.8, 4.9, -22.6]].map((q) => { const v = new T.Vector3(...q).project(G.camera); return [(v.x + 1) / 2 * ada.w, (1 - v.y) / 2 * ada.h]; }); let n = 0, tembus = 0;
+        for (let y = s[1][1] | 0; y < s[0][1]; y++) for (let x = s[1][0] | 0; x < s[0][0]; x++) { const [r, g, b] = ada.d.subarray((y * ada.w + x) * 4); n++; tembus += r - g > 70 && b - g > 70; }
+        return tembus / n;
       };
       U.api(0, 0); U.maju(200); hasil.dahulu = warna(); hasil.lubangDahulu = lubang(); U.api(1, 1); U.maju(4000); hasil.kemudian = warna(); hasil.lubang = lubang(); return hasil;
     });
     expect(h.lubangDahulu, JSON.stringify(h)).toBeLessThan(0.05); expect(h.lubang, JSON.stringify(h)).toBeGreaterThan(0.2); expect(h.lubang, JSON.stringify(h)).toBeLessThan(0.9);
     for (const n of ['balai', 'berek', 'bot']) expect(h.kemudian[n], n + ' ' + JSON.stringify(h)).toBeLessThan(h.dahulu[n] * 0.7);
+  });
+
+  test('dinding yang sedang terbakar menunjukkan garis bara yang nipis, bukan tompok bercahaya', async ({ p }) => {
+    await p.buka({ akar: PERCUBAAN, kualiti: 'sederhana' });
+    await p.mula('darurat');
+    await sedia(p);
+    const h = await p.keadaan(() => {
+      const U = window.__api, { G, T } = U, api = ['nyala', 'asap', 'bara'].flatMap((n) => G.scene.getObjectsByProperty('name', n));
+      G.peringkat = 3; G.misi.peringkat[3].mula(); U.maju(4000);
+      return [0.4, 0.45, 0.5, 0.55, 0.6, 0.7].map((v) => {
+        U.api(v, 0); U.maju(200); U.pandang(-1, -34, 0, -21, 0.05);
+        api.forEach((o) => { o.material.visible = false; }); const { w, h, d } = U.gambar(); api.forEach((o) => { o.material.visible = true; });
+        // jalur dinding di bawah tingkap balai
+        const s = [[-6.5, 1.25, -25.05], [6.5, 1.8, -25.05]].map((q) => { const t = new T.Vector3(...q).project(G.camera); return [(t.x + 1) / 2 * w, (1 - t.y) / 2 * h]; }), x0 = Math.min(s[0][0], s[1][0]), x1 = Math.max(s[0][0], s[1][0]);
+        let n = 0, oren = 0; for (let y = s[1][1] | 0; y < s[0][1]; y++) for (let x = x0 | 0; x < x1; x++) { const i = (y * w + x) * 4; n++; oren += d[i] - d[i + 2] > 110; }
+        return [v, +(oren / n).toFixed(3)];
+      });
+    });
+    for (const [v, oren] of h) expect(oren, `api ${v} ${JSON.stringify(h)}`).toBeLessThan(0.05);
   });
 });

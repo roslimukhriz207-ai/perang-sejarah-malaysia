@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { Aset } from './aset.js';
 import { Pantulan } from './pantulan.js';
 import { Pokok } from './pokok.js';
+import { Sungai } from './sungai.js';
 
 const D = window.Dunia, kubuAsal = D.binaKubuPasir, rumputAsal = D.binaRumput;
 const landai = (x, a, b) => { const t = Math.min(Math.max((x - a) / (b - a), 0), 1); return t * t * (3 - 2 * t); };
@@ -190,7 +191,7 @@ function bahanTanah(pokok, penuh) {
 function tanah(scene, G) {
   const o = scene.getObjectByName('tanah');
   o.material = bahanTanah(G.pokok.senarai, G.kualiti !== 'rendah');
-  if (susun.sungai) tebing(scene, o.material);
+  if (susun.sungai) { tebing(scene, o.material); scene.getObjectByName('seberang').material = o.material; Sungai.bina(G, susun.sungai); }
   return o;
 }
 

@@ -1,6 +1,7 @@
 // Malam tanpa bulan di Bukit Kepong: cahaya datang dari dua pelita, bintang dan api sahaja.
 // Enjin mengira semula suasana pada setiap bingkai mulai peringkat 4, jadi yang diubah di sini ialah masukannya.
 import * as THREE from 'three';
+import { Sungai } from './sungai.js';
 const D = window.Dunia;
 
 const MALAM = { kabut: '#070b12', atas: '#04070e', ufuk: '#0a121e', hemiL: '#26354f', hemiT: '#0c0f08', hemi: 0.85, bulan: '#8fa3c8', bulanI: 0.10, tumpat: 0.016 };
@@ -59,17 +60,43 @@ function sediaPelita(permainan) {
   G.pelita = [...nyala, ...padam];
 }
 
+// Fajar terbit di timur sahaja: jalur cahaya rendah yang sejuk pada mulanya, kemudian jingga di tempat matahari akan terbit. Langit barat kekal kebiruan.
+// Warnanya dalam ruang yang sama dengan langit enjin, yang dipangkatkan 2.2 pada akhir shader.
+const { uFajar, uTimur } = Sungai, SEJUK = new THREE.Color().setRGB(0.36, 0.40, 0.48), JINGGA = new THREE.Color().setRGB(0.46, 0.27, 0.12);
+function langitFajar(m) {
+  Object.assign(m.uniforms, { uFajar, uTimur });
+  m.fragmentShader = Sungai.FAJAR + m.fragmentShader
+    .replace('void main(){ float y=vD.y;', 'void main(){ float y=vD.y; float timur = timurF(vD); vec3 uUfukA = ufukF(uUfuk, uAtas, timur);')
+    .replace('mix(uUfuk,uAtas,', 'mix(uUfukA,uAtas,').replace('mix(uUfuk,uBawah,', 'mix(uUfukA,uBawah,')
+    .replace(' gl_FragColor', ' c += cahayaF(timur, y);\n gl_FragColor');
+  m.needsUpdate = true;
+}
+function fajar() {
+  const t = G.jelajah ? 0 : G.subuh;
+  uTimur.value = landai(t, 0, 0.3);
+  uFajar.value.copy(SEJUK).lerp(JINGGA, landai(t, 0.15, 0.55)).multiplyScalar(landai(t, 0, 0.14) * (1 - 0.35 * landai(t, 0.7, 1)));
+}
+
 // Dipanggil selepas enjin membina cahaya dan langit.
 function pasang() {
+  fajar(); Sungai.pasang(G);
   if (G.jelajah) return;
   const L = G.langit;
-  L.bintang.material.size = 2; L.bintang.material.color.set(0xd2e4d8); // satu piksel sahaja menjadi titik ungu selepas kesan kanta
+  L.bintang.material.size = 2; // satu piksel sahaja menjadi titik ungu selepas kesan kanta
+  L.bintang.material.color.set(G.pasca ? 0xaabef0 : 0xc3cbe4); // gred warna menghangatkan gambar; warna ini menjadi putih selepasnya
+  Object.defineProperty(L.bintang.material, 'opacity', { get: () => 0.8 * (1 - landai(G.subuh, 0.06, 0.5)), set() {} }); // bintang hilang sebelum matahari terbit
   L.bulan.visible = false; L.cakera.removeFromParent();
+  langitFajar(L.mat);
   Object.defineProperty(L.mat.uniforms.uBulanKuat, 'value', { get: () => 0, set() {} });
   // awan tanpa cahaya bulan hampir hitam; kabus tanah juga tidak lagi berkilat
   const awan = L.mat.uniforms.uAwan.value, kabus = G.kabusTanah && G.kabusTanah.mat.uniforms.uKuat;
   awan.copy = function (c) { return THREE.Color.prototype.copy.call(this, c).multiplyScalar(0.35 + 0.65 * G.subuh); };
+  if (kabus) { const w = G.kabusTanah.mat.uniforms.uWarna.value; w.copy = function (c) { return THREE.Color.prototype.copy.call(this, c).multiplyScalar(0.72); }; w.copy(w); } // putih penuh kelihatan seperti pasir di bawah pokok
   if (kabus) { let kuat = kabus.value; Object.defineProperty(kabus, 'value', { get: () => kuat * (0.3 + 0.7 * G.subuh), set(v) { kuat = v; } }); }
+  // tanpa bulan, sungai memantulkan langit yang hampir hitam; warna enjin dibuat untuk malam berbulan
+  const langitAir = G.air.mat.uniforms.uLangit.value;
+  langitAir.copy = function (c) { return THREE.Color.prototype.copy.call(this, c).multiplyScalar(0.45 + 0.55 * landai(G.subuh, 0, 0.4)); };
+  langitAir.copy(langitAir);
   // kilauan pada sungai ialah pantulan bulan, jadi ia hanya muncul semula bersama cahaya subuh
   const kilau = G.air.mat.uniforms.uKilau, warna = kilau.value.clone(), kini = new THREE.Color();
   Object.defineProperty(kilau, 'value', { get: () => kini.copy(warna).multiplyScalar(landai(G.subuh, 0.5, 0.9)) });
@@ -108,8 +135,9 @@ function bayangSederhana(o) {
 }
 
 function kemaskini() {
+  Sungai.kemaskini(G);
   if (G.jelajah) return;
-  kuatPantulan();
+  kuatPantulan(); fajar();
   // kelipan pelita dalam misi ini lebih lembut daripada kelipan enjin; mulai peringkat 4 enjin menetapkannya semula
   const malam = 2.2 * (1 - G.subuh);
   uJauh.value = KUAT_JAUH[G.kualiti] * (1 - G.subuh) * (1 - Math.min(1, G.apiMaks)); // api menerangi musuh dengan sendirinya

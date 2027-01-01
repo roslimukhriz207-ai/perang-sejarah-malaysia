@@ -106,10 +106,10 @@ if (new URLSearchParams(location.search).get('asal') !== '1') window.MISI['bukit
     // tanah: bahannya, jalan raya dan denai datang daripada latar.js
     const tanah = new T.Mesh(new T.PlaneGeometry(320, 320), D.bahan('tanah', 70, 70));
     tanah.name = 'tanah'; tanah.rotation.x = -PI / 2; tanah.position.set(0, 0, 124); tanah.receiveShadow = bayang; scene.add(tanah);
-    // tanah di seberang sungai; tebing di kedua-dua belah dibina oleh latar.js
+    // tanah di seberang sungai; bahannya dan tebing di kedua-dua belah datang daripada latar.js
     const seberang = new T.Mesh(new T.PlaneGeometry(320, 120, 40, 20), D.bahan('tanah', 60, 22)), ps = seberang.geometry.attributes.position; seberang.material.color.setRGB(0.20, 0.30, 0.13);
     for (let i = 0; i < ps.count; i++) ps.setZ(i, bukit(ps.getX(i), SUSUN.sungai.jauh - 60 - ps.getY(i)));
-    seberang.geometry.computeVertexNormals();
+    seberang.geometry.computeVertexNormals(); seberang.name = 'seberang';
     seberang.rotation.x = -PI / 2; seberang.position.set(0, -0.1, SUSUN.sungai.jauh - 60); scene.add(seberang);
     G.air = D.binaAir(scene, -160, 160, -72, -36, -1.05);
     // bangunan
@@ -230,10 +230,10 @@ if (new URLSearchParams(location.search).get('asal') !== '1') window.MISI['bukit
     // Enjin mengira besar api, bunyi dan cahayanya. Titik-titik api enjin dihantar jauh ke bawah tanah (yBawah), kerana api.js melukis api yang nyata.
     A.binaApi({ id: 'balai', x0: -7, x1: 7, z0: -25, z1: -17, y: 5.2, yBawah: -1000, lampu: { x: 0, y: 6.4, z: -21, warna: 0xff8636, jarak: 38 }, laju: 0.05 });
     A.binaApi({ id: 'berek', x0: -7, x1: 8, z0: -12, z1: -8.5, y: 4.6, yBawah: -1000, lampu: { x: 0.5, y: 5.6, z: -10.25, warna: 0xff8636, jarak: 30 }, laju: 0.045 });
-    A.binaKabusSungai(-40);
   }
 
   // ---------------- peringkat ----------------
+  const CAHAYA_PERTAMA = 0.12; // nilai G.subuh apabila balai terbakar: cahaya pertama, sebelum matahari terbit
   const PERINGKAT = [
     { // 0: bangun
       mula() {
@@ -306,7 +306,8 @@ if (new URLSearchParams(location.search).get('asal') !== '1') window.MISI['bukit
           }
         });
       },
-      kemaskini() {
+      kemaskini(dt) {
+        G.subuh = Math.max(G.subuh, Math.min(CAHAYA_PERTAMA, G.subuh + dt * 0.012)); // langit timur mula cerah
         if (G.keluargaKeluar && pergiKe(G.posisi.sungai, 3)) seterusnya();
       }
     },
@@ -316,11 +317,12 @@ if (new URLSearchParams(location.search).get('asal') !== '1') window.MISI['bukit
         dialog('Sarjan Jamil', 'Bertahan! Subuh hampir tiba. Jangan biarkan mereka sampai ke sungai!', 5);
         mulaGelombang({ jumlah: 14, maks: 7, arah: ['sungai', 'sungaiBarat', 'timur', 'sungaiBarat'] });
         G.masaBertahan = 95; G.tembakanJauh = 0;
+        G.subuhMula = Math.min(CAHAYA_PERTAMA, G.subuh); // bersambung dari langit peringkat 3
         setObjektif('Bertahan di tebing sungai sehingga subuh', { kira: false });
       },
       kemaskini(dt) {
         G.masaBertahan -= dt;
-        G.subuh = hadkan(1 - G.masaBertahan / 95, 0, 1) * 0.75;
+        G.subuh = G.subuhMula + hadkan(1 - G.masaBertahan / 95, 0, 1) * (0.75 - G.subuhMula);
         const m = Math.max(0, Math.ceil(G.masaBertahan));
         setHUD('objektifTeks', 'Bertahan di tebing sungai sehingga subuh: ' + Math.floor(m / 60) + ':' + String(m % 60).padStart(2, '0'));
         // musuh terus datang selagi masa belum tamat

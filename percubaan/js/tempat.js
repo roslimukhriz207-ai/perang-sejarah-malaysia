@@ -63,16 +63,21 @@ float karat = smoothstep(0.55, 0.88, jalur * 0.62 + vColor.a);
 diffuseColor.rgb = mix(vColor.rgb * (0.72 + 0.5 * jalur), vec3(0.125, 0.048, 0.020) * (0.5 + jalur), karat);
 kasarB = mix(0.62, 0.94, karat);`
 };
-// Bangunan yang terbakar menjadi arang dari bucu yang terdedah dahulu. uHangus 0 hingga 1.
+// Kayu menjadi perang dahulu, kemudian arang; bahagian atas dinding lebih cepat, dan setiap papan berlainan sedikit. uHangus 0 hingga 1.
 const HANGUS = `
 if (uHangus > 0.0) {
-  float arang = smoothstep(0.0, 0.35, uHangus * 1.35 - hingarB(vDunia.xy * 1.7 + vDunia.zz * 1.3) * 0.6 - 0.05);
+  float polaB = hingarB(vDunia.xy * vec2(0.55, 0.9) + vDunia.zz * vec2(0.5, 0.2)) * 0.36 + hingarB(vDunia.xy * vec2(1.6, 7.0) + vDunia.zz * vec2(1.5, 0.3)) * 0.18 + vKeping.y * 0.10 - clamp(vDunia.y - 1.5, 0.0, 3.0) * 0.05;
+  float majuB = uHangus * 1.5 - polaB - 0.2, arang = smoothstep(0.0, 0.30, majuB);
+  diffuseColor.rgb *= mix(vec3(1.0), vec3(0.34, 0.22, 0.13), smoothstep(-0.30, 0.05, majuB) * min(uHangus * 6.0, 1.0));
   diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.012, 0.011, 0.010) * (0.6 + 1.6 * hingarB(vMapUv * vec2(20.0, 44.0))), arang);
   kasarB = mix(kasarB, 0.95, arang); logamB *= 1.0 - arang;
   #ifdef BAKAR
-  // bara di garis tempat arang sedang merebak, dan di celah-celah kayu yang sudah menjadi arang
+  // bara: garis nipis yang terputus-putus di tempat arang sedang merebak, dan di celah-celah kayu yang sudah menjadi arang
   float celahB = smoothstep(0.66, 0.98, hingarB(vDunia.xy * vec2(6.0, 34.0) + vDunia.zz * 5.0) * 0.55 + hingarB(vDunia.xy * vec2(23.0, 90.0) + vDunia.zz * 21.0) * 0.45) * smoothstep(0.55, 0.9, hingarB(vDunia.xy * 1.1 + vDunia.zz * 0.9 + 7.0));
-  totalEmissiveRadiance += vec3(1.1, 0.17, 0.012) * uBara * (arang * (1.0 - arang) * 1.3 + arang * celahB * 0.8);
+  // jarak dalam meter dari sempadan arang, supaya garis itu sentiasa kira-kira 3 cm walaupun api merebak perlahan
+  float dariB = majuB / max(length(vec2(dFdx(majuB), dFdy(majuB))) / max(length(fwidth(vDunia)), 1e-5), 0.04);
+  float garisB = smoothstep(0.0, 0.008, dariB) * smoothstep(0.045, 0.02, dariB) * smoothstep(0.40, 0.70, hingarB(vDunia.xy * vec2(7.0, 15.0) + vDunia.zz * 8.0));
+  totalEmissiveRadiance += vec3(1.1, 0.17, 0.012) * uBara * (garisB * 0.9 + arang * celahB * 0.8);
   #endif
 }
 `;
