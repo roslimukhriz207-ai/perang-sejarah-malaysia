@@ -1,4 +1,10 @@
 {
+ "asap": {
+  "fail": "asap.ktx2",
+  "bait": 407933,
+  "sha": "d5edad99a015acc8d3ae805a54bb3dda82d9b7f642be675099186ff8f1832c6a",
+  "jenis": "ktx2"
+ },
  "atap-normal": {
   "fail": "atap-normal.ktx2",
   "bait": 1234639,
@@ -165,6 +171,12 @@
   "fail": "laterit-warna.ktx2",
   "bait": 754726,
   "sha": "118b1a198a0fe2dd30da062700d6e9736fc2f5312e4d198f79d15e554dc405c6",
+  "jenis": "ktx2"
+ },
+ "nyala": {
+  "fail": "nyala.ktx2",
+  "bait": 758207,
+  "sha": "96ebcc57a95fc945ec83d68f6781c4e26b987de656dbf17a6faa5ba75c7cb76f",
   "jenis": "ktx2"
  },
  "papan-arm": {

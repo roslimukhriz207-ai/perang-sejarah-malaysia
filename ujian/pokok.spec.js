@@ -91,7 +91,7 @@ test.describe('pokok dan belukar', () => {
         const G = window.__uji.G(), T = window.THREE, P = G.pokok, r = G.renderer, kosong = r.render, k = r.domElement, c = document.createElement('canvas'); c.width = k.width; c.height = k.height;
         const cg = c.getContext('2d', { willReadFrequently: true }), hasil = [], jejari = P.jejari.value;
         G.pemain.kebal = 1e9; G.sceneModel.visible = false; G.jeda = true;
-        const gambar = () => { r.render = window.__lukisAsal; window.__maju(16); r.render = kosong; cg.drawImage(k, 0, 0); return Uint8ClampedArray.from(cg.getImageData(0, 0, k.width, k.height).data); };
+        const gambar = () => { r.render = window.__lukisAsal; window.__maju(17); r.render = kosong; cg.drawImage(k, 0, 0); return Uint8ClampedArray.from(cg.getImageData(0, 0, k.width, k.height).data); };
         const L = (d, i) => 0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2];
         // sembunyikan semua pokok dan rumput kecuali yang satu ini; pulangkan fungsi untuk mengembalikannya
         const asingkan = (e) => {
@@ -111,13 +111,18 @@ test.describe('pokok dan belukar', () => {
             const ambil = (n) => { P.jejari.value = n; G.kameraUji(); P.kemas(true); return gambar(); };
             // luas diukur tanpa bayang matahari pokok itu di atas tanah; terang diukur dengan bayangnya
             const bayang = [P.jauh, ...P.jenis.flatMap((v) => v.jala)].filter((o) => o.castShadow), hidup = (y) => bayang.forEach((o) => { o.castShadow = y; });
-            ambil(90); const dekat = ambil(90); ambil(1); const jauh = ambil(1); hidup(false); ambil(90); const rata = ambil(90); ambil(1); const rataJauh = ambil(1); P.jauh.visible = false; const tiada = ambil(1); P.jauh.visible = true; hidup(true); asing();
+            ambil(90); const dekat = ambil(90); ambil(1); const jauh = ambil(1); hidup(false); P.jauh.visible = false; for (let i = 0; i < 4; i++) ambil(1); const kosongnya = ambil(1); P.jauh.visible = true; // beberapa bingkai, kerana peta bayang dikemas kini bergilir-gilir
+            // Pada waktu malam belukar hampir segelap tanah di belakangnya, jadi luasnya diukur di hadapan latar merah jambu yang terang: semua benda lain disembunyikan.
+            const pokoknya = new Set([P.jauh, ...P.jenis.flatMap((v) => v.jala)]), lain = []; G.scene.traverseVisible((o) => { if ((o.isMesh || o.isPoints || o.isSprite || o.isLine) && !pokoknya.has(o)) lain.push(o); });
+            lain.forEach((o) => { o.layers.disable(0); }); const latar = G.scene.background; G.scene.background = new T.Color(1, 0, 1);
+            ambil(90); const rata = ambil(90); ambil(1); const rataJauh = ambil(1); P.jauh.visible = false; const tiada = ambil(1); P.jauh.visible = true; hidup(true); asing();
+            lain.forEach((o) => { o.layers.enable(0); }); G.scene.background = latar;
             // terang: piksel yang diliputi oleh kedua-duanya sahaja; luas: semua piksel yang diliputi
             let ld = 0, lj = 0, nd = 0, nj = 0, n = 0;
             for (let i = 0; i < dekat.length; i += 4) {
-              const beza = (g) => Math.abs(g[i] - tiada[i]) + Math.abs(g[i + 1] - tiada[i + 1]) + Math.abs(g[i + 2] - tiada[i + 2]) > 6;
-              nd += beza(rata); nj += beza(rataJauh);
-              const bd = beza(dekat), bj = beza(jauh);
+              const beza = (g, t, had) => Math.abs(g[i] - t[i]) + Math.abs(g[i + 1] - t[i + 1]) + Math.abs(g[i + 2] - t[i + 2]) > had;
+              nd += beza(rata, tiada, 120); nj += beza(rataJauh, tiada, 120);
+              const bd = beza(dekat, kosongnya, 6), bj = beza(jauh, kosongnya, 6);
               if (bd && bj) { n++; ld += L(dekat, i); lj += L(jauh, i); }
             }
             if (n < had && cuba < 11) continue;
@@ -150,7 +155,7 @@ test.describe('pokok dan belukar', () => {
       const h = await p.keadaan(() => {
         const G = window.__uji.G(), T = window.THREE, r = G.renderer, kosong = r.render, S = G.misi.susun, hasil = {}, C = S.perlindungan;
         G.pemain.kebal = 1e9; G.gelombang.dimunculkan = G.gelombang.jumlah;
-        const lukis = () => { r.render = window.__lukisAsal; window.__maju(16); r.render = kosong; };
+        const lukis = () => { r.render = window.__lukisAsal; window.__maju(17); r.render = kosong; };
         const k = r.domElement, c = document.createElement('canvas'); c.width = k.width; c.height = k.height; const cg = c.getContext('2d', { willReadFrequently: true });
         const gambar = () => { lukis(); cg.drawImage(k, 0, 0); return Uint8ClampedArray.from(cg.getImageData(0, 0, k.width, k.height).data); };
         for (const [nama, pos, titik] of [['timur', S.posisi.timur, [...C.timurDekat, ...C.timurJauh]], ['sungai', S.posisi.sungai, [...C.sungaiTimur, C.timurDekat[0], C.timurDekat[2]]], ['sungai ke barat', S.posisi.sungai, [...C.sungaiBarat, ...C.barat]]]) {

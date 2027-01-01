@@ -49,8 +49,8 @@ const TEKSTUR = {
   'kulit_kelapa-warna': ['palm_tree_bark_diff', 'warna', 512],
   'kulit_kelapa-normal': ['palm_tree_bark_nor_gl', 'normal', 512]
 };
-// Gambar yang dilukis oleh daunan.py dan pokok.py dalam binaan/model. Warnanya mempunyai alfa.
-const LUKISAN = { 'ranting-warna': 'warna', 'ranting-normal': 'normal', 'jauh-warna': 'warna', 'jauh-normal': 'normal' };
+// Gambar yang dilukis oleh daunan.py, pokok.py dan api.py dalam binaan/model. Warnanya mempunyai alfa. Nyala dan asap ialah ukuran (haba, cahaya, tebal), bukan warna.
+const LUKISAN = { 'ranting-warna': 'warna', 'ranting-normal': 'normal', 'jauh-warna': 'warna', 'jauh-normal': 'normal', nyala: 'data', asap: 'data' };
 
 // Model yang dipegang pemain dilihat dari sangat dekat, jadi warnanya juga UASTC supaya tidak berpetak-petak.
 const DEKAT = new Set(['raifel-no4', 'sten', 'tangan']);
@@ -66,7 +66,7 @@ async function ktx(masuk, keluar, jenis, lebar, alfa = false, dekat = false, rdo
     masuk, keluar], { env });
 }
 
-const lukisan = (nama) => ktx(path.join(MODEL, nama + '.png'), path.join(KELUAR, nama + '.ktx2'), LUKISAN[nama], 0, LUKISAN[nama] === 'warna');
+const lukisan = (nama) => ktx(path.join(MODEL, nama + '.png'), path.join(KELUAR, nama + '.ktx2'), LUKISAN[nama], 0, LUKISAN[nama] !== 'normal');
 const tekstur = (nama) => ktx(path.join(SUMBER, 'polyhaven', TEKSTUR[nama][0] + '.jpg'), path.join(KELUAR, nama + '.ktx2'), TEKSTUR[nama][1], TEKSTUR[nama][2]);
 
 // Benda yang mempunyai versi ringkas untuk dilihat dari jauh, dan jarak paling jauh bentuknya boleh lari (meter). Lihat percubaan/js/ringkas.js.

@@ -83,6 +83,8 @@ Semua orang dalam misi ini dibuat dalam `alat/model/orang.py`: wajah dan bentuk 
 | `jauh-normal.ktx2` | Gambar pokok dari jauh, arah permukaan: kulit pokok getah dan hutan | https://polyhaven.com/a/bark_platanus | Dimitrios Savva | CC0 |
 | `jauh-normal.ktx2` | Gambar pokok dari jauh, arah permukaan: batang kelapa | https://polyhaven.com/a/palm_tree_bark | Dimitrios Savva, Rico Cilliers | CC0 |
 | `jauh-normal.ktx2` | Gambar pokok dari jauh, arah permukaan: rumput | https://polyhaven.com/a/sparse_grass | Amal Kumar | CC0 |
+| `nyala.ktx2` | 64 bingkai nyala api | `alat/model/api.py` (simulasi gas panas kami sendiri) | Projek ini | Karya asli projek ini, tiada bahan pihak lain |
+| `asap.ktx2` | 64 bingkai gumpalan asap | `alat/model/api.py` (simulasi gas panas kami sendiri) | Projek ini | Karya asli projek ini, tiada bahan pihak lain |
 | `pokok.glb` | Bentuk pokok getah, pokok hutan, kelapa, paku pakis dan belukar | `alat/model/pokok.py` | Projek ini | Karya asli projek ini, tiada bahan pihak lain |
 | `balai.glb` | Balai polis Bukit Kepong dan papan tandanya | Dibuat sendiri: `alat/model/balai.py` | Projek ini | CC0 |
 | `berek.glb` | Berek keluarga polis | Dibuat sendiri: `alat/model/bangunan.py` | Projek ini | CC0 |

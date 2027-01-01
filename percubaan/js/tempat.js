@@ -10,6 +10,7 @@ const PEMBUKA = `
 varying vec2 vKeping;
 varying vec3 vDunia;
 uniform float uHangus;
+uniform float uBara;
 float acak(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
 float hingarB(vec2 p) {
   vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
@@ -62,16 +63,51 @@ float karat = smoothstep(0.55, 0.88, jalur * 0.62 + vColor.a);
 diffuseColor.rgb = mix(vColor.rgb * (0.72 + 0.5 * jalur), vec3(0.125, 0.048, 0.020) * (0.5 + jalur), karat);
 kasarB = mix(0.62, 0.94, karat);`
 };
-// Bangunan yang terbakar menjadi arang dari bucu yang terdedah dahulu. uHangus 0 hingga 1.
+// Kayu menjadi perang dahulu, kemudian arang; bahagian atas dinding lebih cepat, dan setiap papan berlainan sedikit. uHangus 0 hingga 1.
 const HANGUS = `
 if (uHangus > 0.0) {
-  float arang = smoothstep(0.0, 0.35, uHangus * 1.35 - hingarB(vDunia.xy * 1.7 + vDunia.zz * 1.3) * 0.6 - 0.05);
+  float polaB = hingarB(vDunia.xy * vec2(0.55, 0.9) + vDunia.zz * vec2(0.5, 0.2)) * 0.36 + hingarB(vDunia.xy * vec2(1.6, 7.0) + vDunia.zz * vec2(1.5, 0.3)) * 0.18 + vKeping.y * 0.10 - clamp(vDunia.y - 1.5, 0.0, 3.0) * 0.05;
+  float majuB = uHangus * 1.5 - polaB - 0.2, arang = smoothstep(0.0, 0.30, majuB);
+  diffuseColor.rgb *= mix(vec3(1.0), vec3(0.34, 0.22, 0.13), smoothstep(-0.30, 0.05, majuB) * min(uHangus * 6.0, 1.0));
   diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.012, 0.011, 0.010) * (0.6 + 1.6 * hingarB(vMapUv * vec2(20.0, 44.0))), arang);
   kasarB = mix(kasarB, 0.95, arang); logamB *= 1.0 - arang;
+  #ifdef BAKAR
+  // bara: garis nipis yang terputus-putus di tempat arang sedang merebak, dan di celah-celah kayu yang sudah menjadi arang
+  float celahB = smoothstep(0.66, 0.98, hingarB(vDunia.xy * vec2(6.0, 34.0) + vDunia.zz * 5.0) * 0.55 + hingarB(vDunia.xy * vec2(23.0, 90.0) + vDunia.zz * 21.0) * 0.45) * smoothstep(0.55, 0.9, hingarB(vDunia.xy * 1.1 + vDunia.zz * 0.9 + 7.0));
+  // jarak dalam meter dari sempadan arang, supaya garis itu sentiasa kira-kira 3 cm walaupun api merebak perlahan
+  float dariB = majuB / max(length(vec2(dFdx(majuB), dFdy(majuB))) / max(length(fwidth(vDunia)), 1e-5), 0.04);
+  float garisB = smoothstep(0.0, 0.008, dariB) * smoothstep(0.045, 0.02, dariB) * smoothstep(0.40, 0.70, hingarB(vDunia.xy * vec2(7.0, 15.0) + vDunia.zz * 8.0));
+  totalEmissiveRadiance += vec3(1.1, 0.17, 0.012) * uBara * (garisB * 0.9 + arang * celahB * 0.8);
+  #endif
 }
 `;
+// Bumbung balai melendut, kemudian kepingan zinknya jatuh ke dalam satu demi satu. Kira-kira separuh tinggal di tempatnya.
+const JATUH = `
+#if defined(BAKAR) && defined(ZINK)
+if (uHangus > 0.0) {
+  vec2 dariPusat = duniaB.xz - uPusat, lendut = max(1.0 - dariPusat * dariPusat / vec2(60.0, 22.0), 0.0);
+  float turun = uv1.y < 0.5 ? clamp((uHangus - 0.42 - uv1.y * 0.8) * 6.0, 0.0, 1.0) : 0.0;
+  duniaB.y -= uHangus * uHangus * lendut.x * lendut.y * (0.45 + 0.35 * sin(duniaB.x * 1.3 + 0.7));
+  duniaB.y = mix(duniaB.y, min(duniaB.y, 1.25 + 0.5 * uv1.y), turun * turun);
+  duniaB.xz = uPusat + mix(dariPusat, clamp(dariPusat, vec2(-6.6, -3.6), vec2(6.6, 3.6)), turun);
+  mvPosition = viewMatrix * duniaB; gl_Position = projectionMatrix * mvPosition;
+}
+#endif
+`;
+// Atap daun habis dimakan api dan meninggalkan kasaunya.
+const LUBANG = `
+#if defined(BAKAR) && defined(ATAP)
+if (uHangus > 0.25) {
+  float baki = hingarB(vDunia.xz * 1.1 + 4.0) * 0.62 + hingarB(vDunia.xz * 4.3) * 0.38 - (uHangus - 0.25) * 0.72;
+  if (baki < 0.0) discard;
+  totalEmissiveRadiance += vec3(2.4, 0.5, 0.05) * uBara * smoothstep(0.07, 0.0, baki);
+}
+#endif
+`;
+const uBara = { value: 1 }; // kelipan bara; dikira oleh api.js
 
-function bahan(jenis, hangus, penuh, asal) {
+// pusat: [x, z] bangunan yang boleh terbakar di hadapan pemain; null bagi yang lain
+function bahan(jenis, hangus, penuh, asal, pusat) {
   const m = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0, vertexColors: true });
   if (jenis === 'tanda') m.map = asal.map;
   else {
@@ -82,12 +118,14 @@ function bahan(jenis, hangus, penuh, asal) {
   }
   if (jenis === 'zink') m.side = THREE.DoubleSide;
   m.name = jenis; m.userData.hangus = hangus;
+  if (pusat) m.defines = { ...m.defines, BAKAR: 1, [jenis.toUpperCase()]: 1 };
   m.onBeforeCompile = (sh) => {
-    sh.uniforms.uHangus = hangus;
-    sh.vertexShader = 'attribute vec2 uv1;\nvarying vec2 vKeping;\nvarying vec3 vDunia;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvec4 duniaB = vec4(transformed, 1.0);\n#ifdef USE_INSTANCING\nduniaB = instanceMatrix * duniaB;\n#endif\nvKeping = uv1; vDunia = (modelMatrix * duniaB).xyz;');
+    sh.uniforms.uHangus = hangus; sh.uniforms.uBara = uBara;
+    if (pusat) sh.uniforms.uPusat = { value: new THREE.Vector2(...pusat) };
+    sh.vertexShader = 'attribute vec2 uv1;\nvarying vec2 vKeping;\nvarying vec3 vDunia;\nuniform float uHangus;\nuniform vec2 uPusat;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvec4 duniaB = vec4(transformed, 1.0);\n#ifdef USE_INSTANCING\nduniaB = instanceMatrix * duniaB;\n#endif\nduniaB = modelMatrix * duniaB;\nvKeping = uv1; vDunia = duniaB.xyz;' + JATUH);
     let f = PEMBUKA + sh.fragmentShader;
     for (const [lama, baharu] of [
-      ['#include <color_fragment>', 'float kasarB = 0.8, logamB = 0.0;\n' + (m.roughnessMap ? 'kasarB = texture2D(roughnessMap, vRoughnessMapUv).g;\n' : '') + (WARNA[jenis] || '') + HANGUS],
+      ['#include <color_fragment>', 'float kasarB = 0.8, logamB = 0.0;\n' + (m.roughnessMap ? 'kasarB = texture2D(roughnessMap, vRoughnessMapUv).g;\n' : '') + (WARNA[jenis] || '') + HANGUS + LUBANG],
       ...(jenis === 'kulit' ? [['#include <normal_fragment_maps>', 'vec3 rataB = normal;\n#include <normal_fragment_maps>\nif (vColor.a > 0.5) normal = rataB;']] : []), // hujung yang dipotong licin
       ['#include <roughnessmap_fragment>', 'float roughnessFactor = clamp(kasarB, 0.05, 1.0);'],
       ['#include <metalnessmap_fragment>', 'float metalnessFactor = logamB;'],
@@ -96,7 +134,7 @@ function bahan(jenis, hangus, penuh, asal) {
     ]) f = f.replace(lama, baharu);
     sh.fragmentShader = f;
   };
-  m.customProgramCacheKey = () => 'bangunan-' + jenis + penuh;
+  m.customProgramCacheKey = () => 'bangunan-' + jenis + penuh + !!pusat;
   return Pantulan.tambah(D.tandaLinear(m));
 }
 
@@ -118,10 +156,10 @@ let G = null, sama = null, barisan = null; // sama: bahan yang dikongsi oleh ben
 const penuh = () => G.kualiti !== 'rendah', bayang = () => G.kualiti === 'tinggi';
 
 // Pasang bahan pada setiap jala. Bahan dipilih mengikut nama jala, bukan nama bahan: pemampat menggabungkan bahan yang serupa.
-function pasangBahan(model, jenis, hangus) {
+function pasangBahan(model, jenis, hangus, pusat = null) {
   model.traverse((x) => {
     if (!x.isMesh) return;
-    if (!jenis.has(x.name)) jenis.set(x.name, x.name === 'dalam' ? bahanDalam() : x.name === 'tutup' ? bahanTutup() : bahan(x.name, hangus, penuh(), x.material));
+    if (!jenis.has(x.name)) jenis.set(x.name, x.name === 'dalam' ? bahanDalam() : x.name === 'tutup' ? bahanTutup() : bahan(x.name, hangus, penuh(), x.material, pusat));
     x.material = jenis.get(x.name);
     if (x.name === 'tutup') x.renderOrder = TUTUP;
     if (x.name === 'dalam' || x.name === 'tutup') return;
@@ -130,20 +168,22 @@ function pasangBahan(model, jenis, hangus) {
   return model;
 }
 
+const TERBAKAR = new Set(['balai', 'berek']);
 // Bangunan yang boleh terbakar: bahannya sendiri, supaya bangunan lain tidak turut hangus. Bentuk pulangannya seperti Dunia.binaRumah.
 function rumah(nama, x, z, putar = 0) {
   const hangus = { value: 0 }, group = new THREE.Group();
   group.name = nama;
-  group.add(pasangBahan(Aset.klon(nama).akar, new Map(), hangus));
+  group.add(pasangBahan(Aset.klon(nama).akar, new Map(), hangus, TERBAKAR.has(nama) ? [x, z] : null));
   group.position.set(x, 0, z); group.rotation.y = putar;
   group.userData.hangus = hangus;
   G.tempat.add(group);
   return { group, kotak: [] };
 }
 
-// Satu benda biasa. induk null: pemanggil meletakkannya sendiri.
-function benda(nama, x = 0, y = 0, z = 0, putar = 0, induk = G.tempat) {
-  const o = pasangBahan(Aset.klon(nama).akar, sama, { value: 0 });
+// Satu benda biasa. induk null: pemanggil meletakkannya sendiri. hangus: benda yang turut terbakar mendapat bahannya sendiri.
+function benda(nama, x = 0, y = 0, z = 0, putar = 0, induk = G.tempat, hangus = null) {
+  const o = pasangBahan(Aset.klon(nama).akar, hangus ? new Map() : sama, hangus || { value: 0 });
+  if (hangus) o.userData.hangus = hangus;
   o.name = nama; o.position.set(x, y, z); o.rotation.y = putar;
   if (induk) induk.add(o);
   return o;
@@ -226,5 +266,5 @@ function binaPeta(peta, permainan) {
   G.air.mesh.renderOrder = AIR;
 }
 
-export const Tempat = { rumah, benda, letak, binaBaris, perlindungan, petiSten, lampuTiang, binaPeta };
+export const Tempat = { rumah, benda, letak, binaBaris, perlindungan, petiSten, lampuTiang, binaPeta, uBara };
 window.Tempat = Tempat;

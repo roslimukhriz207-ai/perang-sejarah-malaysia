@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { Orang } from './orang.js';
 
-const RANGKAK = 1.15, LARI = 3.5, _v = new THREE.Vector3();
+const RANGKAK = 1.4, LARI = 3.5, _v = new THREE.Vector3();
 let G = null, api = null;
 
 function semula(k) {
@@ -63,7 +63,7 @@ function kemaskini(dt) {
       pusing(k, Math.atan2(m.x - k.x, m.z - k.z), dt); tembak(k, dt, { x: m.x, y: 1.6, z: m.z });
     }
     k.o.g.position.set(k.x, 0, k.z); k.o.g.rotation.y = k.putar;
-    Orang.anim(k.o, dt * (k.tahap === 'rangkak' ? 1.5 : 1), laju, laju ? 0 : 1, true);
+    Orang.anim(k.o, dt * (k.tahap === 'rangkak' ? 1.8 : 1), laju, laju ? 0 : 1, true);
   }
 }
 function tamat() { G = api = null; }

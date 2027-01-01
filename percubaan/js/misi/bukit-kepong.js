@@ -26,8 +26,8 @@ if (new URLSearchParams(location.search).get('asal') !== '1') window.MISI['bukit
     sungai: { dekat: -36, jauh: -73, darat: [[-14.3, 3.4], [9.6, 1.4]], bot: [-12.75, -41, 0.02], sampan: [[-18.2, -41.6, -0.08], [-17.1, -46.2, 0.5], [9.6, -39.4, 0.12]] },
     // Dua pasukan Bren di bawah bahagian sungai balai. keluar: merangkak ke timur apabila balai terbakar; lari: ke kubu tenggara
     krewBren: [
-      { x: 0.3, z: -23.6, wajah: 'konstabel_a', arah: -8, lambat: 1.6, keluar: [{ x: 1.4, z: -22.95 }, { x: 8.1, z: -22.9 }], lari: [{ x: 9.6, z: -20 }, { x: 9.6, z: -10 }, { x: 10.7, z: -8.6 }, { x: 12.3, z: -5.7 }] },
-      { x: 2.8, z: -23.6, wajah: 'konstabel_b', arah: 9, lambat: 0.4, keluar: [{ x: 3.8, z: -22.95 }, { x: 8.1, z: -22.9 }], lari: [{ x: 9.6, z: -20 }, { x: 9.6, z: -10 }, { x: 10.7, z: -8.6 }, { x: 13.9, z: -7.6 }] }
+      { x: 0.3, z: -23.6, wajah: 'konstabel_a', arah: -8, lambat: 0.6, keluar: [{ x: 1.4, z: -22.95 }, { x: 8.1, z: -22.9 }], lari: [{ x: 9.8, z: -22 }, { x: 10.5, z: -20 }, { x: 10.5, z: -10 }, { x: 10.7, z: -8.6 }, { x: 12.3, z: -5.7 }] },
+      { x: 2.8, z: -23.6, wajah: 'konstabel_b', arah: 9, lambat: 0.3, keluar: [{ x: 3.8, z: -22.95 }, { x: 8.1, z: -22.9 }], lari: [{ x: 9.8, z: -22 }, { x: 10.5, z: -20 }, { x: 10.5, z: -10 }, { x: 10.7, z: -8.6 }, { x: 13.9, z: -7.6 }] }
     ],
     // pusat, jejari, sudut mula dan akhir tembok (x = cos, z = sin)
     kubu: {
@@ -66,9 +66,9 @@ if (new URLSearchParams(location.search).get('asal') !== '1') window.MISI['bukit
       isteri: { x: 4.4, z: -14 }, ibu: { x: 2.4, z: -14 }, budak_l: { x: 3, z: -13.9 }, budak_p: { x: 3.6, z: -14 }
     },
     // orang berlari dalam garis lurus dari satu titik ke titik seterusnya
-    laluanKeluarga: [{ x: 8.8, z: -14.8 }, { x: 8.8, z: -33.6 }],
+    laluanKeluarga: [{ x: 9.4, z: -14.8 }, { x: 9.4, z: -33.6 }],
     tujuanKeluarga: { ibu: { x: 9.5, z: -35 }, budak_l: { x: 8.4, z: -35 }, budak_p: { x: 10.6, z: -35 } },
-    laluanIsteri: [{ x: 8.8, z: -14.8 }, { x: 8.8, z: -22 }, { x: 14, z: -24.7 }],
+    laluanIsteri: [{ x: 9.4, z: -14.8 }, { x: 9.4, z: -22 }, { x: 14, z: -24.7 }],
     laluanAnjung: [{ x: -10.3, z: -21.1 }, { x: -13.9, z: -25.9 }], // konstabel di anjung meninggalkan api dan mengisi kubu barat laut
     // Kawat berduri: [x, z, x, z]. Ia menahan pemain sahaja, bukan peluru dan bukan penyerang.
     pagar: [[-19, -34.6, 7.5, -34.6], [11.5, -34.6, 17, -34.6], [17, -34.6, 17, -1.5], [-13.5, -1.5, 17, -1.5], [-19, -1.5, -15.5, -1.5], [-19, -17.5, -19, -1.5], [-19, -24, -19, -21.5], [-19, -34.6, -19, -32]],
@@ -106,10 +106,10 @@ if (new URLSearchParams(location.search).get('asal') !== '1') window.MISI['bukit
     // tanah: bahannya, jalan raya dan denai datang daripada latar.js
     const tanah = new T.Mesh(new T.PlaneGeometry(320, 320), D.bahan('tanah', 70, 70));
     tanah.name = 'tanah'; tanah.rotation.x = -PI / 2; tanah.position.set(0, 0, 124); tanah.receiveShadow = bayang; scene.add(tanah);
-    // tanah di seberang sungai; tebing di kedua-dua belah dibina oleh latar.js
+    // tanah di seberang sungai; bahannya dan tebing di kedua-dua belah datang daripada latar.js
     const seberang = new T.Mesh(new T.PlaneGeometry(320, 120, 40, 20), D.bahan('tanah', 60, 22)), ps = seberang.geometry.attributes.position; seberang.material.color.setRGB(0.20, 0.30, 0.13);
     for (let i = 0; i < ps.count; i++) ps.setZ(i, bukit(ps.getX(i), SUSUN.sungai.jauh - 60 - ps.getY(i)));
-    seberang.geometry.computeVertexNormals();
+    seberang.geometry.computeVertexNormals(); seberang.name = 'seberang';
     seberang.rotation.x = -PI / 2; seberang.position.set(0, -0.1, SUSUN.sungai.jauh - 60); scene.add(seberang);
     G.air = D.binaAir(scene, -160, 160, -72, -36, -1.05);
     // bangunan
@@ -127,7 +127,7 @@ if (new URLSearchParams(location.search).get('asal') !== '1') window.MISI['bukit
     for (const [x, z, putar] of SUSUN.kampungJauh) tempat.benda('rumah_jauh', x, 0, z, putar);
     // jeti & sampan
     const [bx, bz, bputar] = SUSUN.sungai.bot;
-    G.sungai = { jeti: tempat.benda('jeti', B.jeti.x, 0, B.jeti.z), bot: tempat.benda('bot', bx, -1.05, bz, bputar), sampan: SUSUN.sungai.sampan.map(([x, z, putar]) => tempat.benda('sampan', x, -1.32, z, putar)) };
+    G.sungai = { jeti: tempat.benda('jeti', B.jeti.x, 0, B.jeti.z), bot: tempat.benda('bot', bx, -1.05, bz, bputar, G.tempat, { value: 0 }), sampan: SUSUN.sungai.sampan.map(([x, z, putar]) => tempat.benda('sampan', x, -1.32, z, putar)) };
 
     // kubu pasir
     G.posisi = SUSUN.posisi;
@@ -227,12 +227,13 @@ if (new URLSearchParams(location.search).get('asal') !== '1') window.MISI['bukit
 
   // lampu & kesan tambahan misi ini
   function binaCahaya() {
-    A.binaApi({ id: 'balai', x0: -7, x1: 7, z0: -25, z1: -17, y: 5.2, lampu: { x: 0, y: 6, z: -21, warna: 0xff6a1f, jarak: 38 }, laju: 0.05, bangunan: G.balai.group, warnaKaca: 0xff7a2a });
-    A.binaApi({ id: 'berek', x0: -7, x1: 8, z0: -12, z1: -8.5, y: 4.6, lampu: { x: 0.5, y: 5, z: -10.25, warna: 0xff7a2a, jarak: 26 }, laju: 0.045, bangunan: G.berek.group, warnaKaca: 0xff8a3a });
-    A.binaKabusSungai(-40);
+    // Enjin mengira besar api, bunyi dan cahayanya. Titik-titik api enjin dihantar jauh ke bawah tanah (yBawah), kerana api.js melukis api yang nyata.
+    A.binaApi({ id: 'balai', x0: -7, x1: 7, z0: -25, z1: -17, y: 5.2, yBawah: -1000, lampu: { x: 0, y: 6.4, z: -21, warna: 0xff8636, jarak: 38 }, laju: 0.05 });
+    A.binaApi({ id: 'berek', x0: -7, x1: 8, z0: -12, z1: -8.5, y: 4.6, yBawah: -1000, lampu: { x: 0.5, y: 5.6, z: -10.25, warna: 0xff8636, jarak: 30 }, laju: 0.045 });
   }
 
   // ---------------- peringkat ----------------
+  const CAHAYA_PERTAMA = 0.12; // nilai G.subuh apabila balai terbakar: cahaya pertama, sebelum matahari terbit
   const PERINGKAT = [
     { // 0: bangun
       mula() {
@@ -286,7 +287,7 @@ if (new URLSearchParams(location.search).get('asal') !== '1') window.MISI['bukit
     },
     { // 3: balai terbakar - selamatkan keluarga
       mula() {
-        A.mulaApi('balai');
+        A.tunda(3.5, () => A.mulaApi('balai')); // pasukan Bren di bawah balai dan konstabel di anjung keluar dahulu
         dialog('Sarjan Jamil', 'Mereka membakar balai! Bawa keluarga keluar dari berek ke tepi sungai!', 5.5);
         setObjektif('Bantu keluarga keluar dari berek', { sasaran: G.posisi.keluarga });
         G.gelombang = null; G.tembakanJauh = 0.9;
@@ -305,7 +306,8 @@ if (new URLSearchParams(location.search).get('asal') !== '1') window.MISI['bukit
           }
         });
       },
-      kemaskini() {
+      kemaskini(dt) {
+        G.subuh = Math.max(G.subuh, Math.min(CAHAYA_PERTAMA, G.subuh + dt * 0.012)); // langit timur mula cerah
         if (G.keluargaKeluar && pergiKe(G.posisi.sungai, 3)) seterusnya();
       }
     },
@@ -315,11 +317,12 @@ if (new URLSearchParams(location.search).get('asal') !== '1') window.MISI['bukit
         dialog('Sarjan Jamil', 'Bertahan! Subuh hampir tiba. Jangan biarkan mereka sampai ke sungai!', 5);
         mulaGelombang({ jumlah: 14, maks: 7, arah: ['sungai', 'sungaiBarat', 'timur', 'sungaiBarat'] });
         G.masaBertahan = 95; G.tembakanJauh = 0;
+        G.subuhMula = Math.min(CAHAYA_PERTAMA, G.subuh); // bersambung dari langit peringkat 3
         setObjektif('Bertahan di tebing sungai sehingga subuh', { kira: false });
       },
       kemaskini(dt) {
         G.masaBertahan -= dt;
-        G.subuh = hadkan(1 - G.masaBertahan / 95, 0, 1) * 0.75;
+        G.subuh = G.subuhMula + hadkan(1 - G.masaBertahan / 95, 0, 1) * (0.75 - G.subuhMula);
         const m = Math.max(0, Math.ceil(G.masaBertahan));
         setHUD('objektifTeks', 'Bertahan di tebing sungai sehingga subuh: ' + Math.floor(m / 60) + ':' + String(m % 60).padStart(2, '0'));
         // musuh terus datang selagi masa belum tamat

@@ -75,15 +75,17 @@ function tutup() {
 
 // ---------- ujian 60 saat ----------
 // Semua yang disentuh oleh ujian disimpan, supaya permainan disambung tepat dari tempat ia ditinggalkan.
-const MEDAN = ['peringkat', 'adaKedua', 'gelombang', 'tembakanJauh', 'jadual', 'yaw', 'pitch', 'masa', 'masaMain', 'musuh'];
+const MEDAN = ['peringkat', 'adaKedua', 'gelombang', 'tembakanJauh', 'jadual', 'yaw', 'pitch', 'masa', 'masaMain', 'musuh', 'senjata', 'senjataSeterusnya', 'tukar', 'isi', 'isiJumlah', 'bidik'];
+function tunjukSenjata(G) { for (const n of G.senjataList) G.model[n].visible = n === G.senjata; }
 function simpan(G) {
   const nampak = G.musuh.map((m) => m.o.g.visible);
   G.musuh.forEach((m) => { m.o.g.visible = false; });
-  return { medan: Object.fromEntries(MEDAN.map((k) => [k, G[k]])), nampak, objektif: G.objektif, pemain: { ...G.pemain }, stat: { ...G.stat }, peluru: JSON.parse(JSON.stringify(G.peluru)) };
+  return { medan: Object.fromEntries(MEDAN.map((k) => [k, G[k]])), nampak, objektif: G.objektif, pemain: { ...G.pemain }, tunduk: api.input.tunduk, bidikTogol: api.input.bidikTogol, stat: { ...G.stat }, peluru: JSON.parse(JSON.stringify(G.peluru)) };
 }
 function pulihkan(G, s) {
   G.musuh.forEach((m) => { G.scene.remove(m.o.g); if (m.sasaran) m.sasaran.diambil = null; });
-  Object.assign(G, s.medan);
+  Object.assign(G, s.medan); tunjukSenjata(G);
+  Object.assign(api.input, { tunduk: s.tunduk, bidikTogol: s.bidikTogol });
   G.musuh.forEach((m, i) => { m.o.g.visible = s.nampak[i]; });
   Object.assign(G.pemain, s.pemain, { kebal: Math.max(2, s.pemain.kebal) });
   Object.assign(G.stat, s.stat); Object.assign(G.peluru, s.peluru);
@@ -103,6 +105,9 @@ function ujian60() {
   return new Promise((siap) => {
     ujian = { G, siap, mula: performance.now(), simpan: simpan(G), tempoh: [], lukisan: 0, segi: 0, bingkai: [] };
     Object.assign(G, { musuh: [], jadual: [], peringkat: 1, adaKedua: true });
+    // setiap ujian bermula sama: berdiri, raifel di tangan, tidak membidik
+    Object.assign(G, { senjata: G.senjataList[0], senjataSeterusnya: null, tukar: 0, isi: 0, bidik: 0 }); tunjukSenjata(G);
+    Object.assign(api.input, { tunduk: false, bidik: false, bidikTogol: false }); G.pemain.tinggi = 1.62;
     G.misi.peringkat[1].mula();
     api.setObjektif('Ujian kelajuan sedang berjalan');
     senyap(G);
