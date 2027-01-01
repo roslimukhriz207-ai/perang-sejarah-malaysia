@@ -47,26 +47,28 @@ class Permainan {
   constructor(page) { this.page = page; this.ralat = []; this.jamPalsu = false; }
 
   // jamPalsu: jam pelayar (setTimeout, requestAnimationFrame) hanya bergerak apabila ujian memanggil maju()
-  // akar: folder laman yang diuji ('web' = permainan sekarang, 'binaan/percubaan' = salinan percubaan); laluan: alamat halaman
-  async buka({ kualiti = 'rendah', jamPalsu = true, akar = 'web', laluan = '/', simpanan } = {}) {
+  // akar: folder laman yang diuji ('web' = permainan asal, 'binaan/percubaan' = enjin baharu, 'binaan/laman' = laman penuh yang memilih antara keduanya);
+  // laluan: alamat halaman; ganti: isi lain bagi fail tertentu (null = tidak dapat dimuat turun)
+  async buka({ kualiti = 'rendah', jamPalsu = true, akar = 'web', laluan = '/', simpanan, ganti = {} } = {}) {
     const { page } = this;
     this.jamPalsu = jamPalsu; this.kualiti = simpanan === undefined ? kualiti : null;
     page.on('pageerror', (e) => this.ralat.push(e.message));
     page.on('console', (m) => { if (m.type() === 'error') this.ralat.push(m.text()); });
     await page.route('**/*', (route) => {
       const fail = decodeURIComponent(new URL(route.request().url()).pathname);
-      return route.fulfill({ path: path.join(AKAR, akar, fail === '/' ? 'index.html' : fail) });
+      if (fail in ganti) return ganti[fail] === null ? route.abort() : route.fulfill({ contentType: 'text/javascript', body: ganti[fail] });
+      return route.fulfill({ path: path.join(AKAR, akar, fail.endsWith('/') ? fail + 'index.html' : fail) });
     });
     // Playwright menghantar undefined sebagai null, jadi ada tidaknya simpanan diberitahu secara berasingan
     await page.addInitScript(([k, sendiri, simpanan]) => {
       window.__UJI = true;
       if (sendiri) { // simpanan pemain sendiri (null: pemain baharu), ditulis sekali sahaja supaya ujian boleh memuat semula laman
-        if (!sessionStorage.getItem('sudahMula')) { localStorage.clear(); if (simpanan) for (const kunci of ['perangSejarah.v1', 'perangSejarah.percubaan.v1']) localStorage.setItem(kunci, JSON.stringify(simpanan)); }
+        if (!sessionStorage.getItem('sudahMula')) { localStorage.clear(); if (simpanan) localStorage.setItem('perangSejarah.v1', JSON.stringify(simpanan)); }
         sessionStorage.setItem('sudahMula', '1');
         return;
       }
-      // permainan sekarang dan salinan percubaan menyimpan kemajuan secara berasingan
-      for (const kunci of ['perangSejarah.v1', 'perangSejarah.percubaan.v1']) localStorage.setItem(kunci, JSON.stringify({ kualiti: k, catatan: [], selesai: [], suara: false }));
+      // enjin: 2 = simpanan ini sudah dipakai oleh enjin baharu, jadi kualitinya digunakan seperti biasa (lihat percubaan/js/simpanan.js)
+      localStorage.setItem('perangSejarah.v1', JSON.stringify({ enjin: 2, kualiti: k, catatan: [], selesai: [], suara: false }));
     }, [kualiti, simpanan !== undefined, simpanan]);
     if (jamPalsu) await page.addInitScript(pasangJamPalsu);
     await page.goto(laluan);
@@ -92,7 +94,7 @@ class Permainan {
     if (this.kualiti) base.expect(await this.keadaan(() => window.__uji.G().kualiti), 'kualiti yang diminta ujian').toBe(this.kualiti);
     if (!lukis) await this.hentiLukis();
   }
-  // Salinan percubaan memuatkan fail dahulu. Tunggu dari Node, kerana pemasa pelayar mungkin palsu.
+  // Enjin baharu memuatkan fail dahulu. Tunggu dari Node, kerana pemasa pelayar mungkin palsu.
   // Had ini hanya menangkap permainan yang tersekat. Empat permainan Tinggi serentak tanpa kad grafik mengambil kira-kira 60 saat untuk bermula.
   // Pada skrin tajam, satu permainan Tinggi mengambil kira-kira 2 minit di pelayan GitHub yang perlahan.
   tungguMula() {

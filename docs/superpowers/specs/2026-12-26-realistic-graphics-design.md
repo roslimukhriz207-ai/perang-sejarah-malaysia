@@ -88,7 +88,7 @@ The owner wants the game to look realistic so that people are excited to play it
 
 **Quality settings.** Tinggi, Sederhana and Rendah stay. They change texture size, shadows, plant density and effects, but never remove historical details.
 
-**Android (my call).** The APK workflow changes to manual only, so merging no longer releases a new app. The signing key stays in place. From step 7, the web page on a phone explains that the new version is for computers and links to v1.0.15, so people who play in a phone browser today will need the Android app. iPhone players will lose access.
+**Android (my call).** The APK workflow changes to manual only, so merging no longer releases a new app. The signing key stays in place. From step 7, the web page on a phone explains that the new version is for computers and links to v1.0.15, so people who play in a phone browser today will need the Android app. iPhone players will lose access. *Update, 1 January: the owner chose a better way. Computers get the new version and phones keep the old game at the same address, so nobody loses access. See the [plan](../plans/2027-01-02-computers-get-the-new-version.md).*
 
 ## Targets
 

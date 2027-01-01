@@ -7,6 +7,8 @@ import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import { Ringkas } from './ringkas.js';
 import senarai from '../aset/senarai.json';
 
+// Folder skrip ini. Halaman utama berada di atas folder ini, jadi alamat fail tidak boleh mengikut halaman.
+const FOLDER = new URL('.', document.currentScript ? document.currentScript.src : document.baseURI).href;
 const HAD_SENYAP = 30000; // ms tanpa data baharu sebelum muat turun dianggap gagal
 const SERENTAK = 4;
 
@@ -65,10 +67,10 @@ function sediaPenafsir(isyarat) {
   let lukis;
   try { lukis = new THREE.WebGLRenderer({ canvas: document.createElement('canvas') }); } catch (e) { penafsir = null; throw new RalatGrafik(e.message); }
   const urus = new THREE.LoadingManager().setURLModifier((alamat) => pembuka.get(alamat) || alamat);
-  const ktx2 = new KTX2Loader(urus).setTranscoderPath('basis/').detectSupport(lukis);
+  const ktx2 = new KTX2Loader(urus).setTranscoderPath(FOLDER + 'basis/').detectSupport(lukis);
   lukis.dispose(); lukis.forceContextLoss();
   ini.janji = Promise.all(Object.entries(SAIZ_BASIS).map(async ([fail, bait]) => {
-    const alamat = 'basis/' + fail;
+    const alamat = FOLDER + 'basis/' + fail;
     if (pembuka.has(alamat)) return;
     try {
       pembuka.set(alamat, URL.createObjectURL(new Blob([await muatTurun(alamat, bait, { diterima: 0, isyarat, berubah() {} })])));
@@ -110,7 +112,7 @@ function ambil(nama, isyarat, berubah) {
   const { fail, bait, sha } = rekod(nama);
   kerja = { diterima: 0, isyarat, berubah };
   kerja.janji = (async () => {
-    if (!mentah.has(nama)) mentah.set(nama, await muatTurun('aset/' + fail + '?v=' + sha.slice(0, 8), bait, kerja));
+    if (!mentah.has(nama)) mentah.set(nama, await muatTurun(FOLDER + 'aset/' + fail + '?v=' + sha.slice(0, 8), bait, kerja));
     const k = await sediaPenafsir(isyarat), isi = mentah.get(nama);
     mentah.delete(nama); // pentafsiran mengosongkan bait ini, jadi ia tidak boleh dicuba dua kali
     siap.set(nama, await tafsir(k, nama, isi));

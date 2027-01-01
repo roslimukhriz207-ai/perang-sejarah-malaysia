@@ -14,13 +14,14 @@ Design approved by the owner in chat on 1 January 2027: "yes, computers get the 
 
 ## Decisions
 
-- **One address.** The main page decides before it loads any game code. Its rule for "phone" is the one `web/js/menu.js` already uses: a coarse main pointer and no mouse.
+- **One address.** The main page decides before it loads any game code. Its rule for "phone" is the one `web/js/menu.js` already uses: a coarse main pointer and no mouse. Android, iPhone and iPad are also phones when they have a pen or a mouse, because the promise is that phones keep the old game. A computer without WebGL 2, or where the new engine fails to start, gets the old game too.
 - **`web/` does not change**, so the Android app and the phone game stay byte for byte the same. The page that decides is made by `alat/bina.mjs`.
 - **The old trial address keeps working.** `/percubaan/` sends people to the main page.
 - **Progress is kept.** Both versions use the saved game `perangSejarah.v1`. Notes and finished missions from the trial's own save are added to it once.
 - **Quality starts fresh on the new engine.** The old game saved "Tinggi" for everybody on a computer, and on the owner's laptop that gives 12 frames a second here. The first time the new engine opens a save, it picks the quality from the graphics card (or takes the one chosen in the trial). After that the player's choice is kept.
 - **The five other missions must look like they do today**, including how strongly lights glow.
 - **Bukit Kepong keeps the look the owner approved in the trial.**
+- **Credits.** The About page said that all art was made for this game. On the new engine it names Poly Haven and MakeHuman.
 - The trial label goes. "Wajah dan dialog semua watak ialah rekaan." stays on the front page.
 
 ## Two pull requests

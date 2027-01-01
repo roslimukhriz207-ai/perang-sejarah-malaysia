@@ -158,7 +158,7 @@ function langkahUjian(G, kini, dt, lukisan, segi, keadaan) {
   const h = Ukur.keputusan;
   tamatkan(h);
   nota('Ujian selesai.');
-  hasil(['Ujian kelajuan Bukit Kepong' + (window.Percubaan.asal ? ' (grafik asal)' : ' (percubaan)'), 'Purata: ' + h.purata + ' bingkai sesaat', '1% paling perlahan: ' + h.terendah1 + ' bingkai sesaat', 'Saiz lukisan: ' + h.lebar + ' × ' + h.tinggi,
+  hasil(['Ujian kelajuan Bukit Kepong' + (window.Percubaan.asal ? ' (grafik asal)' : ''), 'Purata: ' + h.purata + ' bingkai sesaat', '1% paling perlahan: ' + h.terendah1 + ' bingkai sesaat', 'Saiz lukisan: ' + h.lebar + ' × ' + h.tinggi,
     'Kualiti: ' + NAMA[h.kualiti], 'Kad grafik: ' + h.kadGrafik, 'Setiap bingkai: ' + angka(h.lukisan) + ' lukisan, ' + angka(h.segiTiga) + ' segi tiga',
     'Kerja pemproses: ' + satu(pemproses) + ' ms sebingkai', 'Tersekat: ' + tersekat.semua + ' kali', ...h.tersekat.map(barisTersekat)].join('\n'));
 }

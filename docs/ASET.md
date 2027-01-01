@@ -1,6 +1,6 @@
 # Aset grafik dan lesennya
 
-Senarai ini merekod setiap fail grafik yang dimuat turun oleh pemain salinan percubaan, bersama sumber, pencipta dan lesennya. `ujian/aset.spec.js` gagal jika ada fail yang tidak disenaraikan di sini.
+Senarai ini merekod setiap fail grafik yang dimuat turun oleh pemain versi komputer, bersama sumber, pencipta dan lesennya. `ujian/aset.spec.js` gagal jika ada fail yang tidak disenaraikan di sini.
 
 Muat turun asal dipin dalam `alat/model/sumber.json` (alamat dan SHA-256). `alat/model/ambil.py` memuat turunnya dan `alat/model/mampat.mjs` memampatkannya.
 

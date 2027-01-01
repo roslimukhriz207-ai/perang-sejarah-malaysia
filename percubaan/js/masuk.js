@@ -15,11 +15,14 @@ import '../../web/js/sejarah/konfrontasi.js';
 import '../../web/js/sejarah/daulat.js';
 import './nota.js'; // selepas semua fail sejarah, sebelum menu.js
 import '../../web/js/misi/bukit-kepong.js';
-import './misi/bukit-kepong.js'; // susun atur percubaan; mengganti yang di atas kecuali dengan ?asal=1
+import './misi/bukit-kepong.js'; // susun atur baharu; mengganti yang di atas kecuali dengan ?asal=1
 import '../../web/js/misi/melaka.js';
 import '../../web/js/misi/perak.js';
 import '../../web/js/misi/pd2.js';
 import '../../web/js/misi/kalabakan.js';
 import '../../web/js/misi/daulat.js';
 import './sambung.js'; // selepas dunia.js dan permainan.js, sebelum menu.js
+import './simpanan.js'; // selepas kad.js, sebelum menu.js
 import '../../web/js/menu.js';
+
+window.Percubaan.sedia = true; // semua fail di atas sudah dijalankan tanpa ralat (lihat pilih.js)

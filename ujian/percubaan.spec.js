@@ -1,4 +1,4 @@
-// Salinan percubaan (binaan/percubaan): Bukit Kepong dengan enjin 3D baharu dan grafik nyata.
+// Versi komputer (binaan/percubaan): Bukit Kepong dengan enjin 3D baharu dan grafik nyata.
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -202,17 +202,6 @@ test('pemain menukar tab semasa memuat: permainan bermula dalam keadaan jeda', a
   await expect(p.page.locator('#btnJedaKeluar')).toBeVisible();
 });
 
-test('kemajuan dan tetapan percubaan berasingan daripada permainan sekarang', async ({ p }) => {
-  await p.buka({ akar: PERCUBAAN, kualiti: 'tinggi' });
-  const simpanan = () => p.keadaan(() => localStorage.getItem('perangSejarah.v1'));
-  await p.keadaan(() => localStorage.setItem('perangSejarah.v1', JSON.stringify({ kualiti: 'tinggi', catatan: ['sten'], selesai: ['melaka-1511'] })));
-  const sebelum = await simpanan();
-  await p.tekan('#pilihKualiti [data-k="rendah"]');
-  await p.tekan('#btnPadamKemajuan'); await p.tekan('#btnPadamKemajuan');
-  expect(await simpanan()).toBe(sebelum);
-  expect(await p.keadaan(() => JSON.parse(localStorage.getItem('perangSejarah.percubaan.v1')).kualiti)).toBe('rendah');
-});
-
 test('kad grafik tanpa tekstur mampat masih berfungsi', async ({ p }) => {
   await p.page.addInitScript(() => {
     const asal = WebGL2RenderingContext.prototype.getExtension;
@@ -221,16 +210,6 @@ test('kad grafik tanpa tekstur mampat masih berfungsi', async ({ p }) => {
   await p.buka({ akar: PERCUBAAN });
   await p.mula('darurat');
   expect(await p.keadaan(() => window.Aset.tekstur('laterit-warna').format === window.THREE.RGBAFormat)).toBe(true);
-});
-
-test('menu percubaan memberitahu bahawa wajah watak ialah rekaan', async ({ p }) => {
-  await p.buka({ akar: PERCUBAAN });
-  await expect(p.page.locator('#lencanaPercubaan')).toHaveText('Versi percubaan. Wajah dan dialog semua watak ialah rekaan.');
-});
-
-test('percubaan tidak dipautkan dan tidak diindeks', () => {
-  expect(fs.readFileSync(path.join(AKAR, 'web/index.html'), 'utf8')).not.toContain('percubaan');
-  expect(fs.readFileSync(path.join(AKAR, PERCUBAAN, 'index.html'), 'utf8')).toContain('<meta name="robots" content="noindex">');
 });
 
 // ---------- konstabel ----------
@@ -1613,7 +1592,7 @@ test.describe('kualiti permulaan', () => {
     WebGL2RenderingContext.prototype.getParameter = function (n) { return n === 0x9246 ? nama : asal.call(this, n); }; // UNMASKED_RENDERER_WEBGL
   }, nama);
   const dipilih = (p) => p.keadaan(() => document.querySelector('#pilihKualiti [aria-pressed="true"]').dataset.k);
-  const tanpaSimpanan = (p) => p.page.addInitScript(() => localStorage.removeItem('perangSejarah.percubaan.v1'));
+  const tanpaSimpanan = (p) => p.page.addInitScript(() => localStorage.removeItem('perangSejarah.v1'));
   const IRIS = 'ANGLE (Intel, Intel(R) Iris(R) Xe Graphics (0x00009A49) Direct3D11 vs_5_0 ps_5_0, D3D11)';
 
   test('dipilih mengikut kad grafik', async ({ p }) => {
