@@ -122,7 +122,7 @@ class Keratan:
         self.r = np.zeros((len(self.z), n))
         for i, z in enumerate(self.z):
             jarak = abs(p[:, 2] - z)
-            q = p[jarak < max(0.016 * uk.k, np.sort(jarak)[24])][:, :2] - (0, self.cy)     # jala kasar: sekurang-kurangnya 24 titik
+            q = p[jarak <= max(0.016 * uk.k, np.sort(jarak)[24])][:, :2] - (0, self.cy)     # jala kasar: sekurang-kurangnya 24 titik
             h = ConvexHull(q).equations
             t = d @ h[:, :2].T
             with np.errstate(divide='ignore'):
@@ -478,16 +478,20 @@ def seluar(nama, langgar, uk, z_hem, jejari, segi=2200, kembang=0.02, lenturan=3
 
 
 # ---------- sarung ----------
-def sarung(nama, langgar, rangka, uk, z_atas, z_bawah, ruang=(0.006, 0.026), kembang=0.02, lenturan=2.5, nu=40, nv=24, benih=5, sudut=0.55, lebar=0.95, lelaki=False):
+def sarung(nama, langgar, rangka, uk, z_atas, z_bawah, ruang=(0.006, 0.026), kembang=0.02, lenturan=2.5, nu=40, nv=24, benih=5, sudut=0.55, lebar=0.95, lelaki=False, dalam=(), berat=None):
     """Kain sarung yang dililit: rapat di pinggang, jatuh lurus ke buku lali, dengan satu lapisan yang bertindih di hadapan.
 
-    sudut: tempat tepi lapisan itu, radian dari depan. lebar: lebar lapisan, radian."""
+    sudut: tempat tepi lapisan itu, radian dari depan. lebar: lebar lapisan, radian. dalam: baju siap yang dipakai di bawah kain ini. berat: seluar dalam senarai itu; kain mengikut kaki sama seperti seluar."""
     k = uk.k
     langgar.modifiers.clear()
     langgar.modifiers.new('rangka', 'ARMATURE').object = rangka
     rapat_kaki(rangka, uk)
-    pose = salin_pose(langgar)
-    K = Keratan([pose], uk, z_bawah - 0.03, z_atas + 0.02, uk.bahu.x * 1.2)
+    pose, lapis_dalam = salin_pose(langgar), []
+    for x in dalam:
+        x.modifiers.clear()
+        x.modifiers.new('rangka', 'ARMATURE').object = rangka
+        lapis_dalam.append(salin_pose(x))
+    K = Keratan([pose, *lapis_dalam], uk, z_bawah - 0.03, z_atas + 0.02, uk.bahu.x * 1.2)
     punggung = uk.pinggul.z - 0.03 * k
     besar = {}      # di bawah punggung kain tidak mengecil mengikut kaki
 
@@ -507,7 +511,7 @@ def sarung(nama, langgar, rangka, uk, z_atas, z_bawah, ruang=(0.006, 0.026), kem
     mula = co.copy()
     mula += np.array([v.normal for v in tinggi.data.vertices]) * _bising(co, 7 / k, 0.008 * k, benih)[:, None] * (1 - pin)[:, None]
     tinggi.data.vertices.foreach_set('co', mula.ravel())
-    jala.kain(tinggi, [langgar], pin, 46, lenturan=lenturan, tegang=22, kembang=kembang, jisim=0.35)
+    jala.kain(tinggi, [langgar, *dalam], pin, 46, lenturan=lenturan, tegang=22, kembang=kembang, jisim=0.35)
     jala.tetap_berat(tinggi, [berat_kaki(uk, c) for c in co])
     jala.lembut_objek(tinggi, 2)
     # jala rendah: setiap bucu keempat
@@ -538,11 +542,17 @@ def sarung(nama, langgar, rangka, uk, z_atas, z_bawah, ruang=(0.006, 0.026), kem
     for o in (rendah, lapisan):
         jala.tetap_berat(o, [berat_kaki(uk, v.co) for v in o.data.vertices])
     rendah = jala.gabung(nama, [rendah, lapisan])
+    if berat:
+        kaki = lapis_dalam[list(dalam).index(berat)]
+        jala.pindah_berat(kaki, tinggi, licin=40)
+        jala.pindah_berat(tinggi, rendah)
     for o in (tinggi, rendah):
         jala.lepas_pose(o, rangka, 1)
     tegak(rangka)
-    langgar.modifiers.clear()
-    bpy.data.objects.remove(pose)
+    for x in (langgar, *dalam):
+        x.modifiers.clear()
+    for x in (pose, *lapis_dalam):
+        bpy.data.objects.remove(x)
     return tinggi, rendah
 
 

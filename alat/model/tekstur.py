@@ -337,7 +337,11 @@ def _garis_leher(z):
     return 1 - t * t * (3 - 2 * t)
 
 
-def tekstur_kulit(kulit, kening, bulu_mata, rambut, n=2048, wajah=KONSTABEL, nama='kulit', nada_rujukan=None):
+# warna rambut selain hitam (sRGB)
+BULU = {'perang': (0.36, 0.26, 0.17), 'perang_tua': (0.22, 0.155, 0.11), 'merah': (0.46, 0.27, 0.16), 'beruban': (0.33, 0.32, 0.31)}
+
+
+def tekstur_kulit(kulit, kening, bulu_mata, rambut, n=2048, wajah=KONSTABEL, nama='kulit', nada_rujukan=None, jambang=()):
     """Warna dan normal kulit satu orang. Ukuran pada muka dibaca pada titik yang sama di muka konstabel ('asas').
     nada_rujukan: nada muka konstabel; semua gambar kulit disamakan kepadanya dahulu, kemudian didarab dengan wajah['nada']."""
     p = lukis([kulit], n)
@@ -366,6 +370,15 @@ def tekstur_kulit(kulit, kening, bulu_mata, rambut, n=2048, wajah=KONSTABEL, nam
         rata_leher = nada_rujukan * np.array(wajah['nada']) * (1 + 0.045 * b1 + 0.030 * b2)[..., None]
         w = w * (1 - t[..., None]) + rata_leher * t[..., None]
     # kening dan garis rambut: warna lembut di bawah kad supaya tepinya tidak keras
+    bulu = wajah.get('bulu', 'hitam')
+    gelap, gelap_kening = ((0.012, 0.009, 0.008), (0.016, 0.012, 0.010)) if bulu == 'hitam' else (tuple(linear(np.array(BULU[bulu])) * 0.90), tuple(linear(np.array(BULU[bulu])) * 0.70))
+    for o in jambang:       # kulit di bawah misai dan janggut: gelap lembut supaya celah antara helai tidak cerah
+        t = np.array([v.co for v in o.data.vertices])
+        t = t[cKDTree(pos[kepala][::7]).query(t)[0] < 0.006]
+        d = np.full((n, n), 9.0, np.float32)
+        d[kepala] = cKDTree(t).query(pos[kepala], k=6, distance_upper_bound=0.02)[0][:, 5]       # titik keenam: helai yang bersendirian tidak meninggalkan bintik
+        k = ndimage.gaussian_filter(np.exp(-(np.minimum(d, 0.05) / 0.0055) ** 2) * 0.62, 5 * n / 1280)
+        w = w * (1 - k[..., None]) + np.array(gelap) * k[..., None]
     fail = {'kening': MH / f"eyebrows/{wajah['kening']}/{wajah['kening']}.png", 'bulu_mata': MH / 'eyelashes/eyelashes01/eyelashes01.png', 'rambut': MH / 'hair/{0}/{0}_diffuse.png'.format(RAMBUT[wajah['rambut']])}
     for o, jenis, had, jejari, kuat in ((bulu_mata, 'bulu_mata', 0.4, 0.0010, 0.45), (rambut, 'rambut', 0.5, 0.0050, 0.85)):
         t = titik_kad(o, baca_gambar(fail[jenis], 'RGBA')[..., 3], had)
@@ -375,7 +388,7 @@ def tekstur_kulit(kulit, kening, bulu_mata, rambut, n=2048, wajah=KONSTABEL, nam
         d[kepala] = cKDTree(t).query(pos[kepala], distance_upper_bound=0.02)[0]
         r = np.where((y > 0.0) & (z < 1.56), jejari * 1.9, jejari) if jenis == 'rambut' else jejari     # tengkuk yang dicukur nipis
         k = np.exp(-(np.minimum(d, 0.05) / r) ** 2) * kuat
-        w = w * (1 - k[..., None]) + np.array([0.012, 0.009, 0.008]) * k[..., None]
+        w = w * (1 - k[..., None]) + np.array(gelap if jenis == 'rambut' else (0.012, 0.009, 0.008)) * k[..., None]
     # kening penuh: lengkung mengikut kad, tebal di pangkal dan menirus ke hujung, dilukis helai demi helai
     t = titik_kad(kening, baca_gambar(fail['kening'], 'RGBA')[..., 3], 0.3)
     ax = np.abs(t[:, 0])
@@ -390,7 +403,7 @@ def tekstur_kulit(kulit, kening, bulu_mata, rambut, n=2048, wajah=KONSTABEL, nam
     helai = 0.80 + 0.30 * np.sin(condong + 1.6 * b2) * np.cos(condong * 0.37 + b2)
     k = np.exp(-np.abs(dy) ** 2.6) * np.clip((s + 0.03) / 0.10, 0, 1) * np.clip((1.05 - s) / 0.12, 0, 1) * helai * kepala * (y < -0.05)
     k = np.clip(k * 1.1, 0, 0.92)
-    w = w * (1 - k[..., None]) + np.array([0.016, 0.012, 0.010]) * k[..., None]
+    w = w * (1 - k[..., None]) + np.array(gelap_kening) * k[..., None]
     rata = np.median(w[isi], 0)
     lutut = isi & (z < 0.70)            # lutut: kurangkan merah daripada gambar asal
     w[lutut] = w[lutut] * 0.35 + (rata * (w[lutut] @ LUM / (rata @ LUM))[:, None]) * 0.65

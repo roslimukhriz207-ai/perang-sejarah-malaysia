@@ -751,18 +751,21 @@ test.describe('pelakon dalam misi', () => {
     }
   });
 
-  test('misi lain mendapat watak lama', async ({ p }) => {
+  // pakaian setiap orang dalam misi lain diuji dalam watak.spec.js
+  test('misi lain mendapat orangnya sendiri selepas Bukit Kepong dimainkan', async ({ p }) => {
     await p.buka({ akar: PERCUBAAN });
     await p.mula('darurat'); await p.jeda(); await p.keluar();
     await p.mula('konfrontasi');
-    expect(await p.keadaan(() => [window.__uji.G().rakan.some((r) => r.o.nyata), !!window.Dunia.binaOrang('pengganas', { senjata: true, senjataJenis: 'moden' }).nyata])).toEqual([false, false]);
+    const h = await p.keadaan(() => window.__uji.G().rakan.map((r) => [r.o.nyata, r.o.kumpulan]));
+    expect(h.every(([nyata]) => nyata)).toBe(true);
+    expect(new Set(h.map(([, k]) => k))).toEqual(new Set(['askar', 'polis', 'penceroboh'])); // penceroboh: dua Pengawal Kampung berbaju biasa
   });
 });
 
 // ---------- ingatan gambar ----------
-test('ingatan gambar model tidak melebihi 300 MB dalam mana-mana kualiti', async ({ p }) => {
+for (const kempen of ['darurat', 'konfrontasi', 'pd2', 'perak', 'daulat', 'melaka']) test(`ingatan gambar model tidak melebihi 300 MB: ${kempen}`, async ({ p }) => {
   await p.buka({ akar: PERCUBAAN, kualiti: 'tinggi' });
-  await p.mula('darurat');
+  await p.mula(kempen);
   const h = await p.keadaan(() => {
     const G = window.__uji.G(), gambar = new Map();
     // pada komputer biasa gambar mampat memakai 1 bait setiap titik (BC7), dan gambar biasa 4 bait; tahap yang lebih kecil menambah satu pertiga
@@ -772,7 +775,7 @@ test('ingatan gambar model tidak melebihi 300 MB dalam mana-mana kualiti', async
     const senarai = [...gambar.values()].sort((a, b) => b.mb - a.mb);
     return { jumlah: senarai.reduce((n, x) => n + x.mb, 0), bilangan: senarai.length, besar: senarai.slice(0, 12).map((x) => x.nama + ' ' + x.mb.toFixed(1)) };
   });
-  expect(h.bilangan).toBeGreaterThan(60);
+  expect(h.bilangan).toBeGreaterThan(kempen === 'darurat' ? 60 : 25);
   expect(h.jumlah, JSON.stringify(h)).toBeLessThanOrEqual(300);
 });
 

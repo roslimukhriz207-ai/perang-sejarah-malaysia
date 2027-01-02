@@ -24,6 +24,8 @@ Seragam polis, but, songkok, tali pinggang, kantung dan lencana dibuat sendiri d
 
 Semua orang dalam misi ini dibuat dalam `alat/model/orang.py`: wajah dan bentuk badan dalam `resipi.py`, pakaian dalam `busana.py` dan `almari.py`, warna dalam `cat.py`. Corak batik, kain pelekat dan bunga pada gaun dilukis oleh skrip kita sendiri dan tidak disalin daripada mana-mana reka bentuk sebenar. Semua wajah ialah rekaan; tiada gambar orang sebenar digunakan, termasuk untuk mereka yang namanya disebut dalam permainan. Fail-fail ini tidak mengandungi permukaan atau gambar badan di bawah pakaian.
 
+Orang, tangan dan senjata bagi lima kempen lain dibuat dengan skrip yang sama: wajah dalam `resipi_kempen.py`, pakaian dalam `almari_kempen.py`, senjata dalam `senapang.py`, `senjata_moden.py`, `senjata_lama.py` dan `senjata_perang.py`. Setiap pilihan pakaian dan senjata, sumbernya dan tahap kepastiannya ada dalam `docs/rujukan/lima-kempen.md`. Tiada lencana, pangkat, bendera atau tanda pembuat yang boleh dibaca. Lelaki Melaka dan Perak yang tidak berbaju mempunyai permukaan dada dan lengan sahaja; tiada permukaan badan di bawah kain.
+
 | Fail | Kegunaan | Sumber | Pencipta | Lesen |
 |---|---|---|---|---|
 | `raifel-no4.glb` | Ira kayu raifel Lee-Enfield No. 4 | https://polyhaven.com/a/natural_walnut_veneer | Jenelle van Heerden | CC0 |
@@ -54,6 +56,70 @@ Semua orang dalam misi ini dibuat dalam `alat/model/orang.py`: wajah dan bentuk 
 | `kampung.glb` | Dua orang kampung: bentuk badan dan rangka | https://github.com/makehumancommunity/mpfb2 | MakeHuman Team | CC0 |
 | `kampung.glb` | Kulit, mata, kening, bulu mata dan rambut | https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html | Data Collection AB, Joel Palmius, Jonas Hauquier (MakeHuman Team) | CC0 |
 | `kampung.glb` | Tenunan baju Melayu, sarung dan seluar | https://polyhaven.com/a/denim_fabric_03 | colormass, Rico Cilliers | CC0 |
+| `rejimen.glb` | Rejimen Melayu 1942: bentuk badan dan rangka | https://github.com/makehumancommunity/mpfb2 | MakeHuman Team | CC0 |
+| `rejimen.glb` | Kulit, mata, kening, bulu mata dan rambut | https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html | Data Collection AB, Joel Palmius, Jonas Hauquier (MakeHuman Team) | CC0 |
+| `rejimen.glb` | Misai | https://static.makehumancommunity.org/assets/assetpacks/bodyparts05.html | RehmanPolanski | CC0 |
+| `rejimen.glb` | Tenunan pakaian | https://polyhaven.com/a/denim_fabric_03 | colormass, Rico Cilliers | CC0 |
+| `rejimen.glb` | Kulit but dan tali | https://polyhaven.com/a/brown_leather | Rob Tuytel | CC0 |
+| `jepun.glb` | Askar Jepun 1942: bentuk badan dan rangka | https://github.com/makehumancommunity/mpfb2 | MakeHuman Team | CC0 |
+| `jepun.glb` | Kulit, mata, kening, bulu mata dan rambut | https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html | Data Collection AB, Joel Palmius, Jonas Hauquier (MakeHuman Team) | CC0 |
+| `jepun.glb` | Tenunan pakaian | https://polyhaven.com/a/denim_fabric_03 | colormass, Rico Cilliers | CC0 |
+| `jepun.glb` | Kulit but dan tali | https://polyhaven.com/a/brown_leather | Rob Tuytel | CC0 |
+| `askar.glb` | Askar 1963: bentuk badan dan rangka | https://github.com/makehumancommunity/mpfb2 | MakeHuman Team | CC0 |
+| `askar.glb` | Kulit, mata, kening, bulu mata dan rambut | https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html | Data Collection AB, Joel Palmius, Jonas Hauquier (MakeHuman Team) | CC0 |
+| `askar.glb` | Misai | https://static.makehumancommunity.org/assets/assetpacks/bodyparts05.html | RehmanPolanski | CC0 |
+| `askar.glb` | Tenunan pakaian | https://polyhaven.com/a/denim_fabric_03 | colormass, Rico Cilliers | CC0 |
+| `askar.glb` | Kulit but dan tali | https://polyhaven.com/a/brown_leather | Rob Tuytel | CC0 |
+| `atm.glb` | Askar dan komando polis 2013: bentuk badan dan rangka | https://github.com/makehumancommunity/mpfb2 | MakeHuman Team | CC0 |
+| `atm.glb` | Kulit, mata, kening, bulu mata dan rambut | https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html | Data Collection AB, Joel Palmius, Jonas Hauquier (MakeHuman Team) | CC0 |
+| `atm.glb` | Misai | https://static.makehumancommunity.org/assets/assetpacks/bodyparts05.html | RehmanPolanski | CC0 |
+| `atm.glb` | Tenunan pakaian | https://polyhaven.com/a/denim_fabric_03 | colormass, Rico Cilliers | CC0 |
+| `atm.glb` | Kulit but dan tali | https://polyhaven.com/a/brown_leather | Rob Tuytel | CC0 |
+| `penceroboh.glb` | Penceroboh 1963 dan 2013, dan Pengawal Kampung: bentuk badan dan rangka | https://github.com/makehumancommunity/mpfb2 | MakeHuman Team | CC0 |
+| `penceroboh.glb` | Kulit, mata, kening, bulu mata dan rambut | https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html | Data Collection AB, Joel Palmius, Jonas Hauquier (MakeHuman Team) | CC0 |
+| `penceroboh.glb` | Misai dan janggut | https://static.makehumancommunity.org/assets/assetpacks/bodyparts05.html | RehmanPolanski | CC0 |
+| `penceroboh.glb` | Tenunan pakaian | https://polyhaven.com/a/denim_fabric_03 | colormass, Rico Cilliers | CC0 |
+| `penceroboh.glb` | Kulit but dan tali | https://polyhaven.com/a/brown_leather | Rob Tuytel | CC0 |
+| `pahlawan.glb` | Pahlawan Perak 1875 dan Melaka 1511: bentuk badan dan rangka | https://github.com/makehumancommunity/mpfb2 | MakeHuman Team | CC0 |
+| `pahlawan.glb` | Kulit, mata, kening, bulu mata dan rambut | https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html | Data Collection AB, Joel Palmius, Jonas Hauquier (MakeHuman Team) | CC0 |
+| `pahlawan.glb` | Misai dan janggut | https://static.makehumancommunity.org/assets/assetpacks/bodyparts05.html | RehmanPolanski | CC0 |
+| `pahlawan.glb` | Tenunan pakaian | https://polyhaven.com/a/denim_fabric_03 | colormass, Rico Cilliers | CC0 |
+| `british.glb` | Askar British dan Sikh 1875: bentuk badan dan rangka | https://github.com/makehumancommunity/mpfb2 | MakeHuman Team | CC0 |
+| `british.glb` | Kulit, mata, kening, bulu mata dan rambut | https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html | Data Collection AB, Joel Palmius, Jonas Hauquier (MakeHuman Team) | CC0 |
+| `british.glb` | Misai dan janggut | https://static.makehumancommunity.org/assets/assetpacks/bodyparts05.html | RehmanPolanski | CC0 |
+| `british.glb` | Tenunan pakaian | https://polyhaven.com/a/denim_fabric_03 | colormass, Rico Cilliers | CC0 |
+| `british.glb` | Kulit but dan tali | https://polyhaven.com/a/brown_leather | Rob Tuytel | CC0 |
+| `portugis.glb` | Askar Portugis 1511: bentuk badan dan rangka | https://github.com/makehumancommunity/mpfb2 | MakeHuman Team | CC0 |
+| `portugis.glb` | Kulit, mata, kening, bulu mata dan rambut | https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html | Data Collection AB, Joel Palmius, Jonas Hauquier (MakeHuman Team) | CC0 |
+| `portugis.glb` | Misai dan janggut | https://static.makehumancommunity.org/assets/assetpacks/bodyparts05.html | RehmanPolanski | CC0 |
+| `portugis.glb` | Tenunan pakaian | https://polyhaven.com/a/denim_fabric_03 | colormass, Rico Cilliers | CC0 |
+| `portugis.glb` | Kulit but dan tali | https://polyhaven.com/a/brown_leather | Rob Tuytel | CC0 |
+| `tangan_rejimen.glb` | Tangan dan lengan bawah pemain (1942): bentuk badan dan rangka | https://github.com/makehumancommunity/mpfb2 | MakeHuman Team | CC0 |
+| `tangan_rejimen.glb` | Kulit tangan | https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html | Data Collection AB, Joel Palmius, Jonas Hauquier (MakeHuman Team) | CC0 |
+| `tangan_askar.glb` | Tangan dan lengan bawah pemain (1963): bentuk badan dan rangka | https://github.com/makehumancommunity/mpfb2 | MakeHuman Team | CC0 |
+| `tangan_askar.glb` | Kulit tangan | https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html | Data Collection AB, Joel Palmius, Jonas Hauquier (MakeHuman Team) | CC0 |
+| `tangan_askar.glb` | Tenunan lengan baju | https://polyhaven.com/a/denim_fabric_03 | colormass, Rico Cilliers | CC0 |
+| `tangan_atm.glb` | Tangan dan lengan bawah pemain (2013): bentuk badan dan rangka | https://github.com/makehumancommunity/mpfb2 | MakeHuman Team | CC0 |
+| `tangan_atm.glb` | Kulit tangan | https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html | Data Collection AB, Joel Palmius, Jonas Hauquier (MakeHuman Team) | CC0 |
+| `tangan_atm.glb` | Tenunan lengan baju | https://polyhaven.com/a/denim_fabric_03 | colormass, Rico Cilliers | CC0 |
+| `tangan_lama.glb` | Tangan dan lengan bawah pemain (1511 dan 1875): bentuk badan dan rangka | https://github.com/makehumancommunity/mpfb2 | MakeHuman Team | CC0 |
+| `tangan_lama.glb` | Kulit tangan | https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html | Data Collection AB, Joel Palmius, Jonas Hauquier (MakeHuman Team) | CC0 |
+| `smle.glb` | Ira kayu: Raifel Lee-Enfield No. 1 Mk III dengan bayonet; bentuknya dibuat sendiri dalam `alat/model/senjata_perang.py` | https://polyhaven.com/a/natural_walnut_veneer | Jenelle van Heerden | CC0 |
+| `arisaka.glb` | Ira kayu: Raifel Jepun 1942 dengan bayonet; bentuknya dibuat sendiri dalam `alat/model/senjata_perang.py` | https://polyhaven.com/a/natural_walnut_veneer | Jenelle van Heerden | CC0 |
+| `lewis.glb` | Ira kayu: Senapang Lewis; bentuknya dibuat sendiri dalam `alat/model/senjata_perang.py` | https://polyhaven.com/a/natural_walnut_veneer | Jenelle van Heerden | CC0 |
+| `slr.glb` | Ira kayu: Raifel SLR; bentuknya dibuat sendiri dalam `alat/model/senjata_moden.py` | https://polyhaven.com/a/natural_walnut_veneer | Jenelle van Heerden | CC0 |
+| `m4.glb` | Karabin M4: bentuk dan tekstur | `alat/model/senjata_moden.py` | Projek ini | Karya asli projek ini, tiada bahan pihak lain |
+| `m16.glb` | Raifel M16: bentuk dan tekstur | `alat/model/senjata_moden.py` | Projek ini | Karya asli projek ini, tiada bahan pihak lain |
+| `gpmg.glb` | Ira kayu: Mesingan GPMG; bentuknya dibuat sendiri dalam `alat/model/senjata_moden.py` | https://polyhaven.com/a/natural_walnut_veneer | Jenelle van Heerden | CC0 |
+| `lantak.glb` | Ira kayu: Senapang lantak; bentuknya dibuat sendiri dalam `alat/model/senjata_lama.py` | https://polyhaven.com/a/natural_walnut_veneer | Jenelle van Heerden | CC0 |
+| `snider.glb` | Ira kayu: Raifel pendek Snider; bentuknya dibuat sendiri dalam `alat/model/senjata_lama.py` | https://polyhaven.com/a/natural_walnut_veneer | Jenelle van Heerden | CC0 |
+| `martini.glb` | Ira kayu: Raifel Martini-Henry; bentuknya dibuat sendiri dalam `alat/model/senjata_lama.py` | https://polyhaven.com/a/natural_walnut_veneer | Jenelle van Heerden | CC0 |
+| `istinggar.glb` | Ira kayu: Senapang sumbu; bentuknya dibuat sendiri dalam `alat/model/senjata_lama.py` | https://polyhaven.com/a/natural_walnut_veneer | Jenelle van Heerden | CC0 |
+| `meriam_tangan.glb` | Ira kayu: Meriam tangan; bentuknya dibuat sendiri dalam `alat/model/senjata_lama.py` | https://polyhaven.com/a/natural_walnut_veneer | Jenelle van Heerden | CC0 |
+| `busur_silang.glb` | Ira kayu: Busur silang; bentuknya dibuat sendiri dalam `alat/model/senjata_lama.py` | https://polyhaven.com/a/natural_walnut_veneer | Jenelle van Heerden | CC0 |
+| `tombak.glb` | Ira kayu: Tombak panjang Portugis; bentuknya dibuat sendiri dalam `alat/model/senjata_lama.py` | https://polyhaven.com/a/natural_walnut_veneer | Jenelle van Heerden | CC0 |
+| `lembing.glb` | Ira kayu: Lembing; bentuknya dibuat sendiri dalam `alat/model/senjata_lama.py` | https://polyhaven.com/a/natural_walnut_veneer | Jenelle van Heerden | CC0 |
+| `busur.glb` | Ira kayu: Busur dan anak panah; bentuknya dibuat sendiri dalam `alat/model/senjata_lama.py` | https://polyhaven.com/a/natural_walnut_veneer | Jenelle van Heerden | CC0 |
 | `karung.glb` | Tenunan guni pada karung pasir | https://polyhaven.com/a/hessian_230 | colormass, Rico Cilliers | CC0 |
 | `papan-warna.ktx2` | Papan bangunan, warna | https://polyhaven.com/a/weathered_plank_siding | Dimitrios Savva | CC0 |
 | `papan-normal.ktx2` | Papan bangunan, bentuk permukaan | https://polyhaven.com/a/weathered_plank_siding | Dimitrios Savva | CC0 |

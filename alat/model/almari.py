@@ -66,13 +66,16 @@ class Topi(B.Songkok):
         self.ax += longgar - 0.004
         self.ay += longgar - 0.004
 
-    def gelung(self, nama, profil, nu, panel, lu=0.60, lv=0.26, kedut=0.0):
-        """profil: (skala jejari, tinggi di atas garis bawah, anjakan x, kecondongan z terhadap x)."""
+    def gelung(self, nama, profil, nu, panel, lu=0.60, lv=0.26, kedut=0.0, tambah=None):
+        """profil: (skala jejari, tinggi di atas garis bawah, anjakan x, kecondongan z terhadap x). tambah(sudut, jejari, tinggi): tambahan jejari dan tinggi."""
         n = len(profil) - 1
 
         def f(u, v):
             r, h, dx, c = profil[round(v * n)]
             a = TAU * u
+            if tambah:
+                dr, dz = tambah(a, r, h)
+                r, h = r + dr, h + dz
             cx, cy = math.sin(a), -math.cos(a)
             k = (abs(cx) ** 2.2 + abs(cy) ** 2.2) ** (-1 / 2.2)
             x, y = cx * k * self.ax * r, self.cy + cy * k * self.ay * r
@@ -168,7 +171,8 @@ def pisah_rambut(nama, T, kulit):
     gaya = o.data.materials[0].name.split('_')[1].split('.')[0]
     B.pangkas_rambut(o, T, jala.bvh(kulit))
     atas = bpy.data.objects['rambut_atas']
-    B.kulit_kepala(atas, kulit, T, tekstur.titik_legap(badan.MH / f'hair/{gaya}/{gaya}_diffuse.png'))
+    petak = o.get('petak_rambut', 1.0)
+    B.kulit_kepala(atas, kulit, T, tuple(x * petak for x in tekstur.titik_legap(badan.MH / f'hair/{gaya}/{gaya}_diffuse.png')))
     kepala = bpy.data.objects['kulit_kepala']
     tekstur.ringkas(kepala, 0.45, lambda c: True)
     kepala.data.materials.append(o.data.materials[0])
@@ -589,7 +593,10 @@ SELEPAS = {'wanita': selendang}     # perlu semua set lain siap dahulu
 
 # setiap fungsi ialah satu set pakaian yang boleh dijahit serentak dalam proses berasingan (lihat orang.py)
 KUMPULAN = {'polis': [polis], 'tambahan': [tambahan], 'penyerang': [penyerang, penyerang_kampung], 'kampung': [kampung], 'wanita': [wanita, wanita_kebaya], 'budak_l': [budak_l], 'budak_p': [budak_p]}
-TIDAK = ('langgar', 'kulit_', 'mata_', 'kening_', 'rambut_')
+import almari_kempen  # noqa: E402  (memakai fungsi di atas)
+
+KUMPULAN.update(almari_kempen.KUMPULAN)
+TIDAK = ('langgar', 'kulit_', 'mata_', 'kening_', 'rambut_', 'janggut_')
 
 
 def bahagian():
@@ -605,6 +612,9 @@ def jahit(k, wajah, i=0):
     if T:
         for n in wajah:
             pisah_rambut(n, T, o['kulit_' + n])
+    for n in wajah:
+        if 'janggut_' + n in o:
+            jala.gabung('rambut_' + n, [o['rambut_' + n], o['janggut_' + n]])
     licinkan()
     if i == 0:      # tangan dan kaki; leher dibiarkan supaya sambungannya dengan kepala tepat
         sasar = {'polis': 3900}.get(k, 4300)
@@ -619,7 +629,7 @@ def licinkan():
     for n in bahagian():
         for f in o[n].data.polygons:
             f.use_smooth = True
-        if n in ('but', 'kasut_kanvas', 'tali_pinggang', 'songkok', 'topi_bintang', 'tali_dada', 'beg', 'kantung_peluru'):
+        if n in ('but', 'kasut_kanvas', 'tali_pinggang', 'songkok', 'topi_bintang', 'tali_dada', 'beg', 'kantung_peluru') + almari_kempen.KERAS:
             o[n].data.set_sharp_from_angle(angle=0.95)
 
 

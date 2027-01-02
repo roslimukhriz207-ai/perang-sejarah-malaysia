@@ -252,7 +252,7 @@ def baju(rendah, tinggi, seluar, badan, tali_bahu=True, nisbah=0.80):
         jala.potong(b, (0, 0, 0.972), (0, 0, -1))
         # kain di bawah cekak masuk ke dalam seluar; yang menggelembung di luar terletak di atas tali pinggang
         for v in b.verts:
-            if v.co.z < Z_CEKAK + 0.004:
+            if v.co.z < Z_CEKAK + 0.004 and abs(v.co.x) < 0.24:     # bukan hujung lengan panjang
                 t, n, _, _ = pinggang.find_nearest(v.co)
                 jarak = (v.co - t).dot(n)
                 if jarak > -0.002:

@@ -18,12 +18,16 @@ import tekstur as T
 N = 512                 # pada jarak 20 m satu piksel skrin ialah kira-kira 2 cm, jadi 512 sudah lebih daripada cukup
 JARAK = 3               # piksel antara petak
 # segi tiga untuk setiap bahagian; satu orang yang lengkap tidak melebihi 6,000
-SEGI = {'kulit_badan': 750, 'kulit_': 850, 'mata_': 110, 'rambut_atas_': 260, 'rambut_': 300,
+SEGI = {'kulit_badan': 750, 'kulit_': 850, 'mata_': 110, 'rambut_atas_': 260, 'rambut_': 300, 'rambut_british_a': 440,
         'baju_kurung': 1500, 'gaun': 1700, 'baju': 1150, 'kebaya': 1500, 'sarung': 520, 'selendang': 420, 'seluar': 560,
         'songkok': 150, 'beret': 200, 'topi': 200, 'ikat_kepala': 170, 'lencana': 30, 'pangkat': 50, 'tali_pinggang': 170, 'tali_dada': 300,
-        'kantung_peluru': 170, 'beg': 180, 'stoking': 190, 'pembalut': 230, 'but': 380, 'kasut': 340}
+        'kantung_peluru': 170, 'beg': 180, 'stoking': 190, 'pembalut': 230, 'but': 380, 'kasut': 340,
+        # lima kempen lain
+        'kulit_penuh': 1100, 'jaket': 1150, 'baju_besi': 420, 'baju_besar': 1150, 'baju_polis': 1150, 'jubah': 1300, 'samping': 420, 'ikat_pinggang': 130, 'keris': 170,
+        'topi_jaring': 260, 'topi_rimba': 220, 'topi_keluli': 200, 'topi_matahari': 220, 'topi_besi': 200, 'serban': 220, 'tengkolok': 220,
+        'ves': 420, 'tanda_polis': 20, 'kelengkapan': 420, 'penutup_muka': 180, 'lilit_lengan': 40, 'tali_pedang': 320}
 RAMBUT = {'wanita': 520, 'budak_l': 520, 'budak_p': 620}      # rambut yang tidak tersembunyi di bawah topi
-MUTU = {'kulit_badan': 0.5, 'kulit_': 0.55, 'mata_': 0.10, 'rambut': 0.22}     # piksel berbanding pakaian
+MUTU = {'kulit_badan': 0.5, 'kulit_penuh': 0.5, 'kulit_': 0.55, 'mata_': 0.10, 'rambut': 0.22}     # piksel berbanding pakaian
 
 
 def cari(jadual, nama, lalai=None):
@@ -163,7 +167,7 @@ def bina(k, bahagian, luar_dalam=()):
     sumber, milik, kotak = {}, {}, {}
     for n, o in asal.items():
         s, a = gambar(o.data.materials[0])
-        muka = n.startswith('kulit_') and n != 'kulit_badan'
+        muka = n.startswith('kulit_') and n not in ('kulit_badan', 'kulit_penuh')
         if n.startswith('rambut'):       # kad rambut menjadi legap: buang kad yang hampir kosong, isi bahagian lut sinar dengan warna rambut
             legap = a[..., 3:]
             a[..., :3] = a[..., :3] * legap + (a[..., :3] * legap).sum((0, 1)) / legap.sum() * (1 - legap)

@@ -53,9 +53,9 @@ const TEKSTUR = {
 const LUKISAN = { 'ranting-warna': 'warna', 'ranting-normal': 'normal', 'jauh-warna': 'warna', 'jauh-normal': 'normal', nyala: 'data', asap: 'data' };
 
 // Model yang dipegang pemain dilihat dari sangat dekat, jadi warnanya juga UASTC supaya tidak berpetak-petak.
-const DEKAT = new Set(['raifel-no4', 'sten', 'tangan']);
+const DEKAT = new Set(['raifel-no4', 'sten', 'tangan', 'smle', 'slr', 'm4', 'gpmg', 'lantak', 'snider', 'istinggar', 'meriam_tangan', 'tangan_lama', 'tangan_rejimen', 'tangan_askar', 'tangan_atm']);
 // Normal pakaian orang dimampatkan lebih kuat (ralat purata 1.2 darjah, tidak kelihatan). Muka dan tangan kekal pada mutu terbaik.
-const ORANG = new Set(['polis', 'tambahan', 'penyerang', 'wanita', 'budak_l', 'budak_p', 'kampung']);
+const ORANG = new Set(['polis', 'tambahan', 'penyerang', 'wanita', 'budak_l', 'budak_p', 'kampung', 'rejimen', 'jepun', 'askar', 'atm', 'penceroboh', 'pahlawan', 'british', 'portugis']);
 
 async function ktx(masuk, keluar, jenis, lebar, alfa = false, dekat = false, rdo = 1) {
   const warna = jenis === 'warna', saluran = alfa ? 'R8G8B8A8' : 'R8G8B8';
@@ -89,6 +89,21 @@ function ringkaskan(akar, ralat) {
   }
 }
 
+// Orang lima kempen lain memakai pakaian yang lebih berlapis, jadi kainnya dipermudah supaya seorang yang lengkap tidak melebihi 30,000 segi tiga.
+// [bahagian segi tiga yang dikekalkan, jarak paling jauh permukaannya boleh lari (meter)]
+const PERMUDAH = { rejimen: [0.95, 0.001], askar: [0.95, 0.001], atm: [0.84, 0.002], jepun: [0.84, 0.002], penceroboh: [0.78, 0.002], pahlawan: [0.74, 0.002], british: [0.66, 0.003], portugis: [0.66, 0.003] };
+function permudahkan(akar, nisbah, ralat) {
+  const siap = new Set(); // dua pakaian yang sama bentuk berkongsi senarai segi tiga
+  for (const n of akar.getRoot().listNodes().filter((n) => n.getMesh() && !/^(jauh_|kulit_|mata_|kening_|rambut_)/.test(n.getName()))) for (const p of n.getMesh().listPrimitives()) {
+    const sudut = p.getIndices().getArray();
+    if (sudut.length < 3 * 800 || siap.has(p.getIndices())) continue;
+    siap.add(p.getIndices());
+    const [i] = MeshoptSimplifier.simplify(Uint32Array.from(sudut), new Float32Array(p.getAttribute('POSITION').getArray()), 3, Math.floor(sudut.length * nisbah / 3) * 3, ralat, ['ErrorAbsolute']);
+    p.getIndices().setArray(sudut.constructor.from(i));
+    console.log('  permudah', n.getName(), sudut.length / 3, '->', i.length / 3);
+  }
+}
+
 // Jala dan animasi dimampatkan dengan meshopt. Tekstur dimampatkan mengikut kegunaannya, sama seperti tekstur tanah.
 async function model(nama) {
   const tmp = await mkdtemp(path.join(os.tmpdir(), 'mampat-')), keluar = path.join(KELUAR, nama + '.glb');
@@ -105,6 +120,7 @@ async function model(nama) {
       if (ada > segi) simplifyPrimitive(p, { simplifier: MeshoptSimplifier, ratio: segi / ada, error: 1 });
       n.setExtras(lain);
     }
+    if (PERMUDAH[nama]) permudahkan(akar, ...PERMUDAH[nama]);
     const gambar = [...akar.getRoot().listTextures().entries()];
     const satu = async ([i, t]) => {
       const slot = listTextureSlots(t), jenis = slot.includes('normalTexture') ? 'normal' : slot.includes('baseColorTexture') ? 'warna' : 'data';

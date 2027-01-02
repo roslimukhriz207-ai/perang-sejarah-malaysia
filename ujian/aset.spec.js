@@ -36,9 +36,23 @@ test('senarai.json sepadan dengan saiz dan SHA-256 setiap fail', () => {
   }
 });
 
-test('muat turun percubaan tidak melebihi 85 MB', () => { // had dalam pelan: 60 MB selepas watak, 85 MB selepas tempat
-  const jumlah = semuaFail(BINAAN).reduce((n, f) => n + fs.statSync(f).size, 0);
-  expect(jumlah).toBeLessThanOrEqual(85 * 1e6);
+// had dalam pelan: 85 MB bagi muat turun pertama setiap misi, termasuk enjin, dan 600 MB bagi seluruh laman
+test('muat turun pertama setiap misi tidak melebihi 85 MB', async () => {
+  const { perluBagi } = await import('../percubaan/js/senarai.js'), { WATAK } = await import('../percubaan/js/watak.js'), s = senarai();
+  const enjin = semuaFail(BINAAN).filter((f) => !f.startsWith(path.join(BINAAN, 'aset') + path.sep)).reduce((n, f) => n + fs.statSync(f).size, 0);
+  const misi = Object.keys(WATAK);
+  expect(misi).toHaveLength(6);
+  const dipakai = new Set();
+  for (const m of misi) {
+    const perlu = perluBagi(m);
+    expect(perlu.filter((n) => !s[n]), m).toEqual([]);
+    expect(perlu.reduce((n, f) => n + s[f].bait, enjin) / 1e6, m).toBeLessThanOrEqual(85);
+    perlu.forEach((n) => dipakai.add(n));
+  }
+  // tiada fail yang dihantar ke laman tanpa dipakai oleh mana-mana misi
+  expect(Object.keys(s).filter((n) => !dipakai.has(n))).toEqual([]);
+  const LAMAN = path.join(AKAR, 'binaan/laman');
+  expect(semuaFail(LAMAN).reduce((n, f) => n + fs.statSync(f).size, 0) / 1e6).toBeLessThan(600);
 });
 
 // ---------- laman ----------
@@ -125,11 +139,15 @@ test('balai: ringan, berkongsi gambar kayu dan zink, dan hanya papan tanda yang 
   expect(y0).toBeGreaterThanOrEqual(-0.2); expect(y1).toBeGreaterThan(5.2); expect(y1).toBeLessThan(6.3);
 });
 
-// ---------- pelakon: enam belas orang dalam tujuh fail ----------
+// ---------- pelakon: enam belas orang Bukit Kepong dalam tujuh fail, dan orang lima kempen lain dalam lapan fail ----------
 const PELAKON = {
   polis: ['jamil', 'yassin', 'konstabel_a', 'konstabel_b'], tambahan: ['tambahan_a', 'tambahan_b'], penyerang: ['penyerang_a', 'penyerang_b', 'penyerang_c', 'penyerang_d'],
-  wanita: ['isteri', 'ibu'], budak_l: ['budak_l'], budak_p: ['budak_p'], kampung: ['kampung_a', 'kampung_b']
+  wanita: ['isteri', 'ibu'], budak_l: ['budak_l'], budak_p: ['budak_p'], kampung: ['kampung_a', 'kampung_b'],
+  rejimen: ['adnan', 'rejimen_a', 'rejimen_b', 'rejimen_c', 'rejimen_d'], jepun: ['jepun_a', 'jepun_b', 'jepun_c', 'jepun_d'], askar: ['askar_a', 'askar_b', 'askar_c', 'askar_d'],
+  atm: ['atm_a', 'atm_b', 'atm_c', 'atm_d'], penceroboh: ['penceroboh_a', 'penceroboh_b', 'penceroboh_c', 'penceroboh_d'], pahlawan: ['maharaja', 'gujerat', 'pahlawan_a', 'pahlawan_b', 'pahlawan_c', 'pahlawan_d'],
+  british: ['british_a', 'british_b', 'british_c', 'british_d', 'sikh_a', 'sikh_b'], portugis: ['portugis_a', 'portugis_b', 'portugis_c', 'portugis_d']
 };
+const LIMA = ['rejimen', 'jepun', 'askar', 'atm', 'penceroboh', 'pahlawan', 'british', 'portugis'];
 const FAIL_WAJAH = Object.fromEntries(Object.entries(PELAKON).flatMap(([f, w]) => w.map((n) => [n, f])));
 const bahagianWajah = async (nama) => {
   const nod = jala(await bacaModel(FAIL_WAJAH[nama])).find((n) => n.getName() === 'kulit_' + nama);
@@ -175,9 +193,18 @@ const PAKAIAN = {
   wanita: { set: [['baju_kurung', 'sarung'], ['kebaya', 'sarung_b']], tukar: ['selendang'] },
   budak_l: { set: [['baju', 'seluar_pendek']], tukar: [] },
   budak_p: { set: [['gaun']], tukar: [] },
-  kampung: { set: [['songkok', 'baju_melayu', 'sarung'], ['baju_melayu', 'seluar']], tukar: [] }
+  kampung: { set: [['songkok', 'baju_melayu', 'sarung'], ['baju_melayu', 'seluar']], tukar: [] },
+  rejimen: { set: [['topi_keluli', 'baju', 'seluar', 'tali_pinggang', 'stoking', 'pembalut', 'but'], ['songkok', 'baju', 'seluar', 'tali_pinggang', 'stoking', 'pembalut', 'but']], tukar: ['kantung_peluru'] },
+  jepun: { set: [['topi_jaring', 'baju', 'seluar', 'pembalut', 'but', 'tali_pinggang'], ['serban', 'baju', 'seluar', 'pembalut', 'but', 'tali_pinggang']], tukar: ['kantung_peluru'] },
+  askar: { set: [['topi_rimba', 'baju', 'seluar', 'but']], tukar: ['kelengkapan'] },
+  atm: { set: [['topi_keluli', 'baju', 'seluar', 'but'], ['topi_polis', 'baju_polis', 'seluar_polis', 'but']], tukar: ['ves', 'tanda_polis'] },
+  penceroboh: { set: [['topi_rimba', 'baju', 'seluar', 'kasut_kanvas'], ['ikat_kepala', 'baju', 'seluar', 'kasut_kanvas']], tukar: ['tali_dada', 'beg', 'lilit_lengan', 'penutup_muka'] },
+  pahlawan: { set: [['ikat_kepala', 'baju', 'seluar', 'samping'], ['tengkolok', 'baju_besar', 'seluar', 'samping_besar'], ['serban', 'jubah', 'seluar', 'ikat_pinggang']], tukar: ['keris'] },
+  british: { set: [['topi_matahari', 'jaket', 'seluar', 'tali_pinggang', 'but'], ['serban', 'jaket', 'seluar', 'tali_pinggang', 'but'], ['topi_jerami', 'jaket', 'seluar', 'but']], tukar: ['kantung_peluru'] },
+  portugis: { set: [['topi_besi', 'jaket', 'seluar', 'stoking', 'but'], ['topi_kain', 'jaket', 'seluar', 'stoking', 'but']], tukar: ['baju_besi', 'tali_pedang'] }
 };
-const TOPI = { polis: true, tambahan: true, penyerang: true, kampung: true }; // rambut di dalam topi ialah bahagian berasingan
+const PENUTUP = /songkok|beret|topi|serban|tengkolok|penutup_muka/; // menutup rambut di atas kepala
+const TOPI = { polis: true, tambahan: true, penyerang: true, kampung: true, ...Object.fromEntries(LIMA.map((k) => [k, true])) }; // rambut di dalam topi ialah bahagian berasingan
 const segiNod = (n) => n.getMesh().listPrimitives().reduce((m, p) => m + p.getIndices().getCount() / 3, 0);
 const nodNama = (akar) => Object.fromEntries(jala(akar).map((n) => [n.getName(), n]));
 const sendiTinggi = (akar) => Object.fromEntries(akar.listSkins()[0].listJoints().map((j) => [j.getName(), j.getWorldTranslation()]));
@@ -185,7 +212,7 @@ const sendiTinggi = (akar) => Object.fromEntries(akar.listSkins()[0].listJoints(
 test('pelakon: semua bahagian pakaian ada, satu rangka sahaja', async () => {
   for (const [fail, wajah] of Object.entries(PELAKON)) {
     const akar = await bacaModel(fail), { set, tukar } = PAKAIAN[fail];
-    const perlu = [...new Set([...set.flat(), ...tukar, 'kulit_badan', ...wajah.flatMap((w) => ['kulit_', 'mata_', 'kening_', 'rambut_', ...(TOPI[fail] ? ['rambut_atas_'] : [])].map((b) => b + w))])];
+    const perlu = [...new Set([...set.flat(), ...tukar, 'kulit_badan', ...(fail === 'pahlawan' ? ['kulit_penuh'] : []), ...wajah.flatMap((w) => ['kulit_', 'mata_', 'kening_', 'rambut_', ...(TOPI[fail] ? ['rambut_atas_'] : [])].map((b) => b + w))])];
     expect(jala(akar).map((n) => n.getName()).filter((n) => !n.startsWith('jauh_')).sort(), fail).toEqual(perlu.sort());
     expect(akar.listSkins(), fail).toHaveLength(1);
     const tulang = akar.listSkins()[0].listJoints().map((j) => j.getName());
@@ -198,12 +225,13 @@ test('pelakon: semua bahagian pakaian ada, satu rangka sahaja', async () => {
 
 test('pelakon: tiada permukaan badan di bawah pakaian', async () => {
   // ketinggian kulit yang dibenarkan pada kaki, sebagai pecahan tinggi lutut; polis: lutut sahaja, antara seluar dan stoking
-  const kaki = { polis: [0.80, 1.09], tambahan: null, penyerang: null, wanita: [0, 0.42], budak_l: [0, 0.98], budak_p: [0, 0.80], kampung: [0, 0.42] };
+  const kaki = { polis: [0.80, 1.09], tambahan: null, penyerang: null, wanita: [0, 0.42], budak_l: [0, 0.98], budak_p: [0, 0.80], kampung: [0, 0.42],
+    rejimen: [0.80, 1.09], jepun: null, askar: null, atm: null, penceroboh: null, pahlawan: [0, 1.09], british: null, portugis: null };
   for (const fail of Object.keys(PELAKON)) {
     const akar = await bacaModel(fail), t = sendiTinggi(akar), lutut = t.calf_l[1], leher = t.neck_01[1], siku = Math.abs(t.lowerarm_l[0]), had = kaki[fail];
     expect(nodNama(akar).kulit_badan, fail).toBeTruthy();
     const kolar = { wanita: 0.085, budak_l: 0.04, budak_p: 0.04 }[fail] ?? 0.13;       // bukaan leher, meter di bawah pangkal leher
-    for (const n of jala(akar).filter((x) => x.getName().startsWith('kulit_'))) {
+    for (const n of jala(akar).filter((x) => x.getName().startsWith('kulit_') && x.getName() !== 'kulit_penuh')) { // badan tanpa baju diperiksa di bawah
       const salah = bucu(akar, n).filter(({ x, y, tulang }) => {
         if (/^(head|neck_01)$/.test(tulang) || /^(lowerarm|hand|thumb|index|middle|ring|pinky)_/.test(tulang)) return false;
         if (/^upperarm_/.test(tulang)) return Math.abs(x) < siku - 0.075;             // hanya hujung lengan atas, di dalam kelim
@@ -213,6 +241,12 @@ test('pelakon: tiada permukaan badan di bawah pakaian', async () => {
       expect(salah.slice(0, 5), fail + ' ' + n.getName()).toEqual([]);
     }
   }
+});
+
+test('pelakon: lelaki tanpa baju hanya menunjukkan dada, lengan dan betis', async () => {
+  const akar = await bacaModel('pahlawan'), t = sendiTinggi(akar), lutut = t.calf_l[1], pinggul = t.pelvis[1], b = bucu(akar, nodNama(akar).kulit_penuh);
+  expect(b.filter(({ y, tulang }) => /^(thigh|calf|foot|ball)_|^pelvis$/.test(tulang) && y > lutut * 1.09 && y < pinggul).slice(0, 5)).toEqual([]);
+  expect(b.some((v) => v.tulang === 'spine_03')).toBe(true);
 });
 
 test('pelakon: tinggi orang dewasa, dan lencana di hadapan songkok', async () => {
@@ -231,14 +265,15 @@ test('pelakon: tinggi orang dewasa, dan lencana di hadapan songkok', async () =>
 
 test('pelakon: warna baju neutral supaya boleh ditukar', async () => {
   // beberapa bahagian berkongsi satu gambar, jadi hanya piksel yang dipakai oleh baju itu diperiksa: tengah setiap segi tiga
-  for (const [fail, nama] of [['polis', 'baju'], ['polis', 'seluar'], ['tambahan', 'baju'], ['tambahan', 'seluar_panjang'], ['penyerang', 'baju'], ['kampung', 'baju_melayu']]) {
+  for (const [fail, nama] of [['polis', 'baju'], ['polis', 'seluar'], ['tambahan', 'baju'], ['tambahan', 'seluar_panjang'], ['penyerang', 'baju'], ['kampung', 'baju_melayu'],
+    ['jepun', 'baju'], ['jepun', 'seluar'], ['penceroboh', 'baju'], ['pahlawan', 'baju'], ['portugis', 'jaket'], ['portugis', 'seluar']]) { // seluar penceroboh berlumpur di bawah lutut
     const p = nodNama(await bacaModel(fail))[nama].getMesh().listPrimitives()[0], piksel = await piksel32(p.getMaterial().getBaseColorTexture().getImage()), L = Math.sqrt(piksel.length / 4), uv = p.getAttribute('TEXCOORD_0'), i = p.getIndices(), n = i.getCount() / 3;
     let berwarna = 0;
     for (let k = 0; k < n; k++) {
       const t = [0, 1, 2].map((e) => uv.getElement(i.getScalar(k * 3 + e), [])), [x, y] = [0, 1].map((e) => Math.min(L - 1, Math.floor((t[0][e] + t[1][e] + t[2][e]) / 3 * L))), w = piksel.slice((y * L + x) * 4, (y * L + x) * 4 + 3);
       if (Math.max(...w) - Math.min(...w) > 6) berwarna++;
     }
-    expect(berwarna / n, fail + ' ' + nama).toBeLessThan(0.02); // butang dan jahitan sahaja
+    expect(berwarna / n, fail + ' ' + nama).toBeLessThan(nama === 'jaket' ? 0.08 : 0.02); // butang, tali dan jahitan sahaja
   }
 });
 
@@ -275,11 +310,11 @@ test('pelakon: kain labuh, gaun dan seluar pendek tertutup dari bawah', async ()
 });
 
 test('pelakon: had segi tiga dan saiz fail', async () => {
-  const MB = { polis: 10, tambahan: 4.5, penyerang: 8, wanita: 5.5, budak_l: 2.5, budak_p: 2.5, kampung: 4 };
+  const MB = { polis: 10, tambahan: 4.5, penyerang: 8, wanita: 5.5, budak_l: 2.5, budak_p: 2.5, kampung: 4, rejimen: 8, jepun: 8, askar: 8, atm: 8, penceroboh: 8, pahlawan: 10, british: 9, portugis: 8 };
   for (const [fail, wajah] of Object.entries(PELAKON)) {
     const nod = nodNama(await bacaModel(fail)), { set, tukar } = PAKAIAN[fail], jumlah = (nama) => nama.reduce((n, x) => n + segiNod(nod[x]), 0);
     for (const w of wajah) for (const s of set) {
-      const topi = s.some((x) => /songkok|beret|topi/.test(x)), berat = tukar.filter((x) => x !== 'pangkat_2');
+      const topi = s.some((x) => PENUTUP.test(x)), berat = tukar.filter((x) => x !== 'pangkat_2');
       const n = jumlah([...s, ...berat, 'kulit_badan', 'kulit_' + w, 'mata_' + w, 'kening_' + w, 'rambut_' + w, ...(TOPI[fail] && !topi ? ['rambut_atas_' + w] : [])]);
       expect(n, w + ' ' + s.join(' ')).toBeLessThanOrEqual(30000);
     }
@@ -291,7 +326,9 @@ test('pelakon: had segi tiga dan saiz fail', async () => {
 const SENAPANG = { diri: 4, diri_bidik: 4, tunduk_bidik: 4, jalan: 1, lari: 0.7 }, KOSONG = { diri_kosong: 4, lari_kosong: 0.6, cangkung_kosong: 4 }, JATUH = { jatuh_belakang: 1.1, jatuh_depan: 1.1, jatuh_sisi: 1.1 };
 const KLIP = {
   polis: { ...SENAPANG, tiarap_bren: 4, rangkak_bren: 1.2 }, tambahan: SENAPANG, penyerang: { ...SENAPANG, ...JATUH }, wanita: { ...SENAPANG, ...KOSONG, lari: 0.6 },
-  budak_l: { ...KOSONG, lari_kosong: 0.5 }, budak_p: { ...KOSONG, lari_kosong: 14 / 30 }, kampung: { duduk_pelita: 4, duduk_dayung: 2 }
+  budak_l: { ...KOSONG, lari_kosong: 0.5 }, budak_p: { ...KOSONG, lari_kosong: 14 / 30 }, kampung: { duduk_pelita: 4, duduk_dayung: 2 },
+  rejimen: { ...SENAPANG, tiarap_bren: 4, rangkak_bren: 1.2 }, askar: { ...SENAPANG, tiarap_bren: 4, rangkak_bren: 1.2 }, atm: SENAPANG, jepun: { ...SENAPANG, ...JATUH }, penceroboh: { ...SENAPANG, ...JATUH },
+  pahlawan: { ...SENAPANG, duduk_diam: 4 }, british: { ...SENAPANG, ...JATUH, duduk_diam: 4, duduk_dayung: 2 }, portugis: { ...SENAPANG, ...JATUH, duduk_diam: 4, duduk_dayung: 2 }
 };
 const tamat = (a) => Math.max(...a.listSamplers().map((s) => { const t = s.getInput(); return t.getScalar(t.getCount() - 1); }));
 // Letak rangka pada satu saat dalam klip; selepas itu bucu() memberikan jala yang sudah bergerak.
@@ -335,22 +372,34 @@ test('gerakan: klip berulang tidak melompat, dan tiada kaki menembusi tanah', as
   }
 });
 
+// Seluar longgar dan topi bertepi lebar ditekan sedikit ke dalam tanah apabila pemakainya rebah: paling dalam dan paling tinggi, dalam meter.
+const REBAH = { penyerang: [0.03, 0.03], jepun: [0.03, 0.045], penceroboh: [0.03, 0.045], british: [0.075, 0.045], portugis: [0.07, 0.045] };
 test('gerakan: orang yang jatuh berakhir di atas tanah, diam, dengan muka berpaling', async () => {
-  for (const k of Object.keys(JATUH)) {
-    const akar = await bacaModel('penyerang');
+  for (const fail of Object.keys(KLIP).filter((f) => KLIP[f].jatuh_depan)) for (const k of Object.keys(JATUH)) {
+    const akar = await bacaModel(fail);
     // muka: arah +Z pada bentuk asal
     const asal = sendiDunia(akar).head, hadap = (m) => { const r = [0, 1, 2].map((i) => asal[i * 4 + 2]); return [0, 1, 2].map((i) => m[i] * r[0] + m[4 + i] * r[1] + m[8 + i] * r[2]); };
     gaya(akar, k, 1.04); const a = sendiDunia(akar);
     gaya(akar, k, 1.1); const b = sendiDunia(akar);
     for (const t in a) expect(Math.hypot(a[t][12] - b[t][12], a[t][13] - b[t][13], a[t][14] - b[t][14]), `${k} ${t} masih bergerak`).toBeLessThan(0.006);
     expect(hadap(b.head)[1], k + ' muka').toBeLessThan(0.55);
-    const semua = jala(akar).filter((n) => !/^(jauh_|beg$)/.test(n.getName())).flatMap((n) => bucu(akar, n)), rendah = (syarat) => Math.min(...semua.filter(syarat).map((v) => v.y));
-    expect(rendah(() => true), k).toBeGreaterThan(-0.03);
+    const semua = jala(akar).filter((n) => !/^(jauh_|beg$|tali_pedang$)/.test(n.getName())).flatMap((n) => bucu(akar, n)), rendah = (syarat) => Math.min(...semua.filter(syarat).map((v) => v.y));
+    expect(rendah(() => true), k).toBeGreaterThan(-REBAH[fail][0]);
     // setiap bahagian yang menanggung berat menyentuh tanah
     const sentuh = { jatuh_belakang: ['foot_l', 'foot_r', 'pelvis', 'spine_03', 'head'], jatuh_depan: ['foot_l', 'foot_r', 'calf_l', 'calf_r', 'spine_03', 'head'], jatuh_sisi: ['foot_l', 'calf_l', 'pelvis', 'upperarm_l'] }[k];
-    for (const t of sentuh) expect(Math.abs(rendah((v) => v.tulang === t)), `${k} ${t}`).toBeLessThan(0.03);
+    for (const t of sentuh) {
+      const y = rendah((v) => v.tulang === t);
+      expect(y, `${fail} ${k} ${t}`).toBeLessThan(REBAH[fail][1]);
+      expect(y, `${fail} ${k} ${t}`).toBeGreaterThan(-REBAH[fail][0]);
+    }
     expect(Math.max(...semua.map((v) => v.y)), k + ' tinggi').toBeLessThan(0.62);
   }
+});
+
+test('tangan kiri: orang.js mengukur setiap senjata dari raifel yang dipakai ketika membuat klip', async () => {
+  const kod = fs.readFileSync(path.join(AKAR, 'percubaan/js/orang.js'), 'utf8').match(/KIRI_RAIFEL = new V\(([^)]+)\)/)[1].split(',').map(Number);
+  const nod = (await bacaModel('raifel-no4')).listNodes().find((n) => n.getName() === 'genggam_kiri').getTranslation();
+  nod.forEach((v, i) => expect(v, 'xyz'[i]).toBeCloseTo(kod[i], 3));
 });
 
 // ---------- versi jauh ----------
@@ -366,7 +415,7 @@ test('versi jauh: satu untuk setiap bahagian, satu gambar, dan ringan', async ()
     expect(Math.max(...saiz), fail).toBeLessThanOrEqual(1024);
     expect(b.getNormalTexture() || b.getOcclusionTexture() || b.getMetallicRoughnessTexture(), fail).toBeNull();
     for (const w of wajah) for (const s of set) {
-      const topi = s.some((x) => /songkok|beret|topi/.test(x)), berat = tukar.filter((x) => x !== 'pangkat_2');
+      const topi = s.some((x) => PENUTUP.test(x)), berat = tukar.filter((x) => x !== 'pangkat_2');
       const n = [...s, ...berat, 'kulit_badan', 'kulit_' + w, 'mata_' + w, 'rambut_' + w, ...(TOPI[fail] && !topi ? ['rambut_atas_' + w] : [])].reduce((q, x) => q + segiNod(nod['jauh_' + x]), 0);
       expect(n, w + ' ' + s.join(' ')).toBeLessThanOrEqual(6000);
     }
@@ -374,7 +423,7 @@ test('versi jauh: satu untuk setiap bahagian, satu gambar, dan ringan', async ()
     for (const n of jauh) {
       const kotak = (nama) => { const v = bucu(akar, nod[nama]); return ['x', 'y', 'z'].flatMap((k) => [Math.min(...v.map((q) => q[k])), Math.max(...v.map((q) => q[k]))]); };
       const a = kotak(n), d = kotak(n.slice(5));
-      for (let i = 0; i < 6; i++) expect(Math.abs(a[i] - d[i]), `${fail} ${n}`).toBeLessThan(0.02);
+      for (let i = 0; i < 6; i++) expect(Math.abs(a[i] - d[i]), `${fail} ${n}`).toBeLessThan(n === 'jauh_rambut_british_a' ? 0.035 : 0.02); // hujung rambut itu kad yang hampir kosong, dan dibuang
     }
   }
 });
@@ -458,6 +507,60 @@ for (const [nama, s] of Object.entries(STEN_BREN)) {
     expect(Math.abs(Math.max(...z) - Math.min(...z) - s.panjang)).toBeLessThan(0.02);
   });
 }
+
+// Senjata lima kempen lain. panjang: meter; bidik: dipegang oleh pemain, jadi garis bidiknya dipakai; bergerak: bahagian yang bergerak ketika menembak atau mengisi
+const LIMA_SENJATA = {
+  smle: { panjang: 1.56, bidik: true, bergerak: ['bolt', 'kelopak'] }, slr: { panjang: 1.143, bidik: true, bergerak: ['kelopak'] }, m4: { panjang: 0.84, bidik: true, bergerak: ['kelopak'] }, gpmg: { panjang: 1.26, bidik: true, bergerak: ['kelopak'] },
+  lantak: { panjang: 1.39, bidik: true, bergerak: ['pelatuk'] }, snider: { panjang: 1.24, bidik: true, bergerak: ['pelatuk', 'bolt'] }, istinggar: { panjang: 1.45, bidik: true, bergerak: ['pelatuk'] }, meriam_tangan: { panjang: 0.8, bidik: true, bergerak: ['pelatuk'] },
+  arisaka: { panjang: 1.66 }, lewis: { panjang: 1.28 }, m16: { panjang: 1.0 }, martini: { panjang: 1.25 }, busur_silang: { panjang: 0.85 }, tombak: { panjang: 3.2, tanpaHujung: true }, lembing: { panjang: 2.2, tanpaHujung: true }, busur: { panjang: 0, tanpaHujung: true }
+};
+for (const [nama, s] of Object.entries(LIMA_SENJATA)) test(`${nama}: nod, panjang, garis bidik dan versi jauh`, async () => {
+  const akar = await bacaModel(nama), nod = semuaNod(akar), dekat = jala(akar).filter((n) => n.getName() !== nama + '_jauh'), jauh = nod[nama + '_jauh'];
+  for (const n of ['hujung', 'genggam_kanan', 'genggam_kiri', ...(s.bidik ? ['pejera', 'pembidik'] : [])]) { expect(nod[n], n).toBeTruthy(); expect(nod[n].getMesh(), n).toBeFalsy(); }
+  for (const n of s.bergerak || []) expect(nod[n].getMesh(), n).toBeTruthy();
+  expect(dekat.reduce((n, x) => n + segiNod(x), 0)).toBeLessThanOrEqual(s.bidik ? 15000 : 9000);
+  const semua = dekat.flatMap((n) => bucu(akar, n)), had = (a) => [Math.min(...a.map((v) => v.z)), Math.max(...a.map((v) => v.z))], [depan, belakang] = had(semua);
+  if (s.panjang) expect(Math.abs(belakang - depan - s.panjang), `panjang ${(belakang - depan).toFixed(3)}`).toBeLessThanOrEqual(0.06);
+  // muncung ke arah -Z; peluru keluar di hujung laras (bayonet boleh lebih panjang)
+  if (!s.tanpaHujung) expect(nod.hujung.getWorldTranslation()[2]).toBeGreaterThanOrEqual(depan - 0.005);
+  if (s.bidik) {
+    const pj = nod.pejera.getWorldTranslation(), pb = nod.pembidik.getWorldTranslation();
+    expect(Math.abs(pj[0] - pb[0])).toBeLessThan(0.0005); expect(Math.abs(pj[1] - pb[1])).toBeLessThan(0.002); expect(pb[2] - pj[2]).toBeGreaterThan(0.25);
+  }
+  expect(segiNod(jauh)).toBeLessThanOrEqual(800); expect(jauh.getMesh().listPrimitives()).toHaveLength(1);
+  const [d, b] = had(bucu(akar, jauh)); expect(Math.abs(d - depan)).toBeLessThan(0.02); expect(Math.abs(b - belakang)).toBeLessThan(0.02);
+});
+
+// Tangan pemain dalam lima kempen lain. Gaya asas ialah senjata pertama; yang lain ialah gaya bernama.
+const LIMA_TANGAN = {
+  tangan_rejimen: { asas: 'smle', kanan: ['bren', 'tombol'], kiri: ['bren', 'bren_isi'] }, tangan_lama: { asas: 'lantak', kanan: ['snider', 'istinggar', 'meriam_tangan', 'tombol'], kiri: ['snider', 'istinggar', 'meriam_tangan'] },
+  tangan_askar: { asas: 'slr', lengan: true, kanan: ['bren'], kiri: ['bren', 'slr_isi', 'bren_isi'] }, tangan_atm: { asas: 'm4', lengan: true, kanan: ['gpmg'], kiri: ['gpmg', 'm4_isi', 'gpmg_isi'] }
+};
+for (const [fail, s] of Object.entries(LIMA_TANGAN)) test(`${fail}: kedua-dua tangan menyentuh setiap senjatanya dan tidak menghalang bidikan`, async () => {
+  const { Triangle, Vector3 } = await import('three'), akar = await bacaModel(fail), nod = semuaNod(akar), t = new Vector3();
+  expect(jala(akar).map((n) => n.getName()).sort()).toEqual(['kanan', 'kiri', ...(s.lengan ? ['lengan_kanan', 'lengan_kiri'] : [])]);
+  expect(segiTiga(akar)).toBeLessThanOrEqual(36000);
+  for (const n of ['kanan', 'kiri']) for (const m of s.lengan ? [n, 'lengan_' + n] : [n]) {
+    expect([...nod[m].getMesh().getExtras().targetNames].sort(), m).toEqual([...s[n]].sort());
+    expect([...nod[m].getMesh().getWeights(), ...nod[m].getWeights()].filter((x) => x !== 0), m).toEqual([]);
+  }
+  for (const senjata of [s.asas, ...s.kanan.filter((n) => n !== 'tombol')]) {
+    const model = await bacaModel(senjata), bagian = semuaNod(model), segi = [];
+    for (const n of jala(model).filter((x) => x.getName() !== senjata + '_jauh')) {
+      const b = bucu(model, n).map((v) => new Vector3(v.x, v.y, v.z)), i = n.getMesh().listPrimitives()[0].getIndices();
+      for (let k = 0; k < i.getCount(); k += 3) segi.push(new Triangle(b[i.getScalar(k)], b[i.getScalar(k + 1)], b[i.getScalar(k + 2)]));
+    }
+    const pb = bagian.pembidik.getWorldTranslation(), pj = bagian.pejera.getWorldTranslation();
+    for (const sisi of ['kanan', 'kiri']) {
+      const m = nod[sisi].getMesh(), p = m.listPrimitives()[0], a = p.getAttribute('POSITION'), g = m.getExtras().targetNames.indexOf(senjata), d = g < 0 ? null : p.listTargets()[g].getAttribute('POSITION'), w = nod[sisi].getWorldMatrix(), titik = [];
+      for (let i = 0; i < a.getCount(); i++) { const [x, y, z] = a.getElement(i, []).map((v, k) => v + (d ? d.getElement(i, [])[k] : 0)); titik.push(new Vector3(w[0] * x + w[4] * y + w[8] * z + w[12], w[1] * x + w[5] * y + w[9] * z + w[13], w[2] * x + w[6] * y + w[10] * z + w[14])); }
+      const sentuh = titik.filter((_, k) => k % 12 === 0).filter((v) => segi.some((q) => q.closestPointToPoint(v, t).distanceTo(v) < 0.0025)).length;
+      expect(sentuh, `${senjata} ${sisi}`).toBeGreaterThan(15);
+      // tiada jari antara pembidik belakang dan pejera pada garis bidik
+      expect(titik.filter((v) => v.z < pb[2] && v.z > pj[2] && Math.hypot(v.x - pb[0], v.y - pb[1]) < 0.006).length, `${senjata} ${sisi} menghalang bidikan`).toBe(0);
+    }
+  }
+});
 
 test('tangan: gaya menggenggam Sten menyentuh senapang dan tidak menghalang bidikan', async () => {
   const { Triangle, Vector3 } = await import('three');

@@ -89,7 +89,15 @@ def kulit_badan(tubuh, had):
         if z > 1.20:
             return had['leher'] < z and p.x < 0.12
         return bool(had['kaki']) and had['kaki'][0] <= z < had['kaki'][1]
-    bmesh.ops.delete(b, geom=[v for v in b.verts if not simpan(v)], context='VERTS')
+    if had.get('dada'):     # lelaki dewasa tidak berbaju: dada dan lengan atas ditanda, kemudian dipisahkan dalam peringkat cat
+        tanda = b.faces.layers.int.new('dada')
+        for f in b.faces:
+            f[tanda] = not all(simpan(v) for v in f.verts)
+        pinggang = lambda v: v[asas].z > 0.93
+        bmesh.ops.delete(b, geom=[v for v in b.verts if not simpan(v) and not pinggang(v)], context='VERTS')
+        bmesh.ops.delete(b, geom=[f for f in b.faces if f[tanda] and not all(pinggang(v) for v in f.verts)], context='FACES')
+    else:
+        bmesh.ops.delete(b, geom=[v for v in b.verts if not simpan(v)], context='VERTS')
     bmesh.ops.delete(b, geom=[v for v in b.verts if not v.link_faces], context='VERTS')
     # semua muka yang sudah ada dalam jala kepala dibuang, jadi kedua-dua jala berkongsi satu garis yang sama tepat di leher
     bmesh.ops.delete(b, geom=[f for f in b.faces if all(v[asas].z >= badan.LEHER and abs(v[asas].x) <= 0.12 for v in f.verts)], context='FACES')
@@ -198,15 +206,77 @@ def potong_mata(o):
 
 
 # ---------- warna gambar CC0 ----------
-def hitam(a):
-    a[..., :3] = 0.06
+def warna_bulu(a, bulu):
+    a[..., :3] = 0.06 if bulu == 'hitam' else np.array(tekstur.BULU[bulu]) * 0.80
     return a
 
 
-def warna_rambut(a):        # hitam pekat dengan sedikit variasi helaian
+def warna_rambut(a, bulu='hitam'):        # hitam pekat dengan sedikit variasi helaian, atau warna lain dengan variasi yang sama banyak
     k = a[..., :3].mean(-1, keepdims=True)
-    a[..., :3] = 0.055 + (k - k.mean()) * 0.22
+    a[..., :3] = 0.055 + (k - k.mean()) * 0.22 if bulu == 'hitam' else np.array(tekstur.BULU[bulu]) * (1 + (k - k.mean()) * 2.2)
     return a
+
+
+# ---------- misai dan janggut ----------
+JAMBANG = {'misai': ('../janggut/clothes/rehmanpolanski_moustache_viking/', 'rehmanpolanski_moustache_viking', 'MoustacheViking.png', (0.75, 0.25, 0.25)),
+           'janggut': ('../janggut/clothes/rehmanpolanski_beard_viking/', 'rehmanpolanski_beard_viking', 'BeardViking.png', (0.75, 0.0, 0.25))}
+PETAK_RAMBUT = 0.75     # orang berjambang: gambar rambut mengambil tiga suku gambar, janggut dan misai di sebelah kanannya
+
+
+def gambar_rambut(k, gaya, bulu, jambang):
+    """Gambar rambut mengikut warna. jambang: satu gambar untuk rambut, janggut dan misai supaya semuanya satu bahan."""
+    asal = badan.MH / f'hair/{gaya}/{gaya}_diffuse.png'
+    nama = f'{k}-{gaya}' + ('' if bulu == 'hitam' else '-' + bulu) + ('-j' if jambang else '')
+    if not jambang:
+        return tekstur.gambar_kecil(asal, nama, 1024, lambda a: warna_rambut(a, bulu))
+    def baca(fail, n):
+        a = np.asarray(tekstur.Image.open(fail).convert('RGBA').resize((n, n), tekstur.Image.LANCZOS), np.float32) / 255
+        return a.copy()
+    semua, n = np.zeros((1024, 1024, 4), np.float32), int(1024 * PETAK_RAMBUT)
+    semua[-n:, :n] = warna_rambut(baca(asal, n), bulu)
+    for folder, _, fail, (x, y, s) in JAMBANG.values():
+        a, m = baca(badan.MH / (folder + fail), int(1024 * s)), int(1024 * s)
+        c = a[..., :3].mean(-1, keepdims=True)
+        asas = np.array(tekstur.BULU[bulu]) if bulu != 'hitam' else np.array([0.062, 0.055, 0.052])
+        a[..., :3] = asas * (0.60 + 0.80 * c)
+        a0 = 1024 - int(1024 * y)
+        semua[a0 - m:a0, int(1024 * x):int(1024 * x) + m] = a
+    tekstur.GAMBAR.mkdir(parents=True, exist_ok=True)
+    keluar = tekstur.GAMBAR / (nama + '.png')
+    tekstur.Image.fromarray((np.clip(semua, 0, 1) * 255 + 0.5).astype(np.uint8), 'RGBA').save(keluar)
+    return keluar
+
+
+def bentuk_jambang(o, nama, muka, pokok, j):
+    """Jarangkan helai dan pendekkan ke arah dagu (janggut) atau ke arah hidung (misai), kemudian pastikan semuanya di luar kulit."""
+    b = jala.baca(o)
+    if nama == 'janggut':
+        pulau = sorted(jala.pulau(b, b.loops.layers.uv.active), key=len)
+        rawak = np.random.default_rng(7)
+        bmesh.ops.delete(b, geom=[f for p in pulau[:-1] if rawak.random() > j.get('lebat', 0.55) for f in p], context='FACES')
+        bmesh.ops.delete(b, geom=[v for v in b.verts if not v.link_faces], context='VERTS')
+        z0, kali = min(v.co.z for v in muka.data.vertices if v.co.y < -0.085 and v.co.z > 1.41), j['janggut']
+        for v in b.verts:
+            if v.co.z < z0:
+                v.co.z = z0 - (z0 - v.co.z) * kali
+    else:
+        z0, kali = max(v.co.z for v in b.verts), j['misai']
+        rawak = np.random.default_rng(5)        # misai pendek juga lebih jarang dan lebih rapat ke bibir
+        bmesh.ops.delete(b, geom=[f for p in jala.pulau(b, b.loops.layers.uv.active) if rawak.random() > 0.35 + 0.65 * kali for f in p], context='FACES')
+        bmesh.ops.delete(b, geom=[v for v in b.verts if not v.link_faces], context='VERTS')
+        for v in b.verts:
+            v.co.z = z0 - (z0 - v.co.z) * (0.35 + 0.65 * kali)
+            v.co.x *= 0.80 + 0.20 * kali
+    b.to_mesh(o.data)
+    b.free()
+    if j[nama] < 1:      # yang pendek juga rapat ke muka
+        rapat, tebal = (0.75, 0.004) if nama == 'janggut' else (1.15, 0.0022)
+        for v in o.data.vertices:
+            t, n, _, _ = pokok.find_nearest(v.co)
+            d = (v.co - t).dot(n)
+            if d > tebal:
+                v.co -= n * (d - tebal) * min((1 - j[nama]) * rapat, 0.85)
+    luar_kulit(o, pokok, 0.0015)
 
 
 def warna_mata(a):          # putih mata tidak terlalu terang
@@ -217,17 +287,23 @@ def warna_mata(a):          # putih mata tidak terlalu terang
     return a
 
 
+def warna_mata_cerah(a):       # biru, kelabu atau coklat muda: kekalkan warna gambar asal
+    kelabu = a[..., :3].mean(-1, keepdims=True)
+    a[..., :3] = (kelabu + (a[..., :3] - kelabu) * 0.55) * 0.78
+    return a
+
+
 def kad_kening(k, wajah):
     """Satu gambar 1024 dengan empat petak: bulu mata, kemudian kening setiap jenis. Pulangkan (fail, petak bagi setiap nama)."""
-    nama = ['bulu_mata'] + sorted({w['kening'] for w in wajah.values()})
+    nama = ['bulu_mata'] + sorted({(w['kening'], w.get('bulu', 'hitam')) for w in wajah.values()})
     assert len(nama) <= 9
     sisi = 2 if len(nama) <= 4 else 3
     n = 1024 // sisi
     semua, petak = np.zeros((1024, 1024, 4), np.float32), {}
     semua[..., :3] = 0.06
     for i, x in enumerate(nama):
-        fail = badan.MH / ('eyelashes/eyelashes01/eyelashes01.png' if x == 'bulu_mata' else f'eyebrows/{x}/{x}.png')
-        a = hitam(np.asarray(tekstur.Image.open(fail).convert('RGBA').resize((n, n), tekstur.Image.LANCZOS), np.float32)[::-1] / 255)
+        fail, bulu = (badan.MH / 'eyelashes/eyelashes01/eyelashes01.png', 'hitam') if x == 'bulu_mata' else (badan.MH / f'eyebrows/{x[0]}/{x[0]}.png', x[1])
+        a = warna_bulu(np.asarray(tekstur.Image.open(fail).convert('RGBA').resize((n, n), tekstur.Image.LANCZOS), np.float32)[::-1] / 255, bulu)
         cx, cy = i % sisi, i // sisi
         semua[cy * n:(cy + 1) * n, cx * n:(cx + 1) * n] = a
         petak[x] = (cx * n / 1024, cy * n / 1024, n / 1024)
@@ -258,8 +334,9 @@ def peringkat_wajah(k):
     fail_kad, petak = kad_kening(k, wajah)
     T, G, MH = tekstur, tekstur.GAMBAR, badan.MH
     bahan_kad = T.bahan('kening', fail_kad, kasar=1.0, alfa='BLEND')
-    bahan_mata = T.bahan('mata', T.gambar_kecil(MH / 'eyes/materials/brown_eye.png', k + '-mata', 512, warna_mata), kasar=0.10)
-    bahan_rambut = {r: T.bahan('rambut_' + r, T.gambar_kecil(MH / f'hair/{r}/{r}_diffuse.png', f'{k}-{r}', 1024, warna_rambut), kasar=0.62, alfa='MASK') for r in sorted({badan.RAMBUT[w['rambut']] for w in wajah.values()})}
+    bahan_mata = {m: T.bahan('mata' + ('_' + m if m else ''), T.gambar_kecil(MH / f"eyes/materials/{m or 'brown_eye'}.png", k + '-mata' + ('-' + m if m else ''), 512, warna_mata if not m else warna_mata_cerah), kasar=0.10) for m in sorted({w.get('mata') for w in wajah.values()}, key=str)}
+    kunci_rambut = lambda w: (badan.RAMBUT[w['rambut']], w.get('bulu', 'hitam'), bool(w.get('jambang')))
+    bahan_rambut = {r: T.bahan('_'.join(['rambut', r[0], *([] if r[1:] == ('hitam', False) else [r[1], str(int(r[2]))])]), gambar_rambut(k, *r), kasar=0.62, alfa='MASK') for r in sorted({kunci_rambut(w) for w in wajah.values()})}
     # nada muka konstabel, supaya cerah kulit setiap orang ditentukan oleh resipi dan bukan oleh gambar asalnya
     contoh = T.lukis([kulit], 320)
     rujuk = T.nada_kepala(contoh, T.nada_kulit(T.baca_gambar(T.gambar_kulit('young_asian_male')), contoh['asal'][..., 0], contoh['asal'][..., 1]), contoh['isi'] & (contoh['asas'][..., 2] > 1.40))
@@ -269,7 +346,7 @@ def peringkat_wajah(k):
         bpy.context.view_layer.update()
         badan.letak(orang, bentuk[n])
         bah = badan.pasang(orang, {'mata': badan.BAHAGIAN_MUKA['mata'], 'kening': (f"eyebrows/{w['kening']}/{w['kening']}", 'Eyebrows'), 'bulu_mata': badan.BAHAGIAN_MUKA['bulu_mata'],
-                                   'rambut': ('hair/{0}/{0}'.format(badan.RAMBUT[w['rambut']]), 'Hair')})
+                                   'rambut': ('hair/{0}/{0}'.format(badan.RAMBUT[w['rambut']]), 'Hair'), **{x: (JAMBANG[x][0] + JAMBANG[x][1], 'Hair') for x in JAMBANG if (w.get('jambang') or {}).get(x)}})
         bpy.context.view_layer.update()
         badan.tetapkan([orang, *bah.values()])
         bpy.data.objects.remove(orang)
@@ -282,7 +359,10 @@ def peringkat_wajah(k):
         luar_kulit(bah['rambut'], jala.bvh(muka))
         if badan.RAMBUT[w['rambut']] == 'ponytail01':
             ikat_rambut(bah['rambut'], jala.bvh(muka), w['rambut'] == 'sanggul')
-        p, kasar = T.tekstur_kulit(muka, bah['kening'], bah['bulu_mata'], bah['rambut'], N_KULIT, w, f'{k}-{n}', rujuk)
+        bulu_muka = [x for x in JAMBANG if x in bah]
+        for x in bulu_muka:
+            bentuk_jambang(bah[x], x, muka, jala.bvh(muka), w['jambang'])
+        p, kasar = T.tekstur_kulit(muka, bah['kening'], bah['bulu_mata'], bah['rambut'], N_KULIT, w, f'{k}-{n}', rujuk, [bah[x] for x in bulu_muka])
         if w['kulit'] not in kongsi:
             m = N_KULIT // 2
             kecil = T.ndimage.uniform_filter(T.sebar(kasar, p['isi']), 2)[1::2, 1::2]
@@ -291,14 +371,24 @@ def peringkat_wajah(k):
         s = kongsi[w['kulit']]
         muka.data.materials.append(T.bahan('kulit_' + n, G / f'{k}-{n}-warna.png', None, G / f'{k}-{s}-orm.png', G / f'{k}-{s}-normal.png'))
         potong_mata(bah['mata'])
-        pindah_uv(bah['kening'], petak[w['kening']])
+        pindah_uv(bah['kening'], petak[w['kening'], w.get('bulu', 'hitam')])
         pindah_uv(bah['bulu_mata'], petak['bulu_mata'])
         kad = jala.gabung('kening_' + n, [bah['kening'], bah['bulu_mata']])
-        for o, nama, bahan in ((bah['mata'], 'mata_', bahan_mata), (kad, 'kening_', bahan_kad), (bah['rambut'], 'rambut_', bahan_rambut[badan.RAMBUT[w['rambut']]])):
+        senarai = [(bah['mata'], 'mata_', bahan_mata[w.get('mata')]), (kad, 'kening_', bahan_kad), (bah['rambut'], 'rambut_', bahan_rambut[kunci_rambut(w)])]
+        if bulu_muka:       # dicantum ke dalam rambut_<nama> selepas topi dipasang (almari.py)
+            pindah_uv(bah['rambut'], (0, 0, PETAK_RAMBUT))
+            bah['rambut']['petak_rambut'] = PETAK_RAMBUT
+            for x in bulu_muka:
+                pindah_uv(bah[x], JAMBANG[x][3])
+            lapis = bah['rambut'].data.uv_layers.active.name
+            for x in bulu_muka:
+                bah[x].data.uv_layers.active.name = lapis
+            senarai.append((jala.gabung('janggut_' + n, [bah[x] for x in bulu_muka]), 'janggut_', bahan_rambut[kunci_rambut(w)]))
+        for o, nama, bahan in senarai:
             o.name = o.data.name = nama + n
             jala.tetap_berat(o, [{'head': 1.0}] * len(o.data.vertices))
             o.data.materials.append(bahan)
-        for o in (muka, bah['mata'], kad, bah['rambut']):
+        for o in [muka] + [x[0] for x in senarai]:
             for f in o.data.polygons:
                 f.use_smooth = True
     bpy.data.objects.remove(kulit)
@@ -392,16 +482,27 @@ def peringkat_cat(k):
     o['kulit_badan'].data.materials.append(T.bahan('kulit_badan', G / f'{k}-badan-warna.png', None, G / f'{k}-badan-orm.png', G / f'{k}-badan-normal.png'))
     for n, w in wajah.items():
         o['kulit_' + n]['nada'] = [float(x) for x in w['nada']]
+    if 'dada' in o['kulit_badan'].data.attributes:      # kulit_penuh: lelaki tidak berbaju. kulit_badan: bahagian yang sama tanpa dada. Gambar dan UV dikongsi.
+        penuh = o['kulit_badan'].copy()
+        penuh.data = penuh.data.copy()
+        bpy.context.scene.collection.objects.link(penuh)
+        penuh.name = penuh.data.name = 'kulit_penuh'
+        b = jala.baca(o['kulit_badan'])
+        bmesh.ops.delete(b, geom=[f for f in b.faces if f[b.faces.layers.int['dada']]], context='FACES')
+        bmesh.ops.delete(b, geom=[v for v in b.verts if not v.link_faces], context='VERTS')
+        b.to_mesh(o['kulit_badan'].data)
+        b.free()
+        samakan_leher(penuh, [o['kulit_' + n] for n in wajah])
     samakan_leher(o['kulit_badan'], [o['kulit_' + n] for n in wajah])
     simpan(k + '-cat')
 
 
 def bahagian_wajah(k):
-    return [b + n for n in resipi.KUMPULAN[k] for b in ('kulit_', 'mata_', 'kening_', 'rambut_')]
+    return [b + n for n in resipi.KUMPULAN[k] for b in ('kulit_', 'mata_', 'kening_', 'rambut_', 'janggut_') if b != 'janggut_' or b + n in bpy.data.objects]
 
 
 def bahagian_penuh(k):
-    return bahagian_wajah(k) + ['rambut_atas_' + n for n in resipi.KUMPULAN[k] if 'rambut_atas_' + n in bpy.data.objects] + almari.bahagian() + ['kulit_badan']
+    return bahagian_wajah(k) + ['rambut_atas_' + n for n in resipi.KUMPULAN[k] if 'rambut_atas_' + n in bpy.data.objects] + almari.bahagian() + [n for n in ('kulit_badan', 'kulit_penuh') if n in bpy.data.objects]
 
 
 def peringkat_diam(k):
@@ -420,7 +521,7 @@ def eksport(k, nama, animasi):
             o[n].modifiers.new('rangka', 'ARMATURE').object = o['rangka']
         for lapis in [u.name for u in o[n].data.uv_layers if u.name == 'asal']:
             o[n].data.uv_layers.remove(o[n].data.uv_layers[lapis])
-        for a in ('panel', 'putar', 'asas', 'nombor'):
+        for a in ('panel', 'putar', 'asas', 'nombor', 'dada'):
             if a in o[n].data.attributes:
                 o[n].data.attributes.remove(o[n].data.attributes[a])
     bpy.ops.export_scene.gltf(filepath=str(KERJA.parent / (k + '.glb')), export_format='GLB', use_selection=True, export_skins=True, export_animations=animasi, export_tangents=False, export_extras=True,
@@ -429,7 +530,7 @@ def eksport(k, nama, animasi):
 
 def gaya_badan(k):
     """Saiz kepala dan tempat mata sebenar kumpulan ini, untuk animasi."""
-    if k in ('polis', 'tambahan', 'penyerang', 'kampung'):
+    if k not in ('wanita', 'budak_l', 'budak_p'):      # lelaki dewasa bersaiz sama seperti badan rujukan
         return None
     w = next(iter(resipi.KUMPULAN[k]))
     titik = lambda n: np.array([v.co for v in bpy.data.objects[n].data.vertices])
@@ -438,7 +539,8 @@ def gaya_badan(k):
     return dict(sh=float((titik('rambut_' + w)[:, 2].max() - pangkal.z) / TINGGI_KEPALA), mata=Vector(m[m[:, 0] < 0].mean(0)))
 
 
-LUAR_DALAM = {'wanita': [('kebaya', 'sarung_b'), ('baju_kurung', 'sarung')], 'budak_l': [('baju', 'seluar_pendek')], 'kampung': [('baju_melayu', 'sarung'), ('baju_melayu', 'seluar')], 'penyerang': [('baju_kampung', 'seluar_kampung')]}
+LUAR_DALAM = {'wanita': [('kebaya', 'sarung_b'), ('baju_kurung', 'sarung')], 'budak_l': [('baju', 'seluar_pendek')], 'kampung': [('baju_melayu', 'sarung'), ('baju_melayu', 'seluar')], 'penyerang': [('baju_kampung', 'seluar_kampung')],
+              'british': [('jaket', 'seluar')], 'portugis': [('jaket', 'seluar')]}
 
 
 def samakan_berat(k):

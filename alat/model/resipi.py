@@ -1,4 +1,4 @@
-"""Resipi enam belas orang dalam misi Bukit Kepong. Semua wajah rekaan dan tidak meniru sesiapa.
+"""Resipi orang dalam misi Bukit Kepong; orang lima kempen lain ada dalam resipi_kempen.py. Semua wajah rekaan dan tidak meniru sesiapa.
 
 Setiap kumpulan ialah satu fail model. Orang dalam kumpulan yang sama berkongsi badan di bawah leher, jadi pakaian mereka sama saiz.
 Nilai umur MakeHuman: 0.1875 = 10 tahun, 0.5 = 25 tahun, 1.0 = 90 tahun.
@@ -134,3 +134,8 @@ KULIT = {
     'budak_p': dict(lengan=0.55, kaki=(0, 0.375), leher=1.351),
     'kampung': dict(lengan=1.38, kaki=(0, 0.200), leher=1.290),
 }
+
+import resipi_kempen  # noqa: E402  (memakai fungsi di atas)
+
+for _sini, _kempen in ((KUMPULAN, resipi_kempen.KUMPULAN), (TUBUH, resipi_kempen.TUBUH), (KULIT, resipi_kempen.KULIT)):
+    _sini.update(_kempen)
