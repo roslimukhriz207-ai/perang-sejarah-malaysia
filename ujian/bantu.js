@@ -133,6 +133,8 @@ class Permainan {
   jeda() { return this.page.evaluate(() => window.__uji.G().cb.jeda()); }
   sambung() { return this.tekan('#btnSambung'); }
   keadaan(fn, arg) { return this.page.evaluate(fn, arg); }
+  // tulisan penuh pada butang hidup/mati seperti yang dilihat pemain: keadaannya ditambah oleh CSS (::after)
+  teksTogol(id) { return this.page.evaluate((i) => { const b = document.getElementById(i); return b.textContent + getComputedStyle(b, '::after').content.replace(/^"|"$/g, ''); }, id); }
   // purata warna [merah, hijau, biru] kanvas permainan, 0 hingga 255
   purataWarna() {
     return this.page.evaluate(() => new Promise((siap) => requestAnimationFrame(() => {

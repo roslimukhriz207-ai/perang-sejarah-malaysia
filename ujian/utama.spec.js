@@ -190,7 +190,7 @@ test.describe('kemajuan pemain', () => {
   for (const [siapa, asal, cuba] of [['permainan asal', { ...LAMA, suaraMati: undefined, suara: true }, { suara: false, suaraMati: true }], ['percubaan', { ...LAMA, suara: false }, { suara: true }]])
     test(`suara watak yang lama tidak hidup semula daripada ${siapa}`, async ({ p }) => {
       await buka(p, { [UTAMA]: asal, [CUBA]: cuba });
-      expect((await p.keadaan(() => document.getElementById('suaraWatak').textContent)).trim()).toBe('Mati');
+      expect(await p.teksTogol('suaraWatak')).toBe('Suara : mati');
     });
 
   test('simpanan yang rosak tidak menghalang permainan', async ({ p }) => {
