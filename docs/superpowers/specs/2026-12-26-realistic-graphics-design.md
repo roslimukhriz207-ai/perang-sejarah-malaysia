@@ -58,7 +58,7 @@ The owner wants the game to look realistic so that people are excited to play it
 - **Real people (my call).** Sarjan Jamil, Koperal Mohd Yassin and other real people get a respectful, invented face. The opening screen and the notes say that faces are invented. No attempt is made to copy a real person's face from a photograph.
 - **Attackers (my call).** Their faces are a mix, never one ethnic group. Their leader, Mat Indera, was Malay. The reference sheet must find a source for the wider make-up of the group. No caricature.
 - **Children and families.** Always fully clothed, never targets, never shown hurt. Model files contain no body surface underneath clothing, for any character.
-- **Outside check (my call).** Before Bukit Kepong replaces the live version, the owner shows it to someone qualified, such as the Royal Malaysian Police Museum, a historian of the Emergency, or a family member. Claude prepares the pictures and questions. Claude cannot certify accuracy. *Update, 28 December: the owner decided to build with the information we have first, without a letter to the museum. Whether to ask for an outside check stays open until the live version is replaced.*
+- **Outside check (my call).** Before Bukit Kepong replaces the live version, the owner shows it to someone qualified, such as the Royal Malaysian Police Museum, a historian of the Emergency, or a family member. Claude prepares the pictures and questions. Claude cannot certify accuracy. *Update, 28 December: the owner decided to build with the information we have first, without a letter to the museum. Whether to ask for an outside check stays open until the live version is replaced.* *Update, 2 January 2027: the owner decided to replace the live mission without waiting for the outside check. The check can still happen later, and the questions are in `docs/rujukan/soalan-muzium.md`. Until then, the in-game note "Apa yang direka" keeps telling players which parts are not confirmed.*
 
 ## What the player will see
 
@@ -88,7 +88,7 @@ The owner wants the game to look realistic so that people are excited to play it
 
 **Quality settings.** Tinggi, Sederhana and Rendah stay. They change texture size, shadows, plant density and effects, but never remove historical details.
 
-**Android (my call).** The APK workflow changes to manual only, so merging no longer releases a new app. The signing key stays in place. From step 7, the web page on a phone explains that the new version is for computers and links to v1.0.15, so people who play in a phone browser today will need the Android app. iPhone players will lose access.
+**Android (my call).** The APK workflow changes to manual only, so merging no longer releases a new app. The signing key stays in place. From step 7, the web page on a phone explains that the new version is for computers and links to v1.0.15, so people who play in a phone browser today will need the Android app. iPhone players will lose access. *Update, 1 January: the owner chose a better way. Computers get the new version and phones keep the old game at the same address, so nobody loses access. See the [plan](../plans/2027-01-02-computers-get-the-new-version.md).*
 
 ## Targets
 

@@ -62,7 +62,7 @@ P.mula = (opsyen, cb) => {
     if (muatan !== ini) return;
     if (!(e instanceof RalatGrafik)) return Pemuat.ralat(cuba);
     batal();
-    cb.ralat('Versi percubaan ini memerlukan WebGL 2, yang tidak disokong oleh pelayar atau kad grafik ini.');
+    cb.ralat('Misi ini memerlukan WebGL 2, yang tidak disokong oleh pelayar atau kad grafik ini.');
   }).catch((e) => window.reportError(e));
   cuba();
   return true;

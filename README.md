@@ -40,7 +40,7 @@ Senjata Bukit Kepong: raifel Lee-Enfield (bolt-action) dan senapang Sten. Kawala
 ## Nota reka bentuk
 
 ### Gaya visual
-Rujukan kualiti: penembak tentera sinematik yang realistik (malam, api, kilat muncung, kabus sungai, hutan getah). Semua seni, watak, peta dan jenama dicipta khas di sini; tiada aset, nama atau reka letak yang disalin daripada mana-mana permainan sedia ada. Grafik dijana dengan kod (three.js) supaya permainan kecil dan boleh dimainkan di telefon tanpa internet.
+Rujukan kualiti: penembak tentera sinematik yang realistik (malam, api, kilat muncung, kabus sungai, hutan getah). Seni, watak, peta dan jenama dicipta khas di sini; tiada aset, nama atau reka letak yang disalin daripada mana-mana permainan sedia ada. Grafik dijana dengan kod (three.js) supaya permainan kecil dan boleh dimainkan di telefon tanpa internet. Pada komputer, misi Bukit Kepong juga memakai tekstur daripada Poly Haven dan bentuk badan daripada MakeHuman (CC0), disenaraikan dalam [docs/ASET.md](docs/ASET.md).
 
 Grafik sinematik (tetapan kualiti Sederhana dan Tinggi): pencahayaan HDR dengan cahaya kembang (bloom), gred warna filem, vignet, bijian filem dan FXAA (fail tambahan rasmi three.js r128 dalam `web/js/tambahan/`, lesen MIT); tekstur PBR dengan peta normal yang dijana dengan kod (papan, zink, atap nipah, laterit, tanah, karung pasir, kulit kayu, kain, kayu senjata); pantulan persekitaran pada logam; daun dan rumput yang bergoyang ditiup angin; awan, cahaya bulan dan kabus rendah. Kualiti Rendah mematikan semua kesan ini supaya telefon lama masih lancar.
 
@@ -79,20 +79,22 @@ Cerita disampaikan melalui watak dalam peristiwa sebenar, dengan tarikh dan temp
 - `web/js/bunyi.js`: bunyi yang disintesis (tembakan, cengkerik, sungai, api, muzik).
 - `web/js/menu.js`: aliran menu, naratif, simpanan kemajuan.
 - `android/`: projek Capacitor untuk APK. `.github/workflows/`: terbitkan versi web ke GitHub Pages selepas semua ujian lulus, dan bina APK ke Releases apabila dijalankan sendiri.
-- `percubaan/`: salinan percubaan dengan enjin 3D baharu dan grafik nyata. Permainan dalam `web/` tidak terjejas. Lihat [Salinan percubaan](#salinan-percubaan).
+- `percubaan/`: enjin 3D baharu dan grafik nyata untuk komputer. Ia memakai semula kod dalam `web/`. Lihat [Versi komputer](#versi-komputer).
 - `ujian/`: ujian automatik. Bot memainkan setiap misi dalam kedua-dua mod, dan setiap pepijat yang dibaiki ada ujiannya.
 
-## Salinan percubaan
+## Versi komputer
 
-Misi *Malam di Bukit Kepong* dengan grafik nyata, untuk komputer. Selepas digabungkan ke `main`, salinan ini diterbitkan di `/percubaan/` di bawah alamat permainan, tanpa pautan daripada menu.
+Satu alamat, dua versi. Komputer mendapat enjin baharu, dengan misi *Malam di Bukit Kepong* dalam grafik nyata. Telefon, tablet dan komputer tanpa WebGL 2 mendapat permainan asal dalam `web/`, begitu juga aplikasi Android. Halaman utama memilihnya sebelum apa-apa kod permainan dimuat turun (`percubaan/js/pilih.js`). Jika enjin baharu gagal dimulakan, permainan asal dibuka. Pemain juga boleh memilih versi lama dalam skrin memuat, atau dengan `?enjin=lama` pada alamat.
 
-- `npm run bina` membina salinan percubaan ke `binaan/percubaan/`. `node alat/bina.mjs --laman` membina seluruh laman ke `binaan/laman/`. Kedua-duanya tidak disimpan dalam git.
+Lima misi lain kelihatan sama pada kedua-dua enjin (`ujian/cahaya.spec.js`). Alamat percubaan yang lama, `/percubaan/`, membawa pemain ke halaman utama.
+
+- `npm run bina` membina versi komputer ke `binaan/percubaan/` dan seluruh laman ke `binaan/laman/`. Kedua-duanya tidak disimpan dalam git.
 - Semua orang dalam misi ini ialah model baharu: anggota polis, polis tambahan, penyerang, keluarga dan penduduk kampung. Siapa memakai apa disenaraikan dalam `percubaan/js/pelakon.js`, jadi pakaian, lencana dan senjata mudah ditukar jika sumber yang lebih baik ditemui. Wajah mereka rekaan. Nota **Apa yang direka** dalam permainan (`percubaan/js/nota.js`) menyenaraikan perkara yang direka dan yang belum disahkan.
 - Kesemua 180 penyerang datang dalam sembilan kumpulan: 60 dari selatan, 50 dari timur, 70 di sekitar tebing sungai (dari timur dan barat), sama pada setiap tahap kesukaran (`SERANGAN` dalam `percubaan/js/misi/bukit-kepong.js`). Paling ramai 12 orang hidup pada satu masa. Hanya peluru pemain yang menumpaskan mereka; peluru anggota polis lain membuat mereka tunduk. Jika pemain tewas, misi bersambung dari kumpulan yang terakhir.
 - Balai, berek dan bot polis terbakar menjelang subuh (`percubaan/js/api.js`), kemudian langit cerah dan kabus naik di sungai (`percubaan/js/sungai.js`, `percubaan/js/malam.js`). Tiada sesiapa ditunjukkan di dalam atau di tepi api.
 - Tekan **F3** semasa bermain untuk melihat kelajuan. Baris kedua ialah purata 10 saat terakhir bermain, dan nilainya kekal semasa jeda. Panel itu juga mempunyai ujian kelajuan 60 saat. Ujian itu juga menyenaraikan setiap kali permainan tersekat. Keputusannya tidak dihantar ke mana-mana.
 - **Ketajaman automatik** (`percubaan/js/tajam.js`): bilangan titik yang dilukis disesuaikan supaya permainan kekal lancar. Kualiti permulaan dipilih mengikut kad grafik (`percubaan/js/kad.js`), kecuali jika pemain sudah menyimpan pilihannya.
-- Kemajuan dan tetapan percubaan disimpan berasingan daripada permainan sekarang.
+- Kemajuan pemain daripada permainan asal dan daripada salinan percubaan kekal (`percubaan/js/simpanan.js`). Permainan asal menyimpan kualiti *Tinggi* untuk semua komputer, yang terlalu berat bagi enjin baharu pada kebanyakan komputer riba, jadi kualiti diturunkan mengikut kad grafik.
 - Tambah `?asal=1` pada alamat untuk melihat grafik asal dalam enjin yang sama. `node alat/gambar.mjs` mengambil gambar sebelum dan selepas ke `binaan/gambar/`; `node alat/gambar.mjs binaan/gambar jamil` mengambil satu adegan sahaja.
 - Model dibina dengan skrip Blender dalam `alat/model/`, kemudian dimampatkan ke `percubaan/aset/` dengan `node alat/model/mampat.mjs <nama>`. Sumber, pencipta dan lesen setiap fail ada dalam [docs/ASET.md](docs/ASET.md). Rujukan sejarahnya ada dalam [docs/rujukan/bukit-kepong.md](docs/rujukan/bukit-kepong.md).
 

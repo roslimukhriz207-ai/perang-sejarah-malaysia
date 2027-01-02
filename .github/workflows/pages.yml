@@ -32,7 +32,7 @@ jobs:
         with:
           node-version: 24
           cache: npm
-      # the current game stays at the top; the realistic trial goes in percubaan/
+      # the main page gives computers the new engine (percubaan/) and phones the original game (web/)
       - name: Build the site
         run: |
           npm ci

@@ -165,9 +165,12 @@ const BAYANG = `
 float bayangT = mix(1.0, armT.r, 0.9);
 reflectedLight.indirectDiffuse *= bayangT;
 reflectedLight.indirectSpecular *= bayangT * mix(0.5, 1.0, basah);
+#ifdef TANAH_KERING
+reflectedLight.directSpecular *= lumpur; // siang: matahari yang rendah menjadikan tanah berkilat putih. Hanya lumpur di tebing sungai kekal berkilat.
+#endif
 `;
 
-function bahanTanah(pokok, penuh) {
+function bahanTanah(pokok, penuh, kering) {
   const m = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0 }), adun = gambarAdunan(pokok), seragam = { tAdun: { value: adun } };
   TANAH.forEach((nama, i) => [['tWarna', 'warna'], ['tArm', 'arm'], ...(penuh ? [['tNormal', 'normal']] : [])].forEach(([u, jenis]) => {
     const t = Aset.tekstur(nama + '-' + jenis);
@@ -175,6 +178,7 @@ function bahanTanah(pokok, penuh) {
     seragam[u + i] = { value: t };
   }));
   if (penuh) m.defines.TANAH_PENUH = '';
+  if (kering) m.defines.TANAH_KERING = '';
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, seragam);
     sh.vertexShader = 'varying vec2 vTanah;\nvarying vec4 vTebing;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvec4 duniaT = modelMatrix * vec4(transformed, 1.0);\nvTanah = duniaT.xz; vTebing = vec4(mat3(modelMatrix) * objectNormal, duniaT.y);');
@@ -183,14 +187,14 @@ function bahanTanah(pokok, penuh) {
       ['#include <roughnessmap_fragment>', 'float roughnessFactor = clamp(mix(armT.g, 0.22, basah * 0.85), 0.05, 1.0);'], ['#include <aomap_fragment>', BAYANG]]) f = f.replace(asal, baharu);
     sh.fragmentShader = f;
   };
-  m.customProgramCacheKey = () => 'tanah-nyata' + penuh;
+  m.customProgramCacheKey = () => 'tanah-nyata' + penuh + kering;
   m.userData.adun = adun;
   return Pantulan.tambah(D.tandaLinear(m));
 }
 
 function tanah(scene, G) {
   const o = scene.getObjectByName('tanah');
-  o.material = bahanTanah(G.pokok.senarai, G.kualiti !== 'rendah');
+  o.material = bahanTanah(G.pokok.senarai, G.kualiti !== 'rendah', !!G.jelajah);
   if (susun.sungai) { tebing(scene, o.material); scene.getObjectByName('seberang').material = o.material; Sungai.bina(G, susun.sungai); }
   return o;
 }

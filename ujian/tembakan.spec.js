@@ -264,7 +264,8 @@ test.describe('suara watak', () => {
     window.SpeechSynthesisUtterance = function (teks) { this.text = teks; };
   };
   const buka = async (p, akar, simpanan) => { await p.page.addInitScript(pasangSuara); await p.buka({ akar, simpanan }); };
-  const LAMA = { kualiti: 'rendah', catatan: [], selesai: [], suara: true }, butang = (p) => p.keadaan(() => document.getElementById('suaraWatak').textContent);
+  const LAMA = { kualiti: 'rendah', catatan: [], selesai: [], suara: true }, butang = async (p) => [await p.teksTogol('suaraWatak'), await p.teksTogol('suaraWatakJ')];
+  const MATI = ['Suara : mati', 'Suara watak : mati'], HIDUP = ['Suara : hidup', 'Suara watak : hidup']; // dalam Tetapan dan dalam menu jeda
 
   for (const [permainan, akar] of [['permainan utama', 'web'], ['percubaan', PERCUBAAN]]) {
     for (const [siapa, simpanan] of [['pemain baharu', null], ['pemain lama yang menyimpan suara hidup', LAMA]]) test(`dimatikan, dan kata-kata watak masih tertulis: ${siapa}, ${permainan}`, async ({ p }) => {
@@ -272,16 +273,16 @@ test.describe('suara watak', () => {
       await p.mula('darurat');
       await p.kePeringkat(1); await p.maju(1500);
       const h = await p.keadaan(() => ({ sebut: window.__sebut, teks: document.getElementById('dialog').textContent }));
-      expect(h.sebut).toEqual([]); expect(h.teks.length).toBeGreaterThan(10); expect(await butang(p)).toBe('Mati');
+      expect(h.sebut).toEqual([]); expect(h.teks.length).toBeGreaterThan(10); expect(await butang(p)).toEqual(MATI);
     });
 
     test(`pemain yang mahu suara boleh menghidupkannya, dan pilihan itu diingat: ${permainan}`, async ({ p }) => {
       await buka(p, akar, LAMA);
-      expect(await butang(p)).toBe('Mati');
+      expect(await butang(p)).toEqual(MATI);
       await p.tekan('#suaraWatak');
-      expect(await butang(p)).toBe('Hidup'); expect(await p.keadaan(() => window.__sebut.length)).toBe(1);
+      expect(await butang(p)).toEqual(HIDUP); expect(await p.keadaan(() => window.__sebut.length)).toBe(1);
       await p.page.reload();
-      expect(await butang(p)).toBe('Hidup');
+      expect(await butang(p)).toEqual(HIDUP);
     });
   }
 });

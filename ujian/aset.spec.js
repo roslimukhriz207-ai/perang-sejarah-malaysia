@@ -3,7 +3,6 @@
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
-const { execFileSync } = require('child_process');
 const { test, expect } = require('@playwright/test');
 
 const AKAR = path.join(__dirname, '..');
@@ -43,17 +42,18 @@ test('muat turun percubaan tidak melebihi 85 MB', () => { // had dalam pelan: 60
 });
 
 // ---------- laman ----------
-test('laman: permainan sekarang tidak berubah', () => {
-  execFileSync(process.execPath, [path.join(AKAR, 'alat/bina.mjs'), '--laman']);
+test('laman: semua fail permainan asal kecuali halaman utama tidak berubah', () => {
   const LAMAN = path.join(AKAR, 'binaan/laman'), WEB = path.join(AKAR, 'web');
   const fail = semuaFail(WEB).map((f) => path.relative(WEB, f)).sort();
   expect(fail.length).toBeGreaterThan(20);
-  for (const f of fail) expect(fs.readFileSync(path.join(LAMAN, f)).equals(fs.readFileSync(path.join(WEB, f))), f).toBe(true);
-  // tiada apa-apa lain di atas selain folder percubaan, dan percubaan itu lengkap
+  for (const f of fail) if (f !== 'index.html') expect(fs.readFileSync(path.join(LAMAN, f)).equals(fs.readFileSync(path.join(WEB, f))), f).toBe(true);
+  // tiada apa-apa lain di atas selain folder percubaan, dan folder itu mempunyai semua fail enjin baharu
   expect(semuaFail(LAMAN).map((f) => path.relative(LAMAN, f)).filter((f) => !f.startsWith('percubaan' + path.sep)).sort()).toEqual(fail);
-  const isi = (d) => semuaFail(d).map((f) => path.relative(d, f)).sort();
+  const isi = (d) => semuaFail(d).map((f) => path.relative(d, f)).filter((f) => !/^(fonts|icons)|manifest/.test(f)).sort();
   expect(isi(path.join(LAMAN, 'percubaan'))).toEqual(isi(BINAAN));
-  expect(isi(BINAAN)).toContain('index.html');
+  // halaman utama sama dengan yang asal, selain cara skripnya dimuatkan
+  const tanpaSkrip = (h) => h.replace(/<script src="js\/[^"]+"><\/script>\n?/g, '').replace(/<script>\n\/\/ Dimasukkan terus[\s\S]*?<\/script>\n/, '');
+  expect(tanpaSkrip(fs.readFileSync(path.join(LAMAN, 'index.html'), 'utf8'))).toBe(tanpaSkrip(fs.readFileSync(path.join(WEB, 'index.html'), 'utf8')));
 });
 
 // ---------- model ----------

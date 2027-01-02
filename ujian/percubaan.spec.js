@@ -1,4 +1,4 @@
-// Salinan percubaan (binaan/percubaan): Bukit Kepong dengan enjin 3D baharu dan grafik nyata.
+// Versi komputer (binaan/percubaan): Bukit Kepong dengan enjin 3D baharu dan grafik nyata.
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -202,17 +202,6 @@ test('pemain menukar tab semasa memuat: permainan bermula dalam keadaan jeda', a
   await expect(p.page.locator('#btnJedaKeluar')).toBeVisible();
 });
 
-test('kemajuan dan tetapan percubaan berasingan daripada permainan sekarang', async ({ p }) => {
-  await p.buka({ akar: PERCUBAAN, kualiti: 'tinggi' });
-  const simpanan = () => p.keadaan(() => localStorage.getItem('perangSejarah.v1'));
-  await p.keadaan(() => localStorage.setItem('perangSejarah.v1', JSON.stringify({ kualiti: 'tinggi', catatan: ['sten'], selesai: ['melaka-1511'] })));
-  const sebelum = await simpanan();
-  await p.tekan('#pilihKualiti [data-k="rendah"]');
-  await p.tekan('#btnPadamKemajuan'); await p.tekan('#btnPadamKemajuan');
-  expect(await simpanan()).toBe(sebelum);
-  expect(await p.keadaan(() => JSON.parse(localStorage.getItem('perangSejarah.percubaan.v1')).kualiti)).toBe('rendah');
-});
-
 test('kad grafik tanpa tekstur mampat masih berfungsi', async ({ p }) => {
   await p.page.addInitScript(() => {
     const asal = WebGL2RenderingContext.prototype.getExtension;
@@ -221,16 +210,6 @@ test('kad grafik tanpa tekstur mampat masih berfungsi', async ({ p }) => {
   await p.buka({ akar: PERCUBAAN });
   await p.mula('darurat');
   expect(await p.keadaan(() => window.Aset.tekstur('laterit-warna').format === window.THREE.RGBAFormat)).toBe(true);
-});
-
-test('menu percubaan memberitahu bahawa wajah watak ialah rekaan', async ({ p }) => {
-  await p.buka({ akar: PERCUBAAN });
-  await expect(p.page.locator('#lencanaPercubaan')).toHaveText('Versi percubaan. Wajah dan dialog semua watak ialah rekaan.');
-});
-
-test('percubaan tidak dipautkan dan tidak diindeks', () => {
-  expect(fs.readFileSync(path.join(AKAR, 'web/index.html'), 'utf8')).not.toContain('percubaan');
-  expect(fs.readFileSync(path.join(AKAR, PERCUBAAN, 'index.html'), 'utf8')).toContain('<meta name="robots" content="noindex">');
 });
 
 // ---------- konstabel ----------
@@ -1328,6 +1307,29 @@ test.describe('malam tanpa bulan', () => {
     expect(Math.abs(cerah[0] / cerah[1] - 1), JSON.stringify(cerah)).toBeLessThanOrEqual(0.1);
   });
 
+  // Kekuatan cahaya kembang dan kilauan tanah yang basah dipilih untuk malam. Di bawah matahari, kedua-duanya menutup gambar dengan warna putih.
+  for (const kualiti of ['sederhana', 'tinggi']) test(`Jelajah: matahari tidak menyilaukan balai dan tanah di halaman, ${kualiti}`, async ({ p }) => {
+    await p.buka({ akar: PERCUBAAN, kualiti });
+    await p.mula('darurat', 'jelajah');
+    await p.maju(1000);
+    const h = await p.keadaan(() => {
+      const G = window.__uji.G(), T = window.THREE, k = document.getElementById('kanvasPermainan'), c = document.createElement('canvas'), W = c.width = 320, H = c.height = 180;
+      const g = c.getContext('2d', { willReadFrequently: true }), kembang = G.pasca.comp.passes.find((x) => x.strength !== undefined), kuat = kembang.strength;
+      G.jeda = true; G.renderer.render = window.__lukisAsal; G.sceneModel.visible = false; G.titikJelajah.forEach((t) => { t.g.visible = false; });
+      const gambar = (dari, ke) => { G.camera.position.set(...dari); G.camera.lookAt(...ke); G.camera.updateMatrixWorld(); window.__maju(17); window.__maju(17); g.drawImage(k, 0, 0, W, H); return g.getImageData(0, 0, W, H).data; };
+      const purata = (d) => { let n = 0; for (let i = 0; i < d.length; i += 4) n += (d[i] + d[i + 1] + d[i + 2]) / 3; return n / (W * H); };
+      // dari timur: dinding balai yang putih menghadap matahari
+      const timur = [[16, 1.62, -15.9], [0, 1.8, -10.5]], dengan = purata(gambar(...timur)); kembang.strength = 0; const tanpa = purata(gambar(...timur)); kembang.strength = kuat;
+      // dari barat, menghadap matahari: tanah yang dipijak di sebelah dan di bawah berek, di luar bayang-bayang pada kedua-dua kualiti
+      const d = gambar([-18, 1.62, -12], [-1, 1.4, -14]), tanah = [0, 0, 0];
+      const titik = [[-12, -8], [-11, -8], [-4, -9], [-3, -9]];
+      for (const [x, z] of titik) { const v = new T.Vector3(x, 0, z).project(G.camera), i = (Math.floor((1 - v.y) / 2 * H) * W + Math.floor((v.x + 1) / 2 * W)) * 4; for (let j = 0; j < 3; j++) tanah[j] += d[i + j] / titik.length; }
+      return { silau: dengan - tanpa, tanah: tanah.map(Math.round) };
+    });
+    expect(h.silau, JSON.stringify(h)).toBeLessThan(6); // daripada 255, purata seluruh gambar
+    expect(h.tanah[0] / h.tanah[2], JSON.stringify(h)).toBeGreaterThan(2); // merah, bukan putih
+  });
+
   test('saiz tetingkap berubah semasa bermain', async ({ p }) => {
     await p.buka({ akar: PERCUBAAN, kualiti: 'tinggi' });
     await p.mula('darurat');
@@ -1613,7 +1615,7 @@ test.describe('kualiti permulaan', () => {
     WebGL2RenderingContext.prototype.getParameter = function (n) { return n === 0x9246 ? nama : asal.call(this, n); }; // UNMASKED_RENDERER_WEBGL
   }, nama);
   const dipilih = (p) => p.keadaan(() => document.querySelector('#pilihKualiti [aria-pressed="true"]').dataset.k);
-  const tanpaSimpanan = (p) => p.page.addInitScript(() => localStorage.removeItem('perangSejarah.percubaan.v1'));
+  const tanpaSimpanan = (p) => p.page.addInitScript(() => localStorage.removeItem('perangSejarah.v1'));
   const IRIS = 'ANGLE (Intel, Intel(R) Iris(R) Xe Graphics (0x00009A49) Direct3D11 vs_5_0 ps_5_0, D3D11)';
 
   test('dipilih mengikut kad grafik', async ({ p }) => {

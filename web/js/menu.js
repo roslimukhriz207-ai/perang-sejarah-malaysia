@@ -332,7 +332,6 @@
       $('kelantangan' + sfx).value = data.kelantangan; $('bunyiNilai' + sfx).textContent = Math.round(data.kelantangan * 100);
       $('terbalikY' + sfx).setAttribute('aria-pressed', !!data.terbalikY);
       $('suaraWatak' + sfx).setAttribute('aria-pressed', !!data.suara);
-      $('suaraWatak' + sfx).textContent = (sfx ? 'Suara watak: ' : '') + (data.suara ? 'Hidup' : 'Mati');
     });
     const penuh = !!(document.fullscreenElement || document.webkitFullscreenElement);
     document.querySelectorAll('.btnSkrinPenuh').forEach(b => b.textContent = penuh ? 'Keluar skrin penuh' : 'Skrin penuh');
