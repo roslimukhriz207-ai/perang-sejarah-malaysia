@@ -1,5 +1,6 @@
 // Kesan skrin untuk Bukit Kepong: bayang sentuhan (AO) di bawah kaki, karung dan dinding, kemudian kesan asal enjin.
 import { Pass } from 'three/addons/postprocessing/Pass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { N8AOPass } from 'n8ao';
 
 // N8AO melukis adegan sendiri. Permainan mematikan autoClear, jadi tanpa ini kabus bertimbun pada setiap bingkai.
@@ -27,7 +28,11 @@ class LukisSenjata extends Pass {
 
 // Argumen dan nilai pulangan sama seperti Grafik.binaPasca. asal = fungsi enjin itu sendiri.
 function bina(asal, renderer, scene, camera, sceneModel, kameraModel, kualiti) {
-  const P = asal(renderer, scene, camera, sceneModel, kameraModel, kualiti);
+  // misi ini memakai cahaya kembang enjin baharu; misi lain memakai yang lama (KembangLama dalam enjin.js)
+  const T = window.THREE, { UnrealBloomPass: kembangLama } = T;
+  let P;
+  T.UnrealBloomPass = UnrealBloomPass;
+  try { P = asal(renderer, scene, camera, sceneModel, kameraModel, kualiti); } finally { T.UnrealBloomPass = kembangLama; }
   if (!P) return P;
   tajamkanTepi(P.gred);
   if (!P.hdr) return P; // kad grafik lama tanpa sasaran HDR: kekalkan kesan asal
