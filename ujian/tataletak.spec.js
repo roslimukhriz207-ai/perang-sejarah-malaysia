@@ -172,7 +172,8 @@ test.describe('susun atur mengikut peta', () => {
 });
 
 test.describe('misi yang sama di tempat yang baharu', () => {
-  const dialog = (teks) => [...teks.matchAll(/dialog\('([^']*)', '([^']*)'/g)].map((m) => m[1] + ': ' + m[2]);
+  // dialog(nama, teks), dan senarai lebih: [[nama, teks], ...] yang disebut antara dua kumpulan (percubaan/js/serangan.js)
+  const dialog = (teks) => [...teks.matchAll(/(?:dialog\(|\[)'([^']*)', '([^']*[.!?])'/g)].map((m) => m[1] + ': ' + m[2]);
   test('dialog sama seperti permainan sekarang, kecuali arahan yang menyebut tempat dan kata-kata antara dua kumpulan penyerang', () => {
     const a = dialog(ASAL), b = dialog(BAHARU);
     expect(b.length).toBe(a.length + 2); expect(a.length).toBeGreaterThan(10);

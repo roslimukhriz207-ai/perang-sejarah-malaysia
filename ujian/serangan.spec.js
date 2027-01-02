@@ -174,8 +174,8 @@ test('berlari terus ke kubu tepi sungai selepas membantu keluarga: arahan pering
   expect(h.peringkat).toBe(4); expect(h.teks).toContain('Bertahan di tebing sungai'); expect(h.teks).toContain('(0/70)');
 });
 
-test('misi lain: peluru rakan masih boleh menumpaskan musuh, seperti dahulu', async ({ p }) => {
-  await p.buka({ akar: PERCUBAAN });
+test('misi asal (?asal=1): peluru rakan masih boleh menumpaskan musuh, seperti dahulu', async ({ p }) => {
+  await p.buka({ akar: PERCUBAAN, laluan: '/?asal=1' });
   await p.mula('pd2');
   const h = await p.keadaan(() => {
     const { G: g, API } = window.__uji, G = g(), asal = { x: G.rakan[0].x, z: G.rakan[0].z + 12 }; API.binaMusuh(asal, Object.keys(G.titikMuncul)[0]);

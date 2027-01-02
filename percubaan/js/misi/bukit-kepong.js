@@ -2,6 +2,7 @@
 // (docs/rujukan/bukit-kepong.md, peta C). Peringkatnya sama; tempat, bilangan musuh dan beberapa dialog berbeza.
 // ?asal=1 menggunakan misi asal, supaya gambar sebelum dan selepas boleh dibandingkan.
 'use strict';
+import { binaSerangan } from '../serangan.js';
 
 if (new URLSearchParams(location.search).get('asal') !== '1') window.MISI['bukit-kepong'] = (function () {
   const T = THREE, D = window.Dunia, PI = Math.PI;
@@ -234,55 +235,10 @@ if (new URLSearchParams(location.search).get('asal') !== '1') window.MISI['bukit
 
   // ---------------- serangan ----------------
   // Sumber menyebut kira-kira 180 orang menyerang balai. Pecahan mengikut arah dan kumpulan ialah rekaan kami (nota.js). Bilangannya sama pada setiap tahap kesukaran.
-  const SERANGAN = { 1: [20, 20, 20], 2: [17, 17, 16], 4: [24, 23, 23] };
-  const SERENTAK = 12, REHAT = 10; // paling ramai yang hidup pada satu masa; saat antara dua kumpulan
-  const LEBIH = [
-    () => dialog('Sarjan Jamil', 'Lebih ramai lagi sedang datang! Isi peluru, cepat!', 5),
-    () => dialog('Koperal Mohd Yassin', 'Ada satu kumpulan lagi! Jimat peluru, tembak bila mereka jelas kelihatan!', 5)
-  ];
-  const jumlahkan = (kumpulan, n) => kumpulan.slice(0, n).reduce((a, b) => a + b, 0);
-  const hidup = (m) => m.keadaan === 'mara' || m.keadaan === 'berlindung';
-
-  // Satu gelombang enjin bagi setiap peringkat, dilepaskan kumpulan demi kumpulan. G.kumpulan kekal selepas pemain tewas, jadi dia bermula semula dari kumpulan yang terakhir.
-  function mulaSerangan(arah) {
-    const kumpulan = SERANGAN[G.peringkat];
-    if (!G.kumpulan || G.kumpulan.peringkat !== G.peringkat) G.kumpulan = { peringkat: G.peringkat, ke: 0 };
-    const lepas = jumlahkan(kumpulan, G.kumpulan.ke);
-    mulaGelombang({ jumlah: 1, maks: SERENTAK, arah });
-    Object.assign(G.gelombang, { jumlah: jumlahkan(kumpulan), dimunculkan: lepas, tumpas: lepas, kumpulan, rehat: 0 });
-  }
-  function pertahankan(teks) { G.teksSerangan = teks; setObjektif(teks, { kira: true }); }
-  function kemaskiniSerangan(dt) {
-    const W = G.gelombang, K = G.kumpulan;
-    if (!W.kumpulan) { kemaskiniGelombang(dt); return; }
-    if (K.ke < W.kumpulan.length - 1 && W.tumpas >= jumlahkan(W.kumpulan, K.ke + 1)) {
-      LEBIH[K.ke % LEBIH.length](); K.ke++; W.rehat = REHAT;
-      G.tembakanJauh = 0.5; G.pemain.nyawa = Math.max(G.pemain.nyawa, 70);
-      setObjektif('Isi peluru. Kumpulan seterusnya sedang datang', { kira: true });
-    }
-    if (W.rehat > 0 && (W.rehat -= dt) <= 0) { G.tembakanJauh = 0; setObjektif(G.teksSerangan, { kira: true }); }
-    // penyerang seterusnya hanya datang dari arah yang masih ada tempat berlindung di barisan jauh
-    const giliran = W.def.arah.map((_, i, s) => s[(W.dimunculkan + i) % s.length]), arah = giliran.find((a) => G.perlindungan[laluan(a)[0]].some((t) => !t.diambil));
-    if (W.rehat > 0 || !arah || W.dimunculkan >= jumlahkan(W.kumpulan, K.ke + 1)) W.selang = Math.max(W.selang, dt + 0.01);
-    else W.arah = [arah];
-    kemaskiniGelombang(dt);
-  }
-
-  // Apabila satu set penuh, enjin menghantar penyerang ke tempat yang sudah diambil. Beri dia tempat kosong yang paling dekat: di barisannya, di hadapan, atau di belakang.
-  function agihTempat() {
-    for (const m of G.musuh) {
-      if (!hidup(m) || !m.sasaran || !m.sasaran.diambil || m.sasaran.diambil === m) continue;
-      const jarak = (t) => Math.hypot(t.x - m.x, t.z - m.z);
-      const kosong = laluan(m.arah).flatMap((n, tahap) => G.perlindungan[n].filter((t) => !t.diambil).map((t) => ({ t, tahap })));
-      if (!kosong.length) continue;
-      const { t, tahap } = kosong.reduce((a, b) => (jarak(b.t) < jarak(a.t) ? b : a));
-      t.diambil = m; Object.assign(m, { sasaran: t, tahap, keadaan: 'mara' });
-    }
-  }
-  // Peluru rakan tidak menumpaskan sesiapa: penyerang itu tunduk, dan pemain yang mesti menembaknya. Dipanggil oleh enjin (lihat alat/bina.mjs).
-  function rakanMengenai(m) { Object.assign(m, { mengintai: false, masa: 0, tembakDalamKitaran: 0 }); }
-  // Dua belas penyerang bersama-sama tidak lebih berbahaya daripada tujuh, iaitu paling ramai sebelum ini.
-  function pengubahTepat() { return Math.min(1, 7 / Math.max(1, G.musuh.filter(hidup).length)); }
+  const S = binaSerangan({
+    kumpulan: { 1: [20, 20, 20], 2: [17, 17, 16], 4: [24, 23, 23] }, laluan,
+    lebih: [['Sarjan Jamil', 'Lebih ramai lagi sedang datang! Isi peluru, cepat!'], ['Koperal Mohd Yassin', 'Ada satu kumpulan lagi! Jimat peluru, tembak bila mereka jelas kelihatan!']]
+  });
 
   // ---------------- peringkat ----------------
   const CAHAYA_PERTAMA = 0.12; // nilai G.subuh apabila balai terbakar: cahaya pertama, sebelum matahari terbit
@@ -298,10 +254,10 @@ if (new URLSearchParams(location.search).get('asal') !== '1') window.MISI['bukit
     },
     { // 1: gelombang selatan
       mula() {
-        mulaSerangan(['selatan']);
+        S.mula(['selatan']);
         G.gelombang.ditahan = !G.adaKedua;
         G.tembakanJauh = 0;
-        if (G.adaKedua) { pertahankan('Pertahankan balai dari arah jalan raya'); return; } // bermula semula selepas mengambil Sten
+        if (G.adaKedua) { S.pertahankan('Pertahankan balai dari arah jalan raya'); return; } // bermula semula selepas mengambil Sten
         dialog('Sarjan Jamil', 'Mereka datang dari arah jalan raya! Ambil senapang Sten dalam peti itu!', 5);
         setObjektif('Ambil senapang Sten dari peti', { sasaran: { x: G.petiSten.position.x, z: G.petiSten.position.z } });
       },
@@ -309,10 +265,10 @@ if (new URLSearchParams(location.search).get('asal') !== '1') window.MISI['bukit
         if (!G.adaKedua) return;
         if (G.gelombang.ditahan) {
           G.gelombang.ditahan = false;
-          pertahankan('Pertahankan balai dari arah jalan raya');
+          S.pertahankan('Pertahankan balai dari arah jalan raya');
           A.tunda(2.5, () => dialog('Koperal Mohd Yassin', 'Tunduk di belakang karung pasir! Tembak bila mereka muncul!', 4.5));
         }
-        kemaskiniSerangan(dt);
+        S.kemaskini(dt);
         if (gelombangSelesai()) seterusnya();
       }
     },
@@ -328,13 +284,13 @@ if (new URLSearchParams(location.search).get('asal') !== '1') window.MISI['bukit
         if (G.menunggu) {
           if (pergiKe(G.posisi.timur)) {
             G.menunggu = false; G.tembakanJauh = 0;
-            mulaSerangan(['timur', 'timur', 'tenggara']);
-            pertahankan('Pertahankan sebelah timur balai');
+            S.mula(['timur', 'timur', 'tenggara']);
+            S.pertahankan('Pertahankan sebelah timur balai');
             A.tunda(3, () => { dialog('Koperal Mohd Yassin', 'Polis tambahan, jaga sebelah barat! Jangan tinggalkan posisi!', 4.5); bukaCatatan('polis-tambahan'); });
           }
           return;
         }
-        kemaskiniSerangan(dt);
+        S.kemaskini(dt);
         if (gelombangSelesai()) seterusnya();
       }
     },
@@ -368,17 +324,15 @@ if (new URLSearchParams(location.search).get('asal') !== '1') window.MISI['bukit
       mula() {
         A.mulaApi('berek');
         dialog('Sarjan Jamil', 'Bertahan! Subuh hampir tiba. Jangan biarkan mereka sampai ke sungai!', 5);
-        mulaSerangan(['sungai', 'sungaiBarat', 'timur', 'sungaiBarat']);
+        S.mula(['sungai', 'sungaiBarat', 'timur', 'sungaiBarat']);
         G.tembakanJauh = 0;
         G.subuhMula = Math.min(CAHAYA_PERTAMA, G.subuh); // bersambung dari langit peringkat 3
-        G.fajar = G.gelombang.tumpas / G.gelombang.jumlah; // 0 hingga 1: langit menjadi cerah apabila penyerang ditumpaskan
-        pertahankan('Bertahan di tebing sungai sehingga subuh');
+        S.mulaFajar(); // langit menjadi cerah apabila penyerang ditumpaskan
+        S.pertahankan('Bertahan di tebing sungai sehingga subuh');
       },
       kemaskini(dt) {
-        const W = G.gelombang;
-        G.fajar = Math.max(G.fajar, Math.min(G.fajar + dt * 0.02, W.jumlah ? W.tumpas / W.jumlah : 0)); // perlahan-lahan, supaya langit tidak melompat
-        G.subuh = G.subuhMula + G.fajar * (0.75 - G.subuhMula);
-        kemaskiniSerangan(dt);
+        G.subuh = G.subuhMula + S.fajar(dt) * (0.75 - G.subuhMula);
+        S.kemaskini(dt);
         if (gelombangSelesai()) seterusnya();
       }
     },
@@ -495,49 +449,6 @@ if (new URLSearchParams(location.search).get('asal') !== '1') window.MISI['bukit
   // tujuan mesti di dalam had peta (G.had), jika tidak mereka berlari setempat di tepi peta dan tidak pernah hilang
   function undur(m) { return m.arah === 'timur' || m.arah === 'sungai' ? { x: 61, z: m.z } : (m.arah === 'sungaiBarat' ? { x: -61, z: m.z } : { x: m.x, z: 69 }); }
 
-  // Enjin menggerakkan musuh lurus ke tujuannya dan menolaknya keluar dari kotak, jadi mereka tersekat di belakang tempat berlindung sendiri.
-  // Di sini musuh yang laluannya dihalang oleh kotak yang dekat berjalan ke bucu yang memberi jalan paling pendek mengelilinginya.
-  const SENTUH = 0.34, BUCU = 0.39; // jejari musuh dalam enjin ialah 0.35
-  const potong = (k, ax, az, bx, bz) => { // adakah garis a ke b melalui kotak yang dibesarkan sebanyak SENTUH?
-    let t0 = 0, t1 = 1;
-    for (const [a, d, r0, r1] of [[ax, bx - ax, k.x0 - SENTUH, k.x1 + SENTUH], [az, bz - az, k.z0 - SENTUH, k.z1 + SENTUH]]) {
-      if (Math.abs(d) < 1e-6) { if (a <= r0 || a >= r1) return false; continue; }
-      const p = (r0 - a) / d, q = (r1 - a) / d;
-      t0 = Math.max(t0, Math.min(p, q)); t1 = Math.min(t1, Math.max(p, q));
-    }
-    return t1 - t0 > 1e-4;
-  };
-  function keliling(k, x, z, t) { // bucu pertama pada jalan paling pendek dari (x, z) ke t, atau null
-    const c = [[k.x0 - BUCU, k.z0 - BUCU], [k.x1 + BUCU, k.z0 - BUCU], [k.x1 + BUCU, k.z1 + BUCU], [k.x0 - BUCU, k.z1 + BUCU]], j = (a, b, p, q) => Math.hypot(a - p, b - q);
-    let baik = null, had = Infinity;
-    for (let i = 0; i < 4; i++) {
-      const [cx, cz] = c[i], mula = j(x, z, cx, cz);
-      if (mula < 0.05 || potong(k, x, z, cx, cz)) continue;
-      let baki = potong(k, cx, cz, t.x, t.z) ? Infinity : j(cx, cz, t.x, t.z);
-      for (const n of [(i + 1) % 4, (i + 3) % 4]) baki = Math.min(baki, j(cx, cz, ...c[n]) + j(...c[n], t.x, t.z) + (potong(k, ...c[n], t.x, t.z) ? 50 : 0));
-      if (mula + baki < had) { had = mula + baki; baik = c[i]; }
-    }
-    return baik;
-  }
-  function elakKotak(dt) {
-    for (const m of G.musuh) {
-      const t = m.keadaan === 'undur' ? undur(m) : m.keadaan === 'mara' ? m.sasaran : null;
-      if (!t) continue;
-      const dx = t.x - m.x, dz = t.z - m.z, d = Math.hypot(dx, dz);
-      if (d < 0.5) continue;
-      let dekat = null, had = 1.2; // kotak terdekat yang menghalang
-      for (const k of G.kotak) {
-        if (k.lalu) continue;
-        const j = Math.hypot(m.x - hadkan(m.x, k.x0, k.x1), m.z - hadkan(m.z, k.z0, k.z1));
-        if (j < had && potong(k, m.x, m.z, t.x, t.z)) { had = j; dekat = k; }
-      }
-      const c = dekat && keliling(dekat, m.x, m.z, t);
-      if (!c) continue;
-      const l = Math.hypot(c[0] - m.x, c[1] - m.z), laju = m.keadaan === 'undur' ? 4.2 : m.ditembak > 0 ? 3.8 : 2.6; // sama seperti enjin
-      m.x += ((c[0] - m.x) / l - dx / d) * laju * dt; m.z += ((c[1] - m.z) / l - dz / d) * laju * dt; // enjin menambah langkah lurus selepas ini
-    }
-  }
-
   // Pagar menahan pemain sahaja. Satu langkah paling jauh 0.28 m, jadi jarak ini tidak boleh dilangkau.
   const JARAK_PAGAR = 0.34;
   function tahanPagar() {
@@ -550,7 +461,7 @@ if (new URLSearchParams(location.search).get('asal') !== '1') window.MISI['bukit
   }
 
   function kemaskini(dt) {
-    tahanPagar(); agihTempat(); elakKotak(dt);
+    tahanPagar(); S.gerak(dt);
     G.rakan.forEach(teruskan); if (G.keluarga) G.keluarga.forEach(teruskan);
     if (G.bantuan) G.bantuan.forEach((s, i) => { s.position.x = Math.max(12 + i * 7, s.position.x - dt * 7); s.position.y = -1.0 + Math.sin(G.masa * 1.4 + i) * 0.05; });
   }
@@ -564,10 +475,10 @@ if (new URLSearchParams(location.search).get('asal') !== '1') window.MISI['bukit
     tembakanJauh: { x: 0, z: -4, sasaranZ: -16 },
     suasana: null, bunyiSuasana: { sungai: true, cengkerik: true },
     pasang(api) {
-      A = api; G = api.G;
+      A = api; G = api.G; S.pasang(api);
       ({ setObjektif, dialog, mulaGelombang, kemaskiniGelombang, gelombangSelesai, seterusnya, bukaCatatan, pergiKe, menang, binaRakan, tukarSenjata } = api);
     },
-    binaPeta, binaCahaya, rakan, zon, ulang, laluan, asalArah, undur, kemaskini, rakanMengenai, pengubahTepat,
+    binaPeta, binaCahaya, rakan, zon, ulang, laluan, asalArah, undur, kemaskini, serangan: S.jumlah, rakanMengenai: S.rakanMengenai, pengubahTepat: S.pengubahTepat,
     peringkat: PERINGKAT, jelajah: TITIK_JELAJAH
   };
 })();
