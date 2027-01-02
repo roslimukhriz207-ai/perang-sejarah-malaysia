@@ -17,7 +17,7 @@ The owner wants the game to look realistic so that people are excited to play it
 
 ## Not part of this work
 
-- The other five missions. Each gets its own reference sheet and approval later, using what we learn here. Until then they keep their current art and must still work.
+- The other five missions. Each gets its own reference sheet and approval later, using what we learn here. Until then they keep their current art and must still work. *Update, 2 January 2027: the owner asked for all five. See the [five campaigns design](2027-01-02-five-campaigns-design.md).*
 - New missions, new story, difficulty changes, new voices or music.
 - Phones. The Android app stays at v1.0.15.
 - Matching Call of Duty or Assassin's Creed. The target is a believable, good-looking independent game.
