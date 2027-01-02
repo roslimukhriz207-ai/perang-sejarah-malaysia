@@ -1,6 +1,6 @@
 # Five campaigns: uniforms, weapons and sources
 
-Status: **waiting for the owner's approval.** It goes with the [short design](../superpowers/specs/2027-01-02-five-campaigns-design.md).
+Status: **approved by the owner on 2 January 2027.** It goes with the [short design](../superpowers/specs/2027-01-02-five-campaigns-design.md).
 
 This sheet covers the five missions that still have the old look: Melaka 1511, Pasir Salak 1875, Bukit Chandu 1942, Kalabakan 1963 and Op Daulat 2013. It says what the game will show, where each choice comes from, and how sure we are. Photographs are linked, not copied. Everything was found online on 2 January 2027. No museum, archive, veteran or family has been asked.
 

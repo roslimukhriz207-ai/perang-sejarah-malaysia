@@ -1,6 +1,6 @@
 # Five campaigns: short design
 
-Status: **waiting for the owner's approval**, together with the [uniforms and sources sheet](../../rujukan/lima-kempen.md).
+Status: **approved by the owner on 2 January 2027**, together with the [uniforms and sources sheet](../../rujukan/lima-kempen.md).
 
 Items marked **(my call)** were proposed by Claude, not asked for by the owner. Change any of them.
 
