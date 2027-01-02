@@ -80,7 +80,10 @@ function fajar() {
 // Dipanggil selepas enjin membina cahaya dan langit.
 function pasang() {
   fajar(); Sungai.pasang(G);
-  if (G.jelajah) return;
+  if (G.jelajah) { // kekuatan asal dipilih untuk pelita dan api pada waktu malam; di bawah matahari ia menutup dinding putih balai dengan silau
+    if (G.pasca && G.pasca.hdr) G.pasca.bloom.strength = 0.12;
+    return;
+  }
   const L = G.langit;
   L.bintang.material.size = 2; // satu piksel sahaja menjadi titik ungu selepas kesan kanta
   L.bintang.material.color.set(G.pasca ? 0xaabef0 : 0xc3cbe4); // gred warna menghangatkan gambar; warna ini menjadi putih selepasnya

@@ -1307,6 +1307,29 @@ test.describe('malam tanpa bulan', () => {
     expect(Math.abs(cerah[0] / cerah[1] - 1), JSON.stringify(cerah)).toBeLessThanOrEqual(0.1);
   });
 
+  // Kekuatan cahaya kembang dan kilauan tanah yang basah dipilih untuk malam. Di bawah matahari, kedua-duanya menutup gambar dengan warna putih.
+  for (const kualiti of ['sederhana', 'tinggi']) test(`Jelajah: matahari tidak menyilaukan balai dan tanah di halaman, ${kualiti}`, async ({ p }) => {
+    await p.buka({ akar: PERCUBAAN, kualiti });
+    await p.mula('darurat', 'jelajah');
+    await p.maju(1000);
+    const h = await p.keadaan(() => {
+      const G = window.__uji.G(), T = window.THREE, k = document.getElementById('kanvasPermainan'), c = document.createElement('canvas'), W = c.width = 320, H = c.height = 180;
+      const g = c.getContext('2d', { willReadFrequently: true }), kembang = G.pasca.comp.passes.find((x) => x.strength !== undefined), kuat = kembang.strength;
+      G.jeda = true; G.renderer.render = window.__lukisAsal; G.sceneModel.visible = false; G.titikJelajah.forEach((t) => { t.g.visible = false; });
+      const gambar = (dari, ke) => { G.camera.position.set(...dari); G.camera.lookAt(...ke); G.camera.updateMatrixWorld(); window.__maju(17); window.__maju(17); g.drawImage(k, 0, 0, W, H); return g.getImageData(0, 0, W, H).data; };
+      const purata = (d) => { let n = 0; for (let i = 0; i < d.length; i += 4) n += (d[i] + d[i + 1] + d[i + 2]) / 3; return n / (W * H); };
+      // dari timur: dinding balai yang putih menghadap matahari
+      const timur = [[16, 1.62, -15.9], [0, 1.8, -10.5]], dengan = purata(gambar(...timur)); kembang.strength = 0; const tanpa = purata(gambar(...timur)); kembang.strength = kuat;
+      // dari barat, menghadap matahari: tanah yang dipijak di sebelah dan di bawah berek, di luar bayang-bayang pada kedua-dua kualiti
+      const d = gambar([-18, 1.62, -12], [-1, 1.4, -14]), tanah = [0, 0, 0];
+      const titik = [[-12, -8], [-11, -8], [-4, -9], [-3, -9]];
+      for (const [x, z] of titik) { const v = new T.Vector3(x, 0, z).project(G.camera), i = (Math.floor((1 - v.y) / 2 * H) * W + Math.floor((v.x + 1) / 2 * W)) * 4; for (let j = 0; j < 3; j++) tanah[j] += d[i + j] / titik.length; }
+      return { silau: dengan - tanpa, tanah: tanah.map(Math.round) };
+    });
+    expect(h.silau, JSON.stringify(h)).toBeLessThan(6); // daripada 255, purata seluruh gambar
+    expect(h.tanah[0] / h.tanah[2], JSON.stringify(h)).toBeGreaterThan(2); // merah, bukan putih
+  });
+
   test('saiz tetingkap berubah semasa bermain', async ({ p }) => {
     await p.buka({ akar: PERCUBAAN, kualiti: 'tinggi' });
     await p.mula('darurat');
