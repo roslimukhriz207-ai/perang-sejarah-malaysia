@@ -152,7 +152,7 @@ if (new URLSearchParams(location.search).get('asal') !== '1') window.MISI['pasir
       const s = new T.Group();
       s.add(D.binaSampan(null, 0, 0, 0, 0, 8));
       for (let k = 0; k < 4; k++) {
-        const o = D.binaOrang(k % 2 ? 'british2' : 'british', { senjata: k === 3, bayang: false });
+        const o = D.binaOrang(k % 2 ? 'british2' : 'british', { senjata: k === 3, bayang: false, perahu: [i, k] });
         o.g.position.set(k % 2 ? 0.25 : -0.25, 0.15, -2.2 + k * 1.4); o.pinggul.position.y = 0.55; s.add(o.g);
         if (k < 3) { o.tanganK.bahu.rotation.x = -1.0; o.tanganN.bahu.rotation.x = -1.0; }
       }

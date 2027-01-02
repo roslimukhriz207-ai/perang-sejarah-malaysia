@@ -599,6 +599,14 @@ def duduk_pelita(r, t):
     tangan(r, 'l', r.P['calf_l'] + V((0.012, 0.075, 0.095)), (-0.12, -1, -0.32), (-1, 0.10, 0.05), (0.8, 0.5, -0.4), jari=SANTAI)
 
 
+def duduk_diam(r, t):
+    """Duduk dengan kedua-dua tangan di atas lutut: penumpang perahu dan penunggang gajah."""
+    n, g = math.sin(2 * math.pi * t / 2), math.sin(2 * math.pi * t / 4)
+    _duduk(r, 9 - 0.6 * n, goyang=6 * g)
+    for s, k in (('l', 1), ('r', -1)):
+        tangan(r, s, r.P['calf_' + s] + V((0.012 * k, 0.075, 0.095)), (-0.12 * k, -1, -0.32), (-k, 0.10, 0.05), (0.8 * k, 0.5, -0.4), jari=SANTAI)
+
+
 def duduk_dayung(r, t):
     """Mendayung di sebelah kanan: kayuh ke belakang dalam air, kemudian angkat dan bawa ke hadapan."""
     p = (t / 2.0) % 1
@@ -622,7 +630,11 @@ KOSONG = {'diri_kosong': (diri_kosong, 4.0), 'lari_kosong': (lari_kosong, None),
 TIARAP = {'tiarap_bren': (tiarap_bren, 4.0), 'rangkak_bren': (rangkak_bren, 1.2)}
 JATUH = {'jatuh_belakang': (jatuh_belakang, 1.1), 'jatuh_depan': (jatuh_depan, 1.1), 'jatuh_sisi': (jatuh_sisi, 1.1)}
 DUDUK_SAMPAN = {'duduk_pelita': (duduk_pelita, 4.0), 'duduk_dayung': (duduk_dayung, 2.0)}
-KLIP = {'polis': {**SENAPANG, **TIARAP}, 'tambahan': SENAPANG, 'penyerang': {**SENAPANG, **JATUH}, 'wanita': {**SENAPANG, **KOSONG}, 'budak_l': KOSONG, 'budak_p': KOSONG, 'kampung': DUDUK_SAMPAN}
+KLIP = {'polis': {**SENAPANG, **TIARAP}, 'tambahan': SENAPANG, 'penyerang': {**SENAPANG, **JATUH}, 'wanita': {**SENAPANG, **KOSONG}, 'budak_l': KOSONG, 'budak_p': KOSONG, 'kampung': DUDUK_SAMPAN,
+        # lima kempen lain: yang boleh ditumpaskan mempunyai gerakan jatuh; rejimen dan askar mempunyai penembak mesingan
+        **{k: {**SENAPANG, **TIARAP} for k in ('rejimen', 'askar')}, 'atm': SENAPANG, 'pahlawan': {**SENAPANG, 'duduk_diam': (duduk_diam, 4.0)},
+        **{k: {**SENAPANG, **JATUH} for k in ('jepun', 'penceroboh')},
+        **{k: {**SENAPANG, **JATUH, 'duduk_diam': (duduk_diam, 4.0), 'duduk_dayung': (duduk_dayung, 2.0)} for k in ('british', 'portugis')}}
 # Cara bergerak yang berbeza daripada lelaki dewasa. Kain sarung menghadkan langkah.
 AYAM = 0.024
 GAYA = {'wanita': dict(jalan=1.0, lari=2.5, tempoh_lari=0.6, sempit=0.80, tapak=AYAM), 'budak_l': dict(lari=2.6, tempoh_lari=0.5, tapak=AYAM), 'budak_p': dict(lari=2.2, tempoh_lari=14 / FPS, tapak=AYAM), 'kampung': dict(tapak=AYAM)}

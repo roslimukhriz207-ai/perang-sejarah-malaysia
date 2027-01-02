@@ -177,7 +177,7 @@ if (new URLSearchParams(location.search).get('asal') !== '1') window.MISI['melak
       const s = new T.Group();
       s.add(D.binaSampan(null, 0, 0, 0, 0, 7.5));
       for (let k = 0; k < 4; k++) {
-        const o = D.binaOrang(k % 2 ? 'portugis2' : 'portugis', { senjata: k === 3, senjataJenis: 'lama', bayang: false });
+        const o = D.binaOrang(k % 2 ? 'portugis2' : 'portugis', { senjata: k === 3, senjataJenis: 'lama', bayang: false, perahu: [i, k] });
         o.g.position.set(k % 2 ? 0.25 : -0.25, 0.15, -2 + k * 1.3); o.pinggul.position.y = 0.55; s.add(o.g);
         if (k < 3) { o.tanganK.bahu.rotation.x = -1.0; o.tanganN.bahu.rotation.x = -1.0; }
       }

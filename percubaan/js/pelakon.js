@@ -1,73 +1,45 @@
-// Semua orang dalam misi Bukit Kepong: siapa memakai apa, siapa muncul bila, dan versi mana yang dilukis.
-// Pakaian, warna baju, lencana dan senjata hanya senarai di bawah. Tukar di sini jika sumber yang lebih baik ditemui.
+// Semua orang dalam setiap misi: siapa muncul bila, dan versi mana yang dilukis. Pakaian, warna dan senjata mereka disenaraikan dalam watak.js.
 import * as THREE from 'three';
 import { Orang } from './orang.js';
 import { Malam } from './malam.js';
 import { Latar } from './latar.js';
 import { Krew } from './krew.js';
-
-const POLIS = ['songkok', 'lencana', 'baju', 'seluar', 'tali_pinggang', 'kantung_peluru', 'stoking', 'pembalut', 'but'];
-const TAMBAHAN = ['beret', 'baju', 'seluar_panjang', 'tali_pinggang', 'but'];
-const LARAS = ['baju', 'seluar', 'pembalut', 'kasut_kanvas'], KAMPUNG = ['baju_kampung', 'seluar_kampung', 'kasut_kanvas'];
-const WATAK = { // wajah -> [kumpulan, rupa]
-  jamil: ['polis', { pakaian: [...POLIS, 'pangkat_3'] }],
-  yassin: ['polis', { pakaian: [...POLIS, 'pangkat_2'] }],
-  konstabel_a: ['polis', { pakaian: POLIS }],
-  konstabel_b: ['polis', { pakaian: POLIS, topi: false }], // dikejutkan oleh serangan, tidak sempat memakai songkok
-  tambahan_a: ['tambahan', { pakaian: TAMBAHAN }],
-  tambahan_b: ['tambahan', { pakaian: TAMBAHAN }],
-  isteri: ['wanita', { pakaian: ['kebaya', 'sarung_b'], warnaBaju: '#4a6f7c' }], // biru: kain berwarna krim kelihatan seperti kulit dalam cahaya api
-  ibu: ['wanita', { pakaian: ['baju_kurung', 'sarung', 'selendang'], senjata: null }],
-  budak_l: ['budak_l', { pakaian: ['baju', 'seluar_pendek'], senjata: null }],
-  budak_p: ['budak_p', { pakaian: ['gaun'], senjata: null }],
-  kampung_a: ['kampung', { pakaian: ['songkok', 'baju_melayu', 'sarung'], senjata: null }],
-  kampung_b: ['kampung', { pakaian: ['baju_melayu', 'seluar'], senjata: null }]
-};
-// nama yang diberikan oleh misi -> wajah, mengikut turutan orang itu dibina
-const NAMA = { 'Sarjan Jamil': ['jamil'], 'Koperal Mohd Yassin': ['yassin'], Konstabel: ['konstabel_a', 'konstabel_b'], 'Polis Tambahan': ['tambahan_a', 'tambahan_b'], 'Isteri anggota polis': ['isteri'] };
-const JENIS = { wanita: ['ibu'], budak: ['budak_l', 'budak_p'] };
-
-// Dua puluh empat penyerang disediakan pada permulaan: paling ramai dua belas hidup dan dua belas di tanah. Rupa mereka berulang selepas enam belas orang.
-// Wajah berselang Melayu dan Cina. Setiap penyerang ketiga berpakaian kampung, setiap yang ketiga membawa Sten dan seorang dalam lapan membawa Bren,
-// tetapi kiraannya berasingan, jadi tiada wajah atau kaum yang terikat pada satu jenis pakaian, penutup kepala atau senjata.
-const GILIR = 'acbd';
-const BERBAJU_KAMPUNG = [2, 5, 8, 11, 14], TANPA_TOPI = [3, 10, 13], BERSTEN = [1, 4, 7, 11, 14], BERBREN = [6, 13], RUPA = 16, BILANGAN = 24;
-function rupaPenyerang(n) {
-  const i = n % RUPA;
-  const pakaian = BERBAJU_KAMPUNG.includes(i) ? [...KAMPUNG, 'ikat_kepala'] : [...LARAS, ...(TANPA_TOPI.includes(i) ? [] : ['topi_bintang']), i % 8 < 4 ? 'tali_dada' : 'beg'];
-  return { wajah: 'penyerang_' + GILIR[i % 4], pakaian, senjata: BERSTEN.includes(i) ? 'sten' : BERBREN.includes(i) ? 'bren' : 'raifel-no4' };
-}
+import { WATAK } from './watak.js';
 
 // Dua orang di dalam setiap sampan: di haluan memegang pelita, di buritan mendayung. Baju Melayu mereka berlainan warna.
 const SAMPAN = [['kampung_a', 'kampung_b'], ['kampung_b', 'kampung_a'], ['kampung_a', 'kampung_b']];
 const BAJU_MELAYU = [null, null, '#8a7f6a', '#6d7a68', '#7b6a5e', '#a39c8c'];
 const LANTAI = -0.42, PAPAN = [0.0225, -0.1025]; // meter: dari tempat letak misi ke lantai sampan, dan ke hadapan sehingga pinggul di atas papan duduk
 
-let G = null, semua = [], musuh = [], simpanan = {}, bilang = {}, giliran = 0;
+let G = null, kata = null, semua = [], barisan = new Map(), simpanan = {}, bilang = {}, perahu = [];
+// kata: senarai misi ini dalam watak.js; barisan: senarai musuh -> orang yang disediakan; simpanan: orang yang muncul kemudian
 
 // Rupa seseorang mengikut jenis dan nama yang digunakan oleh misi. `ke`: orang yang ke berapa.
 function set(jenis, nama, ke = 0) {
-  if (jenis === 'pengganas') return rupaPenyerang(ke);
-  const senarai = NAMA[nama] || JENIS[jenis];
-  if (!senarai) return null;
-  const wajah = senarai[ke % senarai.length];
-  return { wajah, ...WATAK[wajah][1] };
+  const k = kata || WATAK['bukit-kepong'], musuh = k.musuh[jenis];
+  if (musuh) return { kumpulan: musuh.kumpulan, ...musuh.rupa(ke) };
+  const senarai = k.rakan[nama] || (k.jenis || {})[jenis];
+  return senarai ? { ...senarai[ke % senarai.length] } : null;
 }
-function cipta(kumpulan, rupa) {
-  const o = Orang.bina(kumpulan, { ...rupa, bayang: G.kualiti !== 'rendah', bidik: !G.jelajah, tepi: kumpulan === 'penyerang' ? Malam.terangJauh : null });
+function cipta({ kumpulan, ...rupa }) {
+  const o = Orang.bina(kumpulan, { ...rupa, bayang: G.kualiti !== 'rendah', bidik: !G.jelajah });
   semua.push(o);
   return o;
 }
-const cari = (wajah, tambahan) => cipta(WATAK[wajah][0], { wajah, ...WATAK[wajah][1], ...tambahan });
+const wajahIni = (wajah) => [...Object.values(kata.rakan), ...Object.values(kata.jenis || {})].flat().find((o) => o.wajah === wajah);
 
-function ciptaMusuh() { const o = cipta('penyerang', rupaPenyerang(musuh.length)); musuh.push(o); return o; }
 // Penyerang seterusnya. Orang yang sudah dikeluarkan daripada adegan digunakan semula; jika tiada yang bebas, seorang lagi dibina.
-const cina = (o) => /[cd]$/.test(o.wajah);
-function ambilMusuh() {
-  const w = 'penyerang_' + GILIR[giliran++ % 4], sama = (o) => cina(o) === cina({ wajah: w }), bebas = musuh.filter((o) => !o.g.parent);
+function ciptaMusuh(senarai) {
+  const b = barisan.get(senarai), o = cipta({ kumpulan: senarai.kumpulan, ...senarai.rupa(b.length), tepi: senarai.tepi ? Malam.terangJauh : null });
+  b.push(o);
+  return o;
+}
+function ambilMusuh(jenis) {
+  const senarai = kata.musuh[jenis], b = barisan.get(senarai), { wajah: w } = senarai.rupa(b.giliran++), setara = senarai.setara || (() => true);
+  const sama = (o) => setara(o.wajah) === setara(w), bebas = b.filter((o) => !o.g.parent);
   let o = bebas.find((x) => x.wajah === w) || bebas.find(sama);
-  while (!o) o = [ciptaMusuh()].find(sama);
-  musuh.push(...musuh.splice(musuh.indexOf(o), 1)); // yang baru digunakan pergi ke belakang barisan
+  while (!o) o = [ciptaMusuh(senarai)].find(sama);
+  b.push(...b.splice(b.indexOf(o), 1)); // yang baru digunakan pergi ke belakang barisan
   Orang.mula(o, true);
   return o;
 }
@@ -91,7 +63,7 @@ function dayung() {
   return g;
 }
 function ciptaSampan(k) {
-  const tempat = k % 2, wajah = SAMPAN[(k >> 1) % SAMPAN.length][tempat], o = cari(wajah, { tetap: tempat ? 'duduk_dayung' : 'duduk_pelita', warnaBaju: BAJU_MELAYU[k % BAJU_MELAYU.length] });
+  const tempat = k % 2, wajah = SAMPAN[(k >> 1) % SAMPAN.length][tempat], o = cipta({ ...wajahIni(wajah), tetap: tempat ? 'duduk_dayung' : 'duduk_pelita', warnaBaju: BAJU_MELAYU[k % BAJU_MELAYU.length] });
   o.akar.position.set(0, LANTAI, PAPAN[tempat]);
   o.g.rotation.y = -Math.PI / 2; // sampan bergerak ke arah -x
   o.soket.add(tempat ? dayung() : pelita());
@@ -103,26 +75,42 @@ function letakCahaya(sampan) {
   if (kaca && cahaya) sampan.worldToLocal(kaca.getWorldPosition(cahaya.position));
 }
 
-// ---------- dipanggil oleh misi ----------
-// Bina semua orang yang muncul kemudian. Dalam mod jelajah tiada pertempuran, jadi hanya anggota polis dibina, apabila misi memintanya.
-function sedia(permainan, api) {
-  tamat(); G = permainan;
-  Krew.sedia(G, api, (wajah) => cari(wajah, { senjata: 'bren', meniarap: true, topi: true }));
-  if (G.jelajah) return;
-  while (musuh.length < BILANGAN) ciptaMusuh();
-  simpanan = { 'Isteri anggota polis': [cari('isteri')], wanita: [cari('ibu')], budak: [cari('budak_l'), cari('budak_p')], kampung: [0, 1, 2, 3, 4, 5].map(ciptaSampan) };
+// Anak perahu dalam misi lain: pendayung dan seorang yang duduk. Kedudukan perahu itu sendiri datang daripada misi.
+function ciptaPerahu(b, k) {
+  const o = cipta(kata.perahu.rupa(b, k));
+  o.akar.position.set(0, -0.23, 0);
+  if (o.tetap === 'duduk_dayung') o.soket.add(dayung());
+  return o;
 }
-function tamat() { Krew.tamat(); G = null; semua = []; musuh = []; simpanan = {}; bilang = {}; giliran = 0; Orang.kosongkan(); }
 
-// Pengganti Dunia.binaOrang. Pulangkan null di luar misi ini, atau bagi watak yang tidak dikenali.
-function orang(jenis, nama) {
+// ---------- dipanggil oleh misi ----------
+// Bina semua orang yang muncul kemudian. Dalam mod jelajah tiada pertempuran, jadi hanya rakan dibina, apabila misi memintanya.
+function sedia(permainan, api) {
+  tamat(); G = permainan; kata = WATAK[G.misi.id];
+  const kepong = G.misi.id === 'bukit-kepong';
+  if (kepong) Krew.sedia(G, api, (wajah) => cipta({ ...wajahIni(wajah), senjata: 'bren', meniarap: true, topi: true }));
+  for (const senarai of new Set(Object.values(kata.musuh))) barisan.set(senarai, Object.assign([], { giliran: 0 }));
+  if (G.jelajah) return;
+  for (const [senarai, b] of barisan) while (b.length < senarai.bilangan) ciptaMusuh(senarai);
+  if (kepong) simpanan = { 'Isteri anggota polis': [cipta(set('polis', 'Isteri anggota polis'))], kampung: [0, 1, 2, 3, 4, 5].map(ciptaSampan) };
+  for (const [jenis, senarai] of Object.entries(kata.jenis || {})) if (jenis !== 'kampung') simpanan[jenis] = senarai.map((r) => cipta({ ...r }));
+  if (kata.perahu) for (let b = 0; b < kata.perahu.bilangan; b++) perahu.push(...Array.from({ length: kata.perahu.orang }, (_, k) => ciptaPerahu(b, k)));
+}
+function tamat() { Krew.tamat(); G = kata = null; semua = []; barisan = new Map(); simpanan = {}; bilang = {}; perahu = []; Orang.kosongkan(); }
+
+const dalamAdegan = (o) => { while (o.parent) o = o.parent; return !!o.isScene; }; // gajah yang dibuang masih memegang penunggangnya
+
+// Pengganti Dunia.binaOrang. Pulangkan null bagi watak yang tidak dikenali.
+function orang(jenis, nama, opsyen = {}) {
   if (!G) return null;
-  if (jenis === 'pengganas') return ambilMusuh();
-  const kunci = nama || jenis, ke = bilang[kunci] = (bilang[kunci] ?? -1) + 1;
-  if (simpanan[kunci]?.[ke]) return simpanan[kunci][ke];
-  if (jenis === 'kampung') return ciptaSampan(ke);
+  if (opsyen.perahu) return perahu[opsyen.perahu[0] * kata.perahu.orang + opsyen.perahu[1]] || null;
+  const musuh = [jenis + ':' + opsyen.senjataJenis, jenis].find((k) => kata.musuh[k]);
+  if (musuh && !nama) return ambilMusuh(musuh);
+  const kunci = nama || jenis, ke = bilang[kunci] = (bilang[kunci] ?? -1) + 1, sedia = simpanan[kunci];
+  if (sedia) { const o = sedia[ke] || sedia.find((x) => !dalamAdegan(x.g)); if (o) return o; }
+  if (jenis === 'kampung' && !nama) return ciptaSampan(ke);
   const rupa = set(jenis, nama, ke);
-  return rupa && cari(rupa.wajah);
+  return rupa && cipta(rupa);
 }
 
 // Peringkat akhir diulang: misi membina tiga sampan sekali lagi, jadi keluarkan yang lama dan gunakan semula orang di dalamnya.
@@ -149,15 +137,15 @@ function kemaskini(dt) {
   if (!G) return;
   for (const m of G.musuh) if (m.keadaan === 'mati') Orang.jatuh(m.o, dt, G.kotak);
   const lari = [...G.rakan, ...(G.keluarga || [])];
-  renggangkan(lari); lari.forEach(Latar.elakKubu);
+  renggangkan(lari); if (G.misi.susun) lari.forEach(Latar.elakKubu);
   Krew.kemaskini(dt);
   for (const o of semua) {
     if (!o.g.parent) continue;
-    if (o.tetap && o.kumpulan === 'kampung') Orang.anim(o, dt, 0, 0, false); // enjin tidak menggerakkan orang di dalam sampan
+    if (/^duduk/.test(o.tetap)) Orang.anim(o, dt, 0, 0, false); // enjin tidak menggerakkan orang di dalam perahu atau di atas gajah
     Orang.jarak(o, G.camera, G.kualiti);
   }
   if (G.bantuan) G.bantuan.forEach(letakCahaya);
 }
 
-export const Pelakon = { sedia, tamat, set, orang, musuh: ambilMusuh, lepasSampan, kemaskini, semua: () => semua };
+export const Pelakon = { sedia, tamat, set, orang, lepasSampan, kemaskini, semua: () => semua };
 window.Pelakon = Pelakon;

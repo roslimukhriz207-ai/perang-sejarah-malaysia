@@ -8,7 +8,9 @@ const MPS = 4, MPS_KELUARGA = 3.6;   // laju = 1 dalam permainan bersamaan kira-
 const JATUH = ['jatuh_belakang', 'jatuh_depan', 'jatuh_sisi'];
 const HAD_DEKAT = { tinggi: 18, sederhana: 12, rendah: 8 }, LEBIH = 1.5; // meter; versi dekat kekal sedikit lebih jauh daripada tempat ia bermula
 const FOV = Math.tan(72 * Math.PI / 360);     // kanta permainan ketika tidak membidik
-const PENUTUP = /^(songkok|beret|topi_bintang)$/, TOPI = /^(songkok|beret|topi_bintang|ikat_kepala|lencana)$/; // PENUTUP menutup rambut di atas kepala
+const PENUTUP = /^(songkok|beret|topi_\w+|serban|tengkolok|penutup_muka)$/, TOPI = /^(songkok|beret|topi_\w+|serban|tengkolok|ikat_kepala|lencana)$/; // PENUTUP menutup rambut di atas kepala
+const BERBAJU = /^(baju|jubah|jaket)/; // tanpa salah satu daripadanya, dada dan lengan kelihatan
+const KIRI_RAIFEL = new V(0, 0.037, -0.33); // tangan kiri pada raifel yang digunakan ketika membuat klip (diuji dalam aset.spec.js)
 const landai = (x, a, b) => { const t = Math.min(Math.max((x - a) / (b - a), 0), 1); return t * t * (3 - 2 * t); };
 const linear = (teks) => new THREE.Color(teks).convertSRGBToLinear();
 
@@ -118,13 +120,14 @@ function kosongkan() {
 function kosong(induk, x, y, z) { const g = new THREE.Group(); g.position.set(x, y, z); induk.add(g); return g; }
 
 // kumpulan: nama fail; wajah: orang dalam fail itu; pakaian: bahagian yang dipakai; senjata: nama fail senapang atau null;
-// tetap: satu klip yang diulang sepanjang masa (orang di dalam sampan); meniarap: orang ini juga boleh meniarap dan merangkak dengan Bren; tepi: cahaya tepi malam bagi musuh
-function bina(kumpulan, { wajah, pakaian, senjata = 'raifel-no4', warnaBaju = null, lencana = true, kantung = true, topi = true, tetap = null, meniarap = false, tepi = null, bayang = false, bidik = true } = {}) {
+// warna: warna lain bagi bahan kain tertentu, { baju: '#…' }; tetap: satu klip yang diulang sepanjang masa (orang di dalam perahu atau di atas gajah); meniarap: orang ini juga boleh meniarap dan merangkak dengan Bren; tepi: cahaya tepi malam bagi musuh
+function bina(kumpulan, { wajah, pakaian, senjata = 'raifel-no4', warnaBaju = null, warna: warnaKain = {}, lencana = true, kantung = true, topi = true, tetap = null, meniarap = false, tepi = null, bayang = false, bidik = true } = {}) {
   const { akar, klip } = Aset.klon(kumpulan), asalJauh = Aset.jauh(kumpulan);
   const g = new THREE.Group(), badan = new THREE.Group(); // enjin menggerakkan `badan`, yang kosong; badan sebenar mengikut klipnya sendiri
   g.add(badan, akar); g.userData.wajah = wajah;
   const pakai = pakaian.filter((n) => (topi || !TOPI.test(n)) && (lencana || n !== 'lencana') && (kantung || n !== 'kantung_peluru'));
-  pakai.push('kulit_badan', ...['kulit_', 'mata_', 'kening_', 'rambut_'].map((b) => b + wajah));
+  const kulitBadan = asalJauh.kulit_penuh && !pakai.some((n) => BERBAJU.test(n)) ? 'kulit_penuh' : 'kulit_badan';
+  pakai.push(kulitBadan, ...['kulit_', 'mata_', 'kening_', 'rambut_'].map((b) => b + wajah));
   if (asalJauh['rambut_atas_' + wajah] && !pakai.some((n) => PENUTUP.test(n))) pakai.push('rambut_atas_' + wajah);
 
   const semua = {}, { nada } = akar.getObjectByName('kulit_' + wajah).userData;
@@ -136,7 +139,7 @@ function bina(kumpulan, { wajah, pakaian, senjata = 'raifel-no4', warnaBaju = nu
   });
   const { skeleton, bindMatrix, parent } = kulitJala[0]; // semua bahagian berkongsi satu rangka, jadi tulang dihantar ke kad grafik sekali sahaja
   for (const m of kulitJala) {
-    const ganti = m.name === 'kulit_badan' ? new THREE.Color(...nada) : warnaBaju && seragam.includes(m.material.name) ? linear(warnaBaju) : m.material.color;
+    const ganti = m.name === kulitBadan ? new THREE.Color(...nada) : warnaKain[m.material.name] ? linear(warnaKain[m.material.name]) : warnaBaju && seragam.includes(m.material.name) ? linear(warnaBaju) : m.material.color;
     warna[m.name] = ganti;
     m.material = kongsi([kumpulan, m.material.name, ganti.getHexString(), ganti.r.toFixed(3)].join(), m.material, ganti);
     m.skeleton = skeleton;
@@ -175,11 +178,11 @@ function bina(kumpulan, { wajah, pakaian, senjata = 'raifel-no4', warnaBaju = nu
   for (const k of klip) if (tetap ? k.name === tetap : !senapang === /_kosong$/.test(k.name) && (meniarap || !/_bren$/.test(k.name))) { aksi[k.name] = campur.clipAction(k).play(); tempoh[k.name] = k.duration; }
   const o = {
     nyata: true, tinggi: [1.85, 1.24], /* puncak kepala ketika berdiri dan ketika mencangkung, untuk tembakan */ kumpulan, wajah, g, badan, pinggul, torsoG, kepalaG, kakiK: kaki(-1), kakiN: kaki(1), tanganK: tangan(-1), tanganN: tangan(1),
-    senjata: senapang, jenisSenjata: senjata, hujung, fasa: 0, nafas: 0, campur, aksi, tempoh, kelajuan: { jalan, lari }, tetap, akar, soket, dekat, jauh: versiJauh, hampir: null,
+    senjata: senapang, jenisSenjata: senjata, hujung, senyap: senjata === 'busur_silang', fasa: 0, nafas: 0, campur, aksi, tempoh, kelajuan: { jalan, lari }, tetap, akar, soket, dekat, jauh: versiJauh, hampir: null,
     lengan: ['upperarm_l', 'lowerarm_l', 'hand_l'].map((n) => akar.getObjectByName(n)), berat: null, jatuh: null
   };
   if (senapang) {
-    const beza = senapang.getObjectByName('genggam_kiri').position.clone().sub(Aset.klon('raifel-no4').akar.getObjectByName('genggam_kiri').position);
+    const beza = senapang.getObjectByName('genggam_kiri').position.clone().sub(KIRI_RAIFEL);
     o.genggam = kiraGenggaman(kumpulan + ' ' + senjata, o, beza);
   }
   mula(o, bidik);

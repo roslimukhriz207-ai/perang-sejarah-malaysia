@@ -178,6 +178,94 @@ SET = {'polis': [['baju', 'pangkat_3', 'seluar', 'songkok', 'lencana', 'tali_pin
        'wanita': [['baju_kurung', 'sarung'], ['kebaya', 'sarung_b'], ['selendang', 'baju_kurung', 'sarung']],
        'budak_l': [['baju', 'seluar_pendek']], 'budak_p': [['gaun']], 'kampung': [['baju_melayu', 'sarung', 'songkok'], ['baju_melayu', 'seluar']]}
 
+# warna kelengkapan setiap kumpulan kempen; kumpulan Bukit Kepong memakai nilai asal di dalam lukis()
+WARNA = {
+    'rejimen': dict(but='#1b1816', kanvas='#9c8d64', tali='#96875c', besi_cat='#5d583d'),
+    'jepun': dict(but='#3a2618', kulit='#54361e', besi_cat='#57523a', jaring='#8a7d52', daun='#4a5a2b', balut='#766b45', lumpur=True),
+    'askar': dict(but='#1a1815', kanvas='#4f5939', tali='#4b5536', logam='#5f5c45'),
+    'atm': dict(but='#171512', kanvas='#474f36', tali='#3f4730', ves='#4b5439', logam='#3a3a36'),
+    'penceroboh': dict(kasut='#3d3f38', kanvas='#4f4a38', beg='#45432f', tali='#4a4534'),
+    'pahlawan': dict(kayu='#5b3a22', logam='#8a6a3a'),
+    'british': dict(but='#171412', tali='#cdc6b0', pita='#cdc6b0', logam='#9a8148', jerami='#c6ad76'),
+    'portugis': dict(but='#4a3121', kulit='#4b3221', rajut='#82796a', logam='#6f6652', besi='#85847f'),
+}
+
+
+def belang_harimau(p, m):
+    """Jalur mendatar hitam, coklat dan hijau yang tidak sekata di atas latar khaki. Pada lengan, jalurnya melintang mengikut paksi lengan."""
+    from pakaian import BAHU, SIKU
+    n = p['isi'].shape[0]
+    pos = p['kedudukan'].copy()
+    ax = np.abs(pos[..., 0])
+    u = np.array((SIKU - BAHU).normalized())
+    q = np.stack([ax, pos[..., 1], pos[..., 2]], -1) - np.array(BAHU)
+    s = q @ u
+    lengan = (ax > BAHU.x * 1.05) & (s > -0.02) & (pos[..., 2] > 0.90)
+    t = np.where(lengan, 2.0 - s, pos[..., 2])
+    rentang = np.stack([pos[..., 0] * 0.24, pos[..., 1] * 0.24, t], -1)      # bentuk ditarik mendatar empat kali
+    w = np.broadcast_to(T.heks('#a2946a'), (n, n, 3)).copy()
+    e = 0.10
+    for warna, saiz, benih, tahap in (('#56623d', 0.052, 101, 0.02), ('#6a4c34', 0.044, 102, 0.34), ('#56623d', 0.030, 105, 0.66), ('#22241e', 0.038, 103, 0.42), ('#22241e', 0.021, 104, 0.95)):
+        k = np.clip((T.bising(n, saiz, benih, 2)(rentang) + 0.10 * T.bising(n, 0.006, benih + 50, 2)(pos) - tahap) / e + 0.5, 0, 1)
+        w = lerp(w, T.heks(warna), dub(k))
+    return w
+
+
+def tenun_halus(p, warna, jarak):
+    """Kain tenunan berhias: jalur lebar dan deretan potong wajik kecil pada latar gelap. Tiada warna kuning."""
+    latar, jalur, terang = (T.heks(w) for w in warna)
+    u, v = p['asal'][..., 0], p['asal'][..., 1]
+    w = np.broadcast_to(latar, u.shape + (3,)).copy()
+    e = 0.0009
+    s = np.mod(v / jarak, 1)
+    w = lerp(w, jalur, dub(had((np.abs(s - 0.5) - 0.16) * jarak, e)))
+    for c in (0.30, 0.70):
+        w = lerp(w, terang, dub(had((np.abs(s - c) - 0.012) * jarak, e)))
+    du, dv, _ = sel(u, v, 0.026, 7, selang=True)
+    wajik = np.abs(du) + np.abs(dv) * 0.8
+    w = lerp(w, terang * 0.85, dub(had(wajik - 0.0052, e) * 0.9))
+    w = lerp(w, latar, dub(had(wajik - 0.0024, e)))
+    return w
+
+
+SAMPING = ('#3a2a26', ('#8a7a5e', 0.12, 0.05), ('#8a7a5e', 0.24, 0.02), ('#5a2a26', 0.52, 0.20), ('#1e2626', 0.80, 0.12), ('#8a7a5e', 0.52, 0.015))
+KEPALA_PERANG = ('#3b2620', ('#93836a', 0.25, 0.10), ('#1e2024', 0.68, 0.26))
+GAYA.update({
+    'rejimen': {'baju': dict(DRIL, faktor=KHAKI), 'seluar': dict(DRIL, faktor=KHAKI)},
+    'jepun': {'baju': dict(DRIL, faktor='#a4976a', lusuh=0.5), 'seluar': dict(DRIL, faktor='#7a6f47', lusuh=0.6), 'serban': dict(KAPAS, warna='#9a8c60')},
+    'askar': {'baju': dict(DRIL, faktor='#4f5b3b', lusuh=0.4), 'seluar': dict(DRIL, faktor='#4b5638', lusuh=0.5), 'topi_rimba': dict(DRIL, warna='#4b5638', lusuh=0.4)},
+    'atm': {'baju': dict(DRIL, corak=belang_harimau), 'seluar': dict(DRIL, corak=belang_harimau), 'baju_polis': dict(DRIL, warna='#333c2d'), 'seluar_polis': dict(DRIL, warna='#303829')},
+    'penceroboh': {'baju': dict(DRIL, faktor='#4b4f3c', lusuh=0.7), 'seluar': dict(DRIL, faktor='#3e3c33', lusuh=0.8), 'topi_rimba': dict(DRIL, faktor='#47492f', lusuh=0.6), 'ikat_kepala': dict(KAPAS, faktor='#3a3630'), 'penutup_muka': dict(KAPAS, faktor='#35322d')},
+    'pahlawan': {'baju': dict(KAPAS, faktor='#3b4540', lusuh=0.4), 'seluar': dict(KAPAS, faktor='#3b332b', lusuh=0.6), 'samping': dict(KAPAS, corak=lambda p, m: pelekat(p, SAMPING, 0.046)), 'ikat_kepala': dict(KAPAS, corak=lambda p, m: pelekat(p, KEPALA_PERANG, 0.034)),
+                 'baju_besar': dict(KAPAS, warna='#33201f'), 'samping_besar': dict(KAPAS, corak=lambda p, m: tenun_halus(p, ('#2b1c26', '#4a2226', '#a08c70'), 0.105)), 'tengkolok': dict(KAPAS, corak=lambda p, m: tenun_halus(p, ('#3a2024', '#2a1a22', '#9a866c'), 0.070)),
+                 'jubah': dict(KAPAS, warna='#cfc7b2', lusuh=0.3), 'serban': dict(KAPAS, warna='#c9bfa8')},
+    'british': {'jaket': dict(DRIL, faktor='#cfc8b4', lusuh=0.4), 'seluar': dict(DRIL, faktor='#2c303b', lusuh=0.4), 'topi_matahari': dict(KAPAS, warna='#d8d1bd', lusuh=0.2), 'serban': dict(KAPAS, faktor='#6a5040')},
+    'portugis': {'jaket': dict(KAPAS, faktor='#6d3a30', lusuh=0.5), 'seluar': dict(KAPAS, faktor='#4c463a', lusuh=0.5), 'topi_kain': dict(KAPAS, faktor='#3a332d')},
+})
+GAMBAR.update({
+    'rejimen': [('baju', 2048, ['baju']), ('lain', 2048, ['seluar', 'songkok', 'topi_keluli', 'tali_pinggang', 'kantung_peluru', 'stoking', 'pembalut', 'but'])],
+    'jepun': [('baju', 2048, ['baju', 'seluar', 'topi_jaring', 'serban', 'tali_pinggang', 'kantung_peluru', 'pembalut', 'but'])],
+    'askar': [('baju', 2048, ['baju', 'seluar', 'topi_rimba', 'kelengkapan', 'but'])],
+    'atm': [('baju', 2048, ['baju', 'seluar', 'topi_keluli', 'ves', 'but']), ('polis', 1536, ['baju_polis', 'seluar_polis', 'topi_polis', 'tanda_polis'])],
+    'penceroboh': [('baju', 2048, ['baju', 'seluar', 'topi_rimba', 'ikat_kepala', 'penutup_muka', 'kasut_kanvas', 'beg', 'tali_dada', 'lilit_lengan'])],
+    'pahlawan': [('baju', 2048, ['baju', 'seluar', 'samping', 'ikat_kepala', 'keris']), ('besar', 2048, ['baju_besar', 'samping_besar', 'tengkolok', 'jubah', 'serban', 'ikat_pinggang'])],
+    'british': [('baju', 2048, ['jaket', 'seluar', 'topi_matahari', 'serban', 'topi_jerami', 'tali_pinggang', 'kantung_peluru', 'but'])],
+    'portugis': [('baju', 2048, ['jaket', 'seluar', 'stoking', 'topi_besi', 'topi_kain', 'baju_besi', 'tali_pedang', 'but'])],
+})
+GAYA['pahlawan']['ikat_pinggang'] = dict(KAPAS, warna='#7a4a3a')
+BERAT.update({n: 1.2 for n in ('topi_keluli', 'topi_jaring', 'topi_rimba', 'topi_polis', 'topi_matahari', 'topi_besi', 'topi_kain', 'topi_jerami', 'serban', 'tengkolok', 'penutup_muka', 'kelengkapan', 'keris', 'lilit_lengan')}, tanda_polis=1.8, tali_pedang=1.1)
+SAIZ_KULIT.update({k: 1024 for k in WARNA}, pahlawan=1536)
+SET.update({
+    'rejimen': [['baju', 'seluar', 'topi_keluli', 'tali_pinggang', 'kantung_peluru', 'stoking', 'pembalut', 'but'], ['songkok', 'baju']],
+    'jepun': [['baju', 'seluar', 'topi_jaring', 'tali_pinggang', 'kantung_peluru', 'pembalut', 'but'], ['serban', 'baju']],
+    'askar': [['baju', 'seluar', 'topi_rimba', 'kelengkapan', 'but']],
+    'atm': [['baju', 'seluar', 'topi_keluli', 'ves', 'but'], ['baju_polis', 'seluar_polis', 'topi_polis', 'ves', 'tanda_polis', 'but']],
+    'penceroboh': [['baju', 'seluar', 'topi_rimba', 'kasut_kanvas'], ['baju', 'beg', 'tali_dada', 'ikat_kepala', 'lilit_lengan'], ['penutup_muka', 'baju']],
+    'pahlawan': [['seluar', 'samping', 'ikat_kepala', 'keris'], ['baju', 'samping'], ['baju_besar', 'samping_besar', 'tengkolok'], ['jubah', 'serban', 'ikat_pinggang']],
+    'british': [['jaket', 'seluar', 'topi_matahari', 'tali_pinggang', 'kantung_peluru', 'but'], ['serban', 'jaket'], ['topi_jerami', 'jaket']],
+    'portugis': [['jaket', 'seluar', 'stoking', 'topi_besi', 'tali_pedang', 'but'], ['baju_besi', 'jaket'], ['topi_kain', 'jaket']],
+})
+
 
 # ---------- kain ----------
 def titik_kelim(o):
@@ -269,6 +357,7 @@ def lukis(k, nama, n, objek, uk, skala, rata, ao):
     warna, xy = np.full((n, n, 3), 0.2, np.float32), np.zeros((n, n, 2), np.float32)
     kasar, logam = np.full((n, n), 0.85, np.float32), np.zeros((n, n), np.float32)
     ialah = {o.name: p['objek'] == i for i, o in enumerate(objek)}
+    cat_ = WARNA.get(k, {})
     px = np.ones((n, n), np.float32) * skala * n
     for x, m in ialah.items():
         px[m] *= BERAT.get(x, 1.0)
@@ -297,13 +386,13 @@ def lukis(k, nama, n, objek, uk, skala, rata, ao):
     if ada(B.RAJUT).any():
         rusuk = np.sin(a[..., 0] * TAU / 0.0042) * 0.5 + 0.5
         kait = np.sin(a[..., 1] * TAU / 0.0026 + a[..., 0] * TAU / 0.0021) * 0.5 + 0.5
-        isi(ada(B.RAJUT), T.heks('#2a2d33') * dub(0.72 + 0.35 * rusuk + 0.12 * kait + 0.10 * b1 + 0.10 * b3), 0.95, 0.9 * rusuk + 0.4 * kait + 0.3 * b3, 0.55)
+        isi(ada(B.RAJUT), T.heks(cat_.get('rajut', '#2a2d33')) * dub(0.72 + 0.35 * rusuk + 0.12 * kait + 0.10 * b1 + 0.10 * b3), 0.95, 0.9 * rusuk + 0.4 * kait + 0.3 * b3, 0.55)
     if ada(B.BALUT).any():      # kain balut: jalur pucat bagi polis, khaki kusam yang berlumpur bagi penyerang
-        lawan = k == 'penyerang'
+        lawan = k == 'penyerang' or 'lumpur' in cat_
         debu = np.clip(((0.30 if lawan else 0.165) - pos[..., 2]) / (0.16 if lawan else 0.05), 0, 1)
         gelung = np.mod(pos[..., 2] / 0.032 + np.arctan2(pos[..., 0] - np.sign(pos[..., 0]) * uk.kaki.x, pos[..., 1] - uk.kaki.y) / TAU * np.sign(pos[..., 0]), 1)
         jalur = np.exp(-(np.minimum(gelung, 1 - gelung) / 0.055) ** 2) * lawan
-        asas = T.heks('#7d7352' if lawan else '#a99a75') * dub((0.95 + 0.10 * b1 + 0.07 * b2 + 0.05 * b3) * (1 - 0.38 * jalur))
+        asas = T.heks(cat_.get('balut', '#7d7352' if lawan else '#a99a75')) * dub((0.95 + 0.10 * b1 + 0.07 * b2 + 0.05 * b3) * (1 - 0.38 * jalur))
         if lawan:       # lumpur tanah laterit, tidak sekata
             asas = lerp(asas, T.heks('#66452f') * dub(0.95 + 0.10 * b2), dub(np.clip(debu * (0.62 + 0.25 * b1), 0, 0.80)))
         else:
@@ -316,7 +405,7 @@ def lukis(k, nama, n, objek, uk, skala, rata, ao):
         lembu = T._tile('brown_leather', p, 0.33, 'diff') @ T.LUM
         urat = lembu / max(float(lembu[s].mean()), 1e-3)
         lusuh = np.exp(-(mm / 2.2) ** 2)
-        gelap = np.where(dub(but | ialah.get('beret', tidak)), T.heks('#2c1c13'), T.heks('#4a2d18'))
+        gelap = np.where(dub(but | ialah.get('beret', tidak)), T.heks(cat_.get('but', '#2c1c13')), T.heks(cat_.get('kulit', '#4a2d18')))
         w = gelap * dub(0.55 + 0.45 * urat + 0.13 * b1 + 0.05 * b2) * (1 + dub(lusuh) * 0.55)
         tanah = but * np.clip((0.075 - pos[..., 2]) / 0.05, 0, 1) * np.clip(0.55 + 0.35 * b2 + 0.3 * b1, 0, 1)
         w = w * (1 - dub(tanah) * 0.55) + T.heks('#7a4a2c') * dub(tanah) * 0.55
@@ -329,20 +418,85 @@ def lukis(k, nama, n, objek, uk, skala, rata, ao):
     if ada(S.KANVAS).any():     # kasut, beg dan kantung kain: hijau zaitun yang pudar di tepi
         kasut = ialah.get('kasut_kanvas', tidak)
         tepi = np.exp(-(mm / 3.0) ** 2)
-        w = np.where(dub(kasut), T.heks('#4f5140'), np.where(dub(ialah.get('beg', tidak)), T.heks('#5d5b3e'), T.heks('#726847'))) * dub(0.95 + 0.12 * b1 + 0.08 * b2 + 0.05 * b3 + 0.22 * tepi)
+        w = np.where(dub(kasut), T.heks(cat_.get('kasut', '#4f5140')), np.where(dub(ialah.get('beg', tidak)), T.heks(cat_.get('beg', '#5d5b3e')), T.heks(cat_.get('kanvas', '#726847')))) * dub(0.95 + 0.12 * b1 + 0.08 * b2 + 0.05 * b3 + 0.22 * tepi)
         tanah = kasut * np.clip((0.085 - pos[..., 2]) / 0.05, 0, 1) * np.clip(0.6 + 0.35 * b2 + 0.3 * b1, 0, 1)
         jahit = T._jahitan(p, mm, 4.5, 0.6, 0.0042)
         isi(ada(S.KANVAS), lerp(w, T.heks('#7a4a2c'), dub(tanah * 0.5)) * dub(1 + 0.35 * jahit), 0.93, 0.8 * jahit + 0.5 * b2 + 0.3 * b3, 0.6, tambah=tenun(0.40, 0.75))
     isi(ada(S.GETAH), T.heks('#3a3a34') * dub(1 + 0.12 * b1 + 0.08 * b2) + T.heks('#7a4a2c') * dub(np.clip(0.22 + 0.10 * b2, 0, 0.4)), 0.88, 0.3 * b2, 0.5)
     isi(ada(S.BINTANG), T.heks('#a3201c') * dub(1 + 0.08 * b2 + 0.05 * b3), 0.60, 0.2 * b3, 0.3)
-    isi(ada(S.TALI_KAIN), T.heks('#6a6245') * dub(0.95 + 0.10 * b1 + 0.10 * np.sin(a[..., 0] * TAU / 0.0022) + 0.25 * np.exp(-(mm / 1.6) ** 2)), 0.93, 0.5 * b3, 0.5, tambah=tenun(0.35, 0.8))
+    isi(ada(S.TALI_KAIN), T.heks(cat_.get('tali', '#6a6245')) * dub(0.95 + 0.10 * b1 + 0.10 * np.sin(a[..., 0] * TAU / 0.0022) + 0.25 * np.exp(-(mm / 1.6) ** 2)), 0.93, 0.5 * b3, 0.5, tambah=tenun(0.35, 0.8))
     isi(ada(S.PANGKAT), T.heks('#d6cdb4') * dub(0.95 + 0.05 * b1 + 0.05 * b3) * dub(1 - 0.35 * np.exp(-(mm / 0.8) ** 2)), 0.90, 0.4 * b3, 0.5, tambah=tenun(0.30, 0.6))
     s, lencana = ada(B.LOGAM), ialah.get('lencana', tidak)
     pucat = lencana | ialah.get('kebaya', tidak)
-    isi(s, np.where(dub(pucat), T.heks('#c9c6bd'), T.heks('#8d7644')) * dub(1 + 0.05 * b2 + 0.03 * b3), 0.45 + 0.06 * b2, 0.15 * b3, 0.3, met=0.85)
+    isi(s, np.where(dub(pucat), T.heks('#c9c6bd'), T.heks(cat_.get('logam', '#8d7644'))) * dub(1 + 0.05 * b2 + 0.03 * b3), 0.45 + 0.06 * b2, 0.15 * b3, 0.3, met=0.85)
+    if cat_:
+        kempen(p, n, ada, isi, cat_, ialah, mm, b1, b2, b3, tenun)
     f = n // ao.shape[0]
     ao[lencana[::f, ::f]] = 1
     T.siap(f'{k}-{nama}', p, warna, xy, kasar, logam, ao, np.median(warna[isi_], 0))
+
+
+def tulisan(teks, saiz=(880, 264)):
+    """Topeng 0..1 untuk satu perkataan, baris 0 di bawah."""
+    from PIL import Image, ImageDraw, ImageFont
+    g = Image.new('L', saiz, 0)
+    d, h = ImageDraw.Draw(g), ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf', 190)
+    x0, y0, x1, y1 = d.textbbox((0, 0), teks, font=h)
+    d.text(((saiz[0] - x0 - x1) / 2, (saiz[1] - y0 - y1) / 2), teks, font=h, fill=255)
+    return np.asarray(g, np.float32)[::-1] / 255
+
+
+def kempen(p, n, ada, isi, cat_, ialah, mm, b1, b2, b3, tenun):
+    """Bahan yang hanya ada pada kumpulan kempen: keluli bercat, jaring, daun, kain ves, jerami, besi, kayu dan tulisan."""
+    import almari_kempen as K
+    a, pos = p['asal'], p['kedudukan']
+    tidak = np.zeros((n, n), bool)
+    hakis = np.exp(-(mm / 2.0) ** 2)
+    calar = np.clip(T.bising(n, 0.011, 31, 3)(pos * np.array([1, 1, 2.2])) - 1.05, 0, 1)
+    if ada(K.BESI_CAT).any():
+        w = T.heks(cat_['besi_cat']) * dub(0.95 + 0.07 * b1 + 0.05 * b2 + 0.06 * b3)
+        w = lerp(w, T.heks('#3f3a30'), dub(np.clip(calar * 0.9 + hakis * 0.25, 0, 0.7)))
+        isi(ada(K.BESI_CAT), w, 0.74 + 0.05 * b2, 0.5 * b3 + 0.3 * b2, 0.35)
+    if ada(K.JARING).any():
+        u, v = (a[..., 0] + a[..., 1]) / 0.0155, (a[..., 0] - a[..., 1]) / 0.0155
+        tali = np.maximum(np.exp(-((np.abs(np.mod(u, 1) - 0.5)) / 0.085) ** 2), np.exp(-((np.abs(np.mod(v, 1) - 0.5)) / 0.085) ** 2))
+        simpul = np.exp(-(np.hypot(np.mod(u, 1) - 0.5, np.mod(v, 1) - 0.5) / 0.16) ** 2)
+        tali = np.clip(np.maximum(tali, simpul), 0, 1)
+        w = lerp(T.heks(cat_['besi_cat']) * dub(0.72 + 0.06 * b1 + 0.05 * b2), T.heks(cat_['jaring']) * dub(0.95 + 0.12 * b3), dub(tali * 0.9))
+        isi(ada(K.JARING), w, 0.80 + 0.12 * tali, 2.2 * tali + 1.4 * simpul, 0.6)
+    if ada(K.DAUN).any():
+        s = np.modf(np.abs(np.sin(np.floor(pos[..., 0] * 40) * 12.9 + np.floor(pos[..., 2] * 40) * 78.2) * 437.5))[0]
+        tulang = np.exp(-((a[..., 1] - np.median(a[..., 1][ada(K.DAUN)])) / 0.0008) ** 2)
+        isi(ada(K.DAUN), T.heks(cat_['daun']) * dub(0.80 + 0.35 * s + 0.12 * b2 + 0.25 * tulang) * (1 + dub(s - 0.5) * np.array([0.35, 0.05, -0.1])), 0.62, 0.5 * b2, 0.5)
+    if ada(K.VES).any():
+        corak = ialah.get('topi_keluli', tidak)
+        w = np.broadcast_to(T.heks(cat_['ves']), (n, n, 3)).copy()
+        if corak.any():
+            w[corak] = belang_harimau(p, corak)[corak]
+        if 'topi_polis' in ialah:
+            w[ialah['topi_polis']] = T.heks('#333c2d')
+        jahit = T._jahitan(p, mm, 5.0, 0.6, 0.0042)
+        isi(ada(K.VES), w * dub(0.92 + 0.08 * b1 + 0.06 * b2 + 0.05 * b3 + 0.10 * hakis + 0.18 * jahit), 0.92, 0.7 * jahit + 0.5 * b2 + 0.4 * b3, 0.6, tambah=tenun(0.30, 0.85))
+    if ada(K.JERAMI).any():
+        anyam = np.sin(a[..., 1] * TAU / 0.0052) * 0.5 + 0.5
+        helai = np.sin(a[..., 0] * TAU / 0.0034 + np.floor(a[..., 1] / 0.0052) * math.pi) * 0.5 + 0.5
+        isi(ada(K.JERAMI), T.heks(cat_['jerami']) * dub(0.74 + 0.20 * anyam + 0.12 * helai + 0.08 * b1 + 0.06 * b3), 0.80, 1.2 * anyam + 0.7 * helai, 0.6)
+    if ada(K.PITA).any():
+        reben = ialah.get('topi_jerami', tidak)
+        w = np.where(dub(reben), T.heks('#1c1e26'), T.heks(cat_['pita']))
+        isi(ada(K.PITA), w * dub(0.95 + 0.07 * b1 + 0.05 * b2 + 0.05 * b3 - 0.10 * hakis), np.where(reben, 0.72, 0.66), 0.35 * b2 + 0.2 * b3, 0.4)
+    if ada(K.BESI).any():
+        karat = np.clip(T.bising(n, 0.045, 33, 4)(pos) * 0.5 + 0.35 * T.bising(n, 0.010, 34, 3)(pos) - 0.12, 0, 1) * 0.75
+        ketuk = T.bising(n, 0.016, 35, 2)(pos)
+        w = T.heks(cat_['besi']) * dub(0.92 + 0.08 * b1 + 0.05 * b3)
+        isi(ada(K.BESI), lerp(w, T.heks('#4d372a'), dub(karat)), 0.40 + 0.40 * karat + 0.06 * b2, 0.9 * ketuk + 0.25 * b3, 0.5, met=0.9)
+    if ada(K.KAYU).any():
+        urat = np.sin((pos[..., 0] * 0.9 + pos[..., 2] * 0.25 + 0.004 * b1) * TAU / 0.0055 + 2.0 * b2)
+        isi(ada(K.KAYU), T.heks(cat_['kayu']) * dub(0.90 + 0.13 * urat + 0.08 * b1 + 0.05 * b3 + 0.15 * hakis), 0.48 + 0.05 * b2, 0.3 * urat, 0.3)
+    if ada(K.TEKS).any():
+        topeng = tulisan('POLIS')
+        t = T.ambil(topeng, np.clip(a[..., 0] / 0.22, 0, 1), np.clip(a[..., 1] / 0.066, 0, 1))
+        isi(ada(K.TEKS), lerp(T.heks('#23281f') * dub(0.95 + 0.06 * b2), T.heks('#c9c7b8') * dub(0.95 + 0.05 * b3), dub(t)), 0.85, 0.4 * b3 + 0.8 * t, 0.4, tambah=tenun(0.30, 0.4))
 
 
 # ---------- kulit badan ----------

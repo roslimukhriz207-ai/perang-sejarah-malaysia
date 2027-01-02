@@ -13,7 +13,7 @@
   "zip": [
     {
       "ke": "makehuman",
-      "url": "https://files1.makehumancommunity.org/asset_packs/makehuman_system_assets/makehuman_system_assets_cc0.zip",
+      "url": "https://files.makehumancommunity.org/asset_packs/makehuman_system_assets/makehuman_system_assets_cc0.zip",
       "saiz": 280737770,
       "sumber": "https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html",
       "pencipta": "MakeHuman Team",
@@ -326,6 +326,60 @@
         {
           "laluan": "skins/young_asian_male/young_lightskinned_male_diffuse3.png",
           "sha256": "f50016a5507fc687dc8df06599c8ea48de950cd185de33a71cafc1319ddab4d5"
+        },
+        {
+          "laluan": "skins/young_caucasian_male/young_lightskinned_male_diffuse.png",
+          "sha256": "862a26e335e958b70534cb5f0d7c47ef30ab148a56c42b3e9da969cf76f12963"
+        },
+        {
+          "laluan": "skins/middleage_caucasian_male/middleage_lightskinned_male_diffuse.png",
+          "sha256": "3f94f3f6a5cab92dedf5cce392a87332312fc435f1cb44c6e7b897daef9a5fbb"
+        },
+        {
+          "laluan": "eyes/materials/grey_eye.png",
+          "sha256": "ecb05613126036a3d017880fabbd570501c5f14032c186462d8f6e2d719f6c4f"
+        },
+        {
+          "laluan": "eyes/materials/brownlight_eye.png",
+          "sha256": "3f43a4de70e446186dac1760cfa01dfe36d530ed7564208455395b0ebcdf788a"
+        },
+        {
+          "laluan": "eyes/materials/blue_eye.png",
+          "sha256": "572ddc93ab3e177100619ec7c00b2574540cfb382805afc2e450788117f6140c"
+        }
+      ]
+    },
+    {
+      "ke": "janggut",
+      "url": "https://files.makehumancommunity.org/asset_packs/bodyparts05/bodyparts05_cc0.zip",
+      "saiz": 6616507,
+      "sumber": "https://static.makehumancommunity.org/assets/assetpacks/bodyparts05.html",
+      "pencipta": "RehmanPolanski",
+      "lesen": "CC0",
+      "isi": [
+        {
+          "laluan": "clothes/rehmanpolanski_beard_viking/beardviking.obj",
+          "sha256": "517f4005fecc8b63e05115103295d755e6eaa22e9a72f94cbe1431808e81d515"
+        },
+        {
+          "laluan": "clothes/rehmanpolanski_beard_viking/rehmanpolanski_beard_viking.mhclo",
+          "sha256": "87e313af6cb9aaa66dc99f81a1fc537bd3fb134a2df83c80e51e590dbb970344"
+        },
+        {
+          "laluan": "clothes/rehmanpolanski_beard_viking/BeardViking.png",
+          "sha256": "5e2d2163cd7157a3a53fc128495f3a86c7a7c91810943d62eb18e2cfc6c0aed2"
+        },
+        {
+          "laluan": "clothes/rehmanpolanski_moustache_viking/rehmanpolanski_moustache_viking.mhclo",
+          "sha256": "7623518490914b5f968db07d6fd744c048bae02da4cde54003d896fc0489d6c1"
+        },
+        {
+          "laluan": "clothes/rehmanpolanski_moustache_viking/MoustacheViking.png",
+          "sha256": "a04f14f45e2beb1fee055a87754846057fb8cd15c4f84f76d57fcb86d3f949ee"
+        },
+        {
+          "laluan": "clothes/rehmanpolanski_moustache_viking/moustacheviking.obj",
+          "sha256": "297c14a76a9d0796d95129afdf8e614efa0a080558b4034d56926932bc69ed3e"
         }
       ]
     }

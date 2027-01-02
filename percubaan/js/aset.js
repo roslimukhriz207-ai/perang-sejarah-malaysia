@@ -159,8 +159,11 @@ function lepas() {
   }
 }
 
+// Lupakan fail yang tidak digunakan oleh misi seterusnya, supaya ingatan tidak bertambah dengan setiap misi. Pelayar masih menyimpan failnya.
+const buangKecuali = (nama) => { for (const n of [...siap.keys()]) if (!nama.includes(n)) siap.delete(n); };
+
 export const Aset = {
-  muat, lepas,
+  muat, lepas, buangKecuali,
   ada: (nama) => siap.has(nama),
   tekstur: dapat,
   jauh: (nama) => dapat(nama).jauh, // {bahagian: jala}, dikongsi: jangan ubah

@@ -77,7 +77,7 @@ if (new URLSearchParams(location.search).get('asal') !== '1') window.MISI['kalab
     G.kotak.push(...k1, ...k2, ...k3);
     function peti(x, z, warna) { const m = new T.Mesh(new T.BoxGeometry(0.9, 0.42, 0.5), D.bahan(warna || '#3e4a2e')); m.position.set(x, 0.21, z); m.castShadow = bayang; scene.add(m); return m; }
     G.peti = [peti(-2.2, -11.2), peti(-17.6, -5.4), peti(27.4, -5.2)];
-    const gpmg = new T.Mesh(new T.BoxGeometry(0.06, 0.08, 1.15), D.matWarna(0x24262a, 'logam')); gpmg.position.set(31, 0.95, -7.2); gpmg.rotation.y = -0.3; scene.add(gpmg); G.gpmgModel = gpmg;
+    const bren = new T.Mesh(new T.BoxGeometry(0.06, 0.08, 1.15), D.matWarna(0x24262a, 'logam')); bren.position.set(31, 0.95, -7.2); bren.rotation.y = -0.3; scene.add(bren); G.brenModel = bren;
 
     // pelita: dua yang pertama di kubu utara boleh dipadamkan
     G.pelita = [];
@@ -302,7 +302,7 @@ if (new URLSearchParams(location.search).get('asal') !== '1') window.MISI['kalab
           if (!pergiKe(G.posisi.balai, 4)) return;
           G.gelombang.ditahan = false;
           S.pertahankan('Pertahankan balai polis');
-          dialog('Polis', 'Terima kasih! Ada GPMG di kubu ini, guna kalau perlu!', 4);
+          dialog('Polis', 'Terima kasih! Ada Bren di kubu ini, guna kalau perlu!', 4);
         }
         S.kemaskini(dt);
         if (gelombangSelesai()) seterusnya();
@@ -387,21 +387,21 @@ if (new URLSearchParams(location.search).get('asal') !== '1') window.MISI['kalab
     binaRakan('ramd1963', -19.6, -5.2, 0, 'Askar');
     binaRakan('ramd1963', -18.4, -9.6, 0, 'Askar');
     binaRakan('polis', 31.6, -5.6, 0, 'Polis');
-    binaRakan('polis', 28.2, -8.8, 0, 'Polis');
+    binaRakan('polis', 28.2, -8.8, 0, 'Pengawal Kampung');
   }
   function zon() {
     const SENJATA = A.SENJATA;
     G.pelita.slice(0, 2).forEach((p, i) => {
       G.zon.push({ x: p.x, z: p.z, r: 2.0, label: 'Padamkan pelita', aktif: () => !p.padam && !G.jelajah && G.peringkat >= 1, lakukan: () => padamPelita(i) });
     });
-    G.zon.push({ x: 30.4, z: -6.6, r: 2.2, label: 'Ambil GPMG', aktif: () => !G.adaKedua && !G.jelajah && G.peringkat >= 2, lakukan: () => {
-      G.adaKedua = true; G.scene.remove(G.gpmgModel); window.Bunyi.klik('isi');
-      tukarSenjata('gpmg'); bukaCatatan('senjata-1963');
-      dialog('', 'Tekan Q / TUKAR untuk bertukar antara SLR dan GPMG.', 4);
+    G.zon.push({ x: 30.4, z: -6.6, r: 2.2, label: 'Ambil Bren', aktif: () => !G.adaKedua && !G.jelajah && G.peringkat >= 2, lakukan: () => {
+      G.adaKedua = true; G.scene.remove(G.brenModel); window.Bunyi.klik('isi');
+      tukarSenjata('bren'); bukaCatatan('senjata-1963');
+      dialog('', 'Tekan Q / TUKAR untuk bertukar antara SLR dan Bren.', 4);
     } });
     G.peti.forEach(p => {
-      G.zon.push({ x: p.position.x, z: p.position.z, r: 2.0, label: 'Ambil peluru', aktif: () => !G.jelajah && (G.peluru.slr.simpanan < SENJATA.slr.simpanan || (G.adaKedua && G.peluru.gpmg.simpanan < SENJATA.gpmg.simpanan)), lakukan: () => {
-        G.peluru.slr.simpanan = SENJATA.slr.simpanan; G.peluru.gpmg.simpanan = SENJATA.gpmg.simpanan; window.Bunyi.klik('isi');
+      G.zon.push({ x: p.position.x, z: p.position.z, r: 2.0, label: 'Ambil peluru', aktif: () => !G.jelajah && (G.peluru.slr.simpanan < SENJATA.slr.simpanan || (G.adaKedua && G.peluru.bren.simpanan < SENJATA.bren.simpanan)), lakukan: () => {
+        G.peluru.slr.simpanan = SENJATA.slr.simpanan; G.peluru.bren.simpanan = SENJATA.bren.simpanan; window.Bunyi.klik('isi');
         dialog('', 'Peluru diisi penuh.', 2);
       } });
     });
@@ -431,7 +431,7 @@ if (new URLSearchParams(location.search).get('asal') !== '1') window.MISI['kalab
 
   const misiData = {
     id: 'kalabakan', kempen: 'konfrontasi',
-    senjata: ['slr', 'gpmg'], musuh: MUSUH, senjataNPC: 'moden',
+    senjata: ['slr', 'bren'], musuh: MUSUH, senjataNPC: 'moden',
     bunyiMusuh: ['raifel', 'mesingan', 'raifel'], bunyiRakan: 'raifel',
     pemainMula: { x: 2, z: 2, yaw: 0 }, jelajahMula: { x: -6, z: 4, yaw: 0.3 },
     catatanMula: ['konfrontasi', 'serangan-kalabakan'], catatanAkhir: 'zainol', muzik: 'tegang',

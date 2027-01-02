@@ -57,7 +57,12 @@ const TUKAR = {
   ],
   // peluru rakan: misi yang mempunyai rakanMengenai() menentukan sendiri kesannya. Misi lain kekal seperti dahulu.
   'permainan.js': [
-    ['{ sasaran.nyawa = 0; bunuhMusuh(sasaran, false); }', '{ if (G.misi.rakanMengenai) G.misi.rakanMengenai(sasaran); else { sasaran.nyawa = 0; bunuhMusuh(sasaran, false); } }']
+    ['{ sasaran.nyawa = 0; bunuhMusuh(sasaran, false); }', '{ if (G.misi.rakanMengenai) G.misi.rakanMengenai(sasaran); else { sasaran.nyawa = 0; bunuhMusuh(sasaran, false); } }'],
+    // busur silang: bunyi panah, tanpa kilat dan asap
+    ['    kilatMusuh(_v.x, _v.y, _v.z);\n    if (G.misi.asapNPC) for', '    if (!m.o.senyap) kilatMusuh(_v.x, _v.y, _v.z);\n    if (G.misi.asapNPC && !m.o.senyap) for'],
+    ["panBunyi(m.x, m.z);\n    { const bm = G.misi.bunyiMusuh || ['raifel'];", "panBunyi(m.x, m.z);\n    { const bm = m.o.senyap ? ['panah'] : G.misi.bunyiMusuh || ['raifel'];"],
+    ['if (Math.random() < 0.35) lukisTracer(', 'if (!m.o.senyap && Math.random() < 0.35) lukisTracer('],
+    ['if (Math.random() < 0.25) lukisTracer(_v.x', 'if (!m.o.senyap && Math.random() < 0.25) lukisTracer(_v.x']
   ]
 };
 const tukar = {
